@@ -1,0 +1,50 @@
+[
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: manager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › revenueManager › revenueManager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: revenueManager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › revenueManager › revenueManager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › bookingAgent › bookingAgent: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: bookingAgent: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › bookingAgent › bookingAgent: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: accountant: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "103-channels-by-role.spec.ts|103-channels-by-role.spec.ts › 103 channels by role › booking agent: the channels are seen, nothing can be started; Inbound events is not his|Error: booking agent: sites that can be connected|",
+    "spec": "103-channels-by-role",
+    "title": "103-channels-by-role.spec.ts › 103 channels by role › booking agent: the channels are seen, nothing can be started; Inbound events is not his",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "118-ai-pages.spec.ts|118-ai-pages.spec.ts › 118 pages outside the inventory › admin: every page opens, is presentable, its form closes with Cancel, nothing is written|Error: nothing is written while the pages are looked at|",
+    "spec": "118-ai-pages",
+    "title": "118-ai-pages.spec.ts › 118 pages outside the inventory › admin: every page opens, is presentable, its form closes with Cancel, nothing is written",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "243-reservation-import.spec.ts|243-reservation-import.spec.ts › 243 reservations › excel import › our file: validated, run (2 imported, 1 error), the reservations checked, undone|Error: the rows of our file|POST 400 /api/reservationImport/validate",
+    "spec": "243-reservation-import",
+    "title": "243-reservation-import.spec.ts › 243 reservations › excel import › our file: validated, run (2 imported, 1 error), the reservations checked, undone",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "320-finance-invoices.spec.ts|320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed|Error: the line „QA Invoice Line #-#“ is saved (1.0.# look: items [] — the line is not sent)|",
+    "spec": "320-finance-invoices",
+    "title": "320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed",
+    "since": "2026-11-30 10:50"
+  }
+]

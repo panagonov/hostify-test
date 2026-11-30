@@ -1,0 +1,32 @@
+[
+  {
+    "signature": "103-channels-by-role.spec.ts|103-channels-by-role.spec.ts › 103 channels by role › booking agent: the channels are seen, nothing can be started; Inbound events is not his|Error: booking agent: sites that can be connected|",
+    "spec": "103-channels-by-role",
+    "title": "103-channels-by-role.spec.ts › 103 channels by role › booking agent: the channels are seen, nothing can be started; Inbound events is not his",
+    "since": "2026-11-30 10:50"
+  },
+  {
+    "signature": "118-ai-pages.spec.ts|118-ai-pages.spec.ts › 118 pages outside the inventory › bookingAgent: the pages of its live menu open without a refusal|TimeoutError: locator.click: Timeout #ms exceeded.|POST 502 /api/summary;POST 502 /api/userEvent/collect",
+    "spec": "118-ai-pages",
+    "title": "118-ai-pages.spec.ts › 118 pages outside the inventory › bookingAgent: the pages of its live menu open without a refusal",
+    "since": "2026-11-30 13:02"
+  },
+  {
+    "signature": "119-password-rules-unreadable.spec.ts|119-password-rules-unreadable.spec.ts › 119 password › the rule of 1.0.40 (booking agent) › the rule of 1.0.40: 7 characters and each missing kind refused by name, 8 with every kind accepted; Cancel, the password is unchanged|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|GET 403 /api/history?id=5vEvLKIB05zkctHJ0fNj",
+    "spec": "119-password-rules-unreadable",
+    "title": "119-password-rules-unreadable.spec.ts › 119 password › the rule of 1.0.40 (booking agent) › the rule of 1.0.40: 7 characters and each missing kind refused by name, 8 with every kind accepted; Cancel, the password is unchanged",
+    "since": "2026-11-30 13:02"
+  },
+  {
+    "signature": "243-reservation-import.spec.ts|243-reservation-import.spec.ts › 243 reservations › excel import › our file: validated, run (2 imported, 1 error), the reservations checked, undone|Error: STOP — reservationImport d_E0LKIB#zkctHJqvS3 could not be removed at #-#-#T#:#:#.#Z: An import with created reservations can only be undone, not deleted.|",
+    "spec": "243-reservation-import",
+    "title": "243-reservation-import.spec.ts › 243 reservations › excel import › our file: validated, run (2 imported, 1 error), the reservations checked, undone",
+    "since": "2026-11-30 13:02"
+  },
+  {
+    "signature": "320-finance-invoices.spec.ts|320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed|Error: the line „QA Invoice Line #-#“ is saved (1.0.# look: items [] — the line is not sent)|",
+    "spec": "320-finance-invoices",
+    "title": "320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed",
+    "since": "2026-11-30 10:50"
+  }
+]
