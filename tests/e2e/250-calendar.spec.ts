@@ -2,7 +2,6 @@ import {test, expect} from '../helpers/fixtures';
 import {MultiCalendar, UpdateCalendar} from '../helpers/page-objects/MultiCalendar';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
-import {billingUnchanged} from '../helpers/billing';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
@@ -15,8 +14,7 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
  * Calendar finds the listing by its name; the nights of the reservation are not free and the free ones show 100 €; two
  * free nights selected → More → Update Calendar → Availability „Blocked“ → saved: the nights are blocked and the quote of
  * them is refused; → „Available (Default)“: free again and bookable; one night → Daily price „Set“ 120 → saved: the quote
- * of that night is 120 €; set back to 100 €. Settings › Billing is recorded before and after (look only). Sync is never
- * pressed (channels are absolute — no channel on this listing either).
+ * of that night is 120 €; set back to 100 €. Sync is never pressed (channels are absolute — no channel on this listing either).
  * Creates: listing ×1, guest ×1, reservation ×1 (API; the reservation cancelled, the others known leftovers). Needs: 003.
  */
 const SPEC = '250';
@@ -31,7 +29,6 @@ test.describe('250 calendar', () => {
             const listing = await seed.listing(LISTING, {price: 100});
             const guest = await seed.guest('QA G1 Calendar', `Guest ${RUN_TAG}`, `qa.g1.calendar.${RUN_TAG}@hostify-qa.test`);
             await signInAs('admin');
-            await billingUnchanged(page, testInfo, 'before the reservation');
             await seed.reservation({listing, guest, inDays: 5, nights: 2});
             const cal = new MultiCalendar(page);
             await cal.open();
@@ -70,7 +67,6 @@ test.describe('250 calendar', () => {
                 await set(12, 12, price('100'));
                 await expect.poll(async () => money((await seed.quote(listing.id, isoDateIn(12), isoDateIn(13))).accommodation), {message: 'the night costs 100 € again', timeout: 60_000}).toBe(100);
             });
-            await billingUnchanged(page, testInfo, 'after the reservation');
         } finally {
             reportLeftovers(testInfo, await seed.cleanup());
         }

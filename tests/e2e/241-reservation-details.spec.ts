@@ -3,7 +3,6 @@ import {GridPage} from '../helpers/page-objects/GridPage';
 import {ReservationPage} from '../helpers/page-objects/ReservationPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
-import {billingUnchanged} from '../helpers/billing';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
@@ -16,8 +15,7 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
  * back; 3 guests instead of 2 do not change the price of the made stay (1.0.26 — the change through the API); Actions ›
  * Extend to a 4th night prices it from the calendar: 4 nights = 400 €; Actions › Cancel — an empty reason is refused,
  * Close cancels nothing, then „Cancelled by: Host“ + a reason cancels it (status Cancelled, in the view Cancelled) — only
- * after the guards of seed.ts; the nights are free again (the quote of those nights is bookable). Settings › Billing is
- * recorded before and after (look only). Never pressed: a payment (Request / Charge / Record), Add card, Conversation,
+ * after the guards of seed.ts; the nights are free again (the quote of those nights is bookable). Never pressed: a payment (Request / Charge / Record), Add card, Conversation,
  * Re-evaluate automations, Create invoice.
  * Creates: listing ×1, guest ×1, reservation ×1 (API; the reservation cancelled, the others known leftovers). Needs: 003.
  */
@@ -33,7 +31,6 @@ test.describe('241 reservations › the record page', () => {
             const listing = await seed.listing(LISTING, {price: 100});
             const guest = await seed.guest('QA G1 Details', `Guest ${RUN_TAG}`, `qa.g1.details.${RUN_TAG}@hostify-qa.test`);
             await signInAs('admin');
-            await billingUnchanged(page, testInfo, 'before the reservation');
             const r: any = await seed.reservation({listing, guest, inDays: 50, nights: 3});
             expect(money(r.totalPrice), '3 nights × 100 €').toBe(300);
             const rp = new ReservationPage(page);
@@ -93,7 +90,6 @@ test.describe('241 reservations › the record page', () => {
                 const q = await seed.quote(listing.id, isoDateIn(50), isoDateIn(54));
                 expect(q.verdict, 'the nights are free again').toBe('bookable');
             });
-            await billingUnchanged(page, testInfo, 'after the reservation');
         } finally {
             reportLeftovers(testInfo, await seed.cleanup());
         }

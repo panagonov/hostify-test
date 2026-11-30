@@ -88,6 +88,13 @@ go under **`reports/issues/<version>/<YYYY-MM-DD HH:mm>/`**.
   версията“ lists the `QA-<n>` the release says it fixes (its `fix(QA-<n>)` commits and note lines) — their specs
   run first, and a number there that is not in `bugs/for-verification/` is said to the person.
 - A run against an unknown version (the API could not be asked) files under `reports/issues/unknown/` and says so.
+- **A version released DURING a run** (the QA person, 2026-11-30 — 1.0.43 came out at 13:10 in the middle of one): the
+  runner asks the version before and after EVERY spec and writes it in the console, the spec's md and its bugs. A check
+  of a bug waiting for verification counts only when **its spec** saw one version before and after itself (the passes
+  are counted on that version); **a spec during which the version changed confirms nothing** — neither a pass nor a
+  failure of a waiting bug. In the browser the modal „New version of the application“ is closed with its own
+  Reload by the fixtures (`tests/helpers/fixtures.ts`), recorded in the report and never counted as an error, with the
+  switch's own symptoms around it (ChunkLoadError, a failed /static/ file, 502 / 503 / 504 — `console.ts → markRelease`).
 
 ## ⚠ The QA account is a normal account
 
@@ -111,11 +118,20 @@ features „безнаказано“ — and that is ALL that differs. Rules:
   plan, the payment or the subscription** — plan pickers, upgrade / subscribe / pay buttons, card or invoice
   payment forms (the QA person, 2026-11-18). The trial of the QA account is set by the QA person by hand; a banner
   about it is reported, never acted on.
+- **Never press „Change plan“ in Settings › Billing** (1.0.43: the account's administrator picks a plan, sees what will be
+  charged and PAYS — a card or a SEPA debit on file) — nor add a card, a SEPA debit or a billing profile there (the QA
+  person, 2026-11-30). The network guard (`tests/helpers/channel-guard.ts`, `BILLING_WRITES`) refuses every such request,
+  in the browser and in the API helper: choosePlan, pay, payAll, confirmPayment, chargePending, PayPal, the cards, the
+  billing profile's save. The page itself may be opened and looked at by the sweeps.
 
 ## ⚠ Channels and plugins: look, never act (the QA person, 2026-11-12)
 
 The booking channels (1.0.11+) and the plugins reach real booking sites and real services. A test only LOOKS at
-them and checks whether their buttons are enabled or disabled for the role. Never:
+them and checks whether their buttons are enabled or disabled for the role — by their state (an attribute, enabled /
+disabled), **never by a click**. On the channel pages NOTHING is clicked, not even a site tile „to see what it does“,
+neither by a test nor by the agent in a look (the QA person, 2026-11-30: on 1.0.42 a click on a tile of Channels ›
+Overview sends `POST /partnerEnabled` at once — the plugin is switched on; the guard stopped it). A channel page is
+opened by its address. Never:
 
 - connect a real channel (a connect wizard may be opened and looked at, never completed);
 - switch a channel to the trial run or to live;
@@ -150,16 +166,20 @@ The suite now covers every menu, form and function a person of the QA account ca
   other automations: look only, until the QA person decides each one separately.
 - **Finance** — invoices, expenses and transactions are created, but NEVER sent and NEVER paid.
 - **Excel import of reservations** — allowed, only with our own test file holding our own data.
-- **Reservations and Billing (the QA person, 2026-11-27)** — at this stage nothing is paid: every function is tested,
-  reservations included (made from the Calendar and from Reservations › Add new, their details, Cancel, Alterations,
-  the Excel import, the Calendar). Settings › Billing is NOT a stop: an amount, an invoice or a „Next payment“ is only
-  RECORDED in the report (before / after the spec's reservations). A reservation is never deleted (the application
-  refuses) — it is cancelled under the guards of `tests/helpers/seed.ts` (ours, Direct, guest `@hostify-qa.test`, nothing
-  paid, automations off). Never: a card payment or any other payment, „Choose a plan“, a plugin installed.
+- **Reservations (the QA person, 2026-11-27)** — at this stage nothing is paid: every function is tested, reservations
+  included (made from the Calendar and from Reservations › Add new, their details, Cancel, Alterations, the Excel import,
+  the Calendar). A reservation is never deleted (the application refuses) — it is cancelled under the guards of
+  `tests/helpers/seed.ts` (ours, Direct, guest `@hostify-qa.test`, nothing paid, automations off). Never: a card payment
+  or any other payment, „Choose a plan“, a plugin installed.
+- **Billing is not checked (the QA person, 2026-11-30)** — the QA account exists only for the tests and is never charged;
+  the amount Settings › Billing shows for the test reservations (a „Next payment“ of minimum fees) is display only. No
+  spec opens Settings › Billing before or after its reservations; the page is still only looked at by the sweeps.
 - **Absolute, for now: the channels and the AI assistant.** No direct synchronisation with a channel — Sync, Push,
   a mapping, an import from a channel, Connect (since 1.0.32 they really reach the channel; `tests/helpers/channel-guard.ts`
-  refuses every such request, in the browser and in the API helper) — and no action of the AI assistant. Process rules
-  are never created.
+  refuses every such request, in the browser and in the API helper) — and no action of the AI assistant: the AI assistant
+  is the ONLY thing that is really charged, so it is forbidden at this stage (Suggest reply, an AI command, Translate,
+  Approve / Reject, Test the assistant, a question in its panel); it is tested later, when the QA person decides. Process
+  rules are never created.
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)
@@ -179,7 +199,10 @@ The suite now covers every menu, form and function a person of the QA account ca
 
 A Playwright trace (`*_trace.zip`) holds the sign-in requests with the password and every token. Traces stay in
 `reports/runs/` (git-ignored) or on the archive disk (`QA_ARCHIVE_DIR`, `tools/lib/traces.mjs`); `.gitignore` refuses
-`*.zip` / `*.trace`, `qa:publish` copies only screenshots and stops when a trace is staged.
+`*.zip` / `*.trace`, `qa:publish` copies only screenshots and stops when a trace is staged. Only the traces of the
+**newest 2 runs** stay on the Mac (`QA_KEEP_TRACES=2` in `.env`, also the default — the QA person, 2026-11-30: the Mac
+needs 5 GB free before a run); at the start of every run the runner MOVES the older ones to the archive disk (copied,
+size checked, then removed from the Mac); the runs pinned in `.qa/keep-traces.json` stay on the Mac.
 
 ## ⚠ The chain rules (never bend them)
 

@@ -4,18 +4,16 @@ import {MultiCalendar} from '../helpers/page-objects/MultiCalendar';
 import {NewReservationDialog} from '../helpers/page-objects/NewReservationDialog';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
-import {billingUnchanged} from '../helpers/billing';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
  * 240 — a new reservation, from the Calendar and from Reservations › „New reservation without the calendar“.
- * @qa-description: Reservations › нова резервация от Calendar и без календара — активна обява, суми (наем, такси, общо), застъпване, връзките, Billing без промяна; Cancel в края
+ * @qa-description: Reservations › нова резервация от Calendar и без календара — активна обява, суми (наем, такси, общо), застъпване, връзките; Cancel в края
  * @qa-level: regression
  *
  * Proves (variant A of the QA person, 2026-11-26 — the dialog „Add reservation“ lists ACTIVE listings only): „QA G1 Listing
- * <run mark>“ is made ACTIVE through the API (100 € a night) and the listing is in Listings › Active listings; Settings ›
- * Billing (look only) is RECORDED before the first reservation and after the last (nothing is paid at this stage —
- * the QA person, 2026-11-27);
+ * <run mark>“ is made ACTIVE through the API (100 € a night) and the listing is in Listings › Active listings (Settings ›
+ * Billing is not checked — the QA account is never charged, the QA person, 2026-11-30);
  * A) in the Calendar three nights in 8 days are selected → More → Update Calendar → Add reservation: the dialog comes with
  *    the listing; our guest is picked; it is created: 3 nights; rent 300 €;
  * B) Reservations › the arrow next to „Add new“ › „New reservation without the calendar“: an empty create is refused;
@@ -23,7 +21,7 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
  * for both the amounts are checked APART: rent = nights × 100 €, every fee / tax the account adds named one by one,
  * total = rent + fees (a fee we did not expect is recorded, not failed); both are Direct, accepted, unpaid; a reservation
  * on nights that are taken is refused; a check-out before the check-in is refused; both are in Reservations and on the
- * guest; Billing still shows nothing after the last. The payment field is never filled; the automations of a new
+ * guest. The payment field is never filled; the automations of a new
  * reservation are switched off at once.
  * Cleanup: both reservations CANCELLED under the guards (a reservation is never deleted, −649); the guest removed; the
  * listing archived (a known leftover the demo wipe of 002 removes).
@@ -36,7 +34,7 @@ const GUEST = {first: 'QA G1', last: `Guest ${RUN_TAG}`, email: `qa.g1.guest.${R
 test.describe('240 reservations › new reservation', () => {
     test.setTimeout(600_000);
 
-    test('from the Calendar and without it: amounts apart, overlap refused, links, Billing unchanged', async ({page, signInAs, adminApi}, testInfo) => {
+    test('from the Calendar and without it: amounts apart, overlap refused, links', async ({page, signInAs, adminApi}, testInfo) => {
         const seed = new Seed(adminApi, SPEC);
         const amounts = async (id: string, nights: number) => {
             const r: any = await adminApi.read('reservation', id);
@@ -65,7 +63,6 @@ test.describe('240 reservations › new reservation', () => {
                 await expect(listings.row(LISTING), 'the active listing in the grid').toBeVisible({timeout: 30_000});
                 await listings.clearFilters();
             });
-            await billingUnchanged(page, testInfo, 'before the first reservation');
 
             // nights the Calendar shows without scrolling far (it opens on today)
             const aIn = isoDateIn(8), aLast = isoDateIn(10), aOut = isoDateIn(11);
@@ -144,7 +141,6 @@ test.describe('240 reservations › new reservation', () => {
                 await grid.clearFilters();
                 await expect.poll(async () => Number((await adminApi.read<any>('guest', guest.id))?.reservationsCount || 0), {message: 'the guest counts both reservations', timeout: 60_000}).toBe(2);
             });
-            await billingUnchanged(page, testInfo, 'after the last reservation');
         } finally {
             reportLeftovers(testInfo, await seed.cleanup());
         }

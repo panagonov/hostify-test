@@ -21,6 +21,10 @@ export class BasePage {
     /** Navigate and let the page settle (the app keeps a socket open: "network idle" is best effort). */
     async goto(path: string) {
         await this.page.goto(BasePage.appPath(path), {waitUntil: 'domcontentloaded'});
+        // the application's shell (the menu, `.cc-sidebar` — no data-test, docs/selectors.md → Gaps) or the login form,
+        // up to 30 s: a page probed before the app rendered is white (QA-549–551 on 1.0.37 — a test defect, the QA person
+        // 2026-11-30). Not an assertion: a page that never shows either is what the probe after it reports (blank).
+        await this.page.locator('.cc-sidebar, [data-test="login-input-email"]').first().waitFor({state: 'attached', timeout: 30_000}).catch(() => undefined);
         await this.page.waitForLoadState('networkidle', {timeout: 15_000}).catch(() => undefined);
     }
 

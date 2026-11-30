@@ -3,7 +3,6 @@ import {GridPage} from '../helpers/page-objects/GridPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {checkCreateForm} from '../helpers/checks';
 import {Seed, reportLeftovers} from '../helpers/seed';
-import {billingUnchanged} from '../helpers/billing';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
@@ -34,7 +33,6 @@ test.describe('242 reservations › alterations', () => {
             const listing = await seed.listing(LISTING, {price: 100});
             const guest = await seed.guest('QA G1 Alteration', `Guest ${RUN_TAG}`, `qa.g1.alteration.${RUN_TAG}@hostify-qa.test`);
             await signInAs('admin');
-            await billingUnchanged(page, testInfo, 'before the reservation');
             const r: any = await seed.reservation({listing, guest, inDays: 70, nights: 3});
             const grid = new GridPage(page, ENTITY);
             await grid.goto('/reservationsMenu/reservationAlterations');
@@ -63,7 +61,6 @@ test.describe('242 reservations › alterations', () => {
                 expect(mine, 'no alteration of our reservation was saved').toHaveLength(0);
                 expect(String((await adminApi.read<any>('reservation', r.id))?.checkIn), 'the reservation keeps its dates').toContain(isoDateIn(70));
             });
-            await billingUnchanged(page, testInfo, 'after the reservation');
         } finally {
             if (altId) {
                 const gone = await adminApi.remove(ENTITY, altId);

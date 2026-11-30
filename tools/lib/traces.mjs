@@ -3,7 +3,7 @@
  * whole network of a failed check — sign-in requests WITH THE PASSWORD and every `Authorization` token — so it never
  * goes into git or into what is published; it is only kept, on this Mac or on the archive disk.
  *
- * At the start of every run (`archiveOldTraces`): the traces of every run except the newest `QA_KEEP_TRACES` (5) and
+ * At the start of every run (`archiveOldTraces`): the traces of every run except the newest `QA_KEEP_TRACES` (2 — the QA person, 2026-11-30) and
  * the runs pinned in `.qa/keep-traces.json` are MOVED to `QA_ARCHIVE_DIR/<runId>/` (the external disk,
  * /Volumes/QA-TRACES/hostify-traces): copied as `.part`, the copy's size checked against the original, renamed, and only
  * then the original removed. The screenshots and the summaries stay in the run's folder. When the disk is not mounted,
@@ -69,7 +69,7 @@ export const tracesToArchive = (runsDir, keep, pinned) => {
  * copy on the disk has the same size; any failure leaves the original where it is and stops the moving.
  */
 export const archiveOldTraces = (root, runsDir, env) => {
-    const keep = Number(env.QA_KEEP_TRACES || 5);
+    const keep = Number(env.QA_KEEP_TRACES || 2);
     const todo = tracesToArchive(runsDir, keep, pinnedRuns(root));
     if (!todo.length) return {moved: 0, bytes: 0};
     const total = todo.reduce((n, t) => n + t.size, 0);

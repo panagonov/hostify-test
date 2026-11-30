@@ -3,7 +3,6 @@ import {GridPage} from '../helpers/page-objects/GridPage';
 import {ReservationPage} from '../helpers/page-objects/ReservationPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
-import {billingUnchanged} from '../helpers/billing';
 import {RUN_TAG} from '../fixtures/test-data';
 
 /**
@@ -16,7 +15,7 @@ import {RUN_TAG} from '../fixtures/test-data';
  * unpaid, automations off): the reservation's Finance card › Record payment opens „Record a payment“ with no processor and
  * no card field; 100 € paid by cash (or bank transfer) with the note „QA record only“ is saved; the API then gives
  * amount paid 100 €, amount due 200 €, a guest payment status that is no longer „not paid“; the transaction is in Finance ›
- * Transactions with its method and amount and no processor account. Settings › Billing is recorded before and after.
+ * Transactions with its method and amount and no processor account.
  * Never pressed: Request payment, Charge card, Add card.
  * Cleanup: the transaction is removed (refused — a known leftover; never a refund); the reservation is cancelled — the
  * guard „nothing paid“ accepts exactly THIS recorded amount of THIS spec; the guest and the listing known leftovers.
@@ -35,7 +34,6 @@ test.describe('323 reservations › record payment', () => {
             const listing = await seed.listing(`QA G4 Payment Listing ${RUN_TAG}`, {price: 100});
             const guest = await seed.guest('QA G4 Payment', `Guest ${RUN_TAG}`, `qa.g4.payment.${RUN_TAG}@hostify-qa.test`);
             await signInAs('admin');
-            await billingUnchanged(page, testInfo, 'before the reservation');
             const r: any = await seed.reservation({listing, guest, inDays: 45, nights: 3});
             const rp = new ReservationPage(page);
             await rp.goto(`/reservationsMenu/reservations/${r.id}/info`);
@@ -70,7 +68,6 @@ test.describe('323 reservations › record payment', () => {
                 await expect(grid.rows.first(), 'the transaction in Finance › Transactions').toBeVisible({timeout: 30_000});
                 await grid.clearFilters();
             });
-            await billingUnchanged(page, testInfo, 'after the payment');
         } catch (e) {
             first = e;
         }

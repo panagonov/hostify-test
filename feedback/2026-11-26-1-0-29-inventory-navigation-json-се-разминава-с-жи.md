@@ -60,3 +60,20 @@ severity: medium       # blocker | high | medium | low
 ## How often
 
 always — във всеки пуск от 1.0.6 насам (последно: веригата на 1.0.29, 2026-11-26 09:58).
+
+## Добавка 1.0.42 (QA, 2026-11-30): две нови страници в менюто на ролите
+
+Спек 102 (пуск `reports/issues/1.0.42/2026-11-30 10:50`, `102-role-access.md`) намери в живото меню на **manager,
+revenue manager, booking agent и accountant** две страници, които `inventory/navigation.json` (от 2026-11-26) не дава на
+тези роли — документите от 1.0.38:
+
+| id | Роли, при които е в менюто (1.0.42) | В inventory |
+|---|---|---|
+| `documentErrorReports` | manager, revenue manager, booking agent, accountant | няма я за тези роли |
+| `documentExpectations` | manager, revenue manager, booking agent, accountant | няма я за тези роли |
+
+Двете са в `AWAITING_INVENTORY` (`tests/helpers/sweep.ts`) и 102 ги отбелязва „чака inventory“; бъговете QA-560–563
+са отхвърлени със същата причина.
+
+**Въпрос:** трябва ли тези четири роли да виждат двете страници за документите? Ако да — обновете inventory с тях; ако
+не — менюто ги показва на роли, които не трябва (бъг в правата, 102 ще го хване, щом inventory е обновен).

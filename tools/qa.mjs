@@ -12,9 +12,11 @@
  *       awake for exactly the run. --night: the regression chain, then the night's full share A / B / C in turn
  *       (.qa/night-rotation.json), --until 01:00 by default (tools/lib/night.mjs). --level smoke|regression|full: the
  *       specs of that level (`@qa-level:` in the header; none = regression).
- *       --tolerate QA-227: the known symptom of that bug (tests/helpers/tolerate.ts) is counted, not failed; no bug is
- *       verified in such a run; the console, the run's README and every check's record say what was tolerated.
- *       Before the run: the traces of every run but the newest 5 (QA_KEEP_TRACES) and those pinned in .qa/keep-traces.json
+ *       --tolerate QA-227: the known symptom of that bug (tests/helpers/tolerate.ts) is counted, not failed; the console,
+ *       the run's README and every check's record say what was tolerated. Bugs are still verified in such a run (variant
+ *       „б“ of 2026-11-24, the QA person 2026-11-27): a check counts for a bug when every tolerated record in it belongs
+ *       to ANOTHER tolerated bug; the tolerated bugs themselves are never verified while tolerated.
+ *       Before the run: the traces of every run but the newest 2 (QA_KEEP_TRACES; the QA person, 2026-11-30) and those pinned in .qa/keep-traces.json
  *       move to QA_ARCHIVE_DIR (tools/lib/traces.mjs); the run starts only with 5 GB free on the Mac.
  *       --tenant: what to do with the ACTIVE account — wipe it and start the chain over, keep it (for verifications)
  *       and start a new account, or continue on it without wiping (002 left out); asked on a terminal when absent.
@@ -323,10 +325,9 @@ const run = async () => {
     }
     // ── the bugs waiting for verification come first, on the account that holds their data ──────────────────────
     const verifyFirst = [];
-    // a run that tolerates a bug confirms none: it never adds specs only to verify (the QA person, 2026-11-26)
-    const tolerating = tolerate ? String(tolerate).split(',').map(s => s.trim()).filter(Boolean) : [];
-    if (tolerating.length && waiting.length) console.log(`С --tolerate ${tolerating.join(', ')} никой бъг не се потвърждава — спековете на ${waiting.length} бъг(а) за проверка не се добавят сами.`);
-    for (const bug of (tolerating.length ? [] : waiting)) {
+    // a run that tolerates a bug verifies the others too (variant „б“, countsFor): the specs to verify are added as in
+    // any run (the QA person, 2026-11-27 — the rule of 2026-11-26 that added none under --tolerate is gone)
+    for (const bug of waiting) {
         const specFile = specFiles().find(f => f.startsWith(bug.meta.spec + '.spec'));
         if (!specFile) continue;
         if (skipped(specFile)) {
@@ -370,7 +371,7 @@ const run = async () => {
     }
     if (deadline) console.log(`Краен час: ${night.hhmm(deadline)} (--until ${until}); нов спек не започва след ${night.hhmm(soft)}.`);
     console.log(`Пуск ${runId}: ${files.length} спек(а), ${headed ? 'видим браузър' : 'без прозорец'}, акаунт „${account.name}“ (${mode}) — pid ${process.pid}`);
-    if (tolerated.length) console.log(`⚠ пуск с толериран ${tolerated.join(', ')}: известните им симптоми се броят, не падат; никой бъг не се потвърждава в този пуск.`);
+    if (tolerated.length) console.log(`⚠ пуск с толериран ${tolerated.join(', ')}: известните им симптоми се броят, не падат; бъг се потвърждава, когато всички толерирани записи в проверката му са на други бъгове — самите ${tolerated.join(', ')} не се потвърждават, докато се толерират.`);
     if (info.error) console.log(`⚠ версията на приложението не можа да се прочете (${info.error}) — казусите отиват в reports/issues/unknown/`);
     else if (!previousVersion && !previousDir) console.log(`Версия на приложението: ${info.version} — първи пуск на тестовете за нея.`);
     else if (previousDir) console.log(`Версия на приложението: ${info.version} — същата като предишния пуск (${path.basename(previousDir)}): казусите, видени в който и да е от предишните пускове на версията, ще бъдат отбелязани като известни.`);
@@ -649,7 +650,7 @@ const writeIssuesIndex = (issuesDir, runId, started, files, index, stopped, info
         `- Пуск: ${runId} (\`reports/runs/${runId}/summary.md\`)${stopped ? ' — ПРЕКЪСНАТ' : ''}`, `- Спекове в пуска: ${files.map(specName).join(', ')}`, '', '| Спек | Описание | Казуси | Нови | Файл |', '|---|---|---|---|---|'];
     for (const i of index) lines.push(`| ${i.name} | ${i.description} | ${i.failed} | ${i.fresh} | \`${i.md}\` |`);
     if (tolerated.length) {
-        lines.push('', `## ⚠ Пуск с толериран ${tolerated.join(', ')}`, '', 'Известните симптоми на тези бъгове се броят, не карат проверката да пада; никой бъг не е потвърден в този пуск.', '', '| Спек | Проверка | Толерирани |', '|---|---|---|');
+        lines.push('', `## ⚠ Пуск с толериран ${tolerated.join(', ')}`, '', 'Известните симптоми на тези бъгове се броят, не карат проверката да пада. Бъг се потвърждава, когато всички толерирани записи в проверката му са на други бъгове (правилото „б“); самите толерирани бъгове не се потвърждават в този пуск.', '', '| Спек | Проверка | Толерирани |', '|---|---|---|');
         for (const t of toleratedIndex) lines.push(`| ${t.spec} | ${t.title} | ${t.n} |`);
     }
     lines.push('', 'Всеки файл описва какво се е объркало, как се възпроизвежда и кои скрийншоти да се гледат. Папката се подава на агента в проекта Hostify за анализ и поправка.', '');

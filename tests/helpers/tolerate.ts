@@ -3,8 +3,9 @@
  * every page is recorded as „толерирано“, not as an error, so the rest of the page can still be checked (the QA
  * person, 2026-11-16: QA-227 stops 110, and 111 has no tags without it). Only the exact symptom of the bug is
  * tolerated — any other error of the same kind stays red. Never the default: the runner says it before the run, the
- * run's README and every check's record count what was tolerated, and a bug is never verified in such a run. A bug
- * leaves this list when it is fixed.
+ * run's README and every check's record count what was tolerated. Other bugs are still verified in such a run when every
+ * tolerated record of their check belongs to another tolerated bug (variant „б“ — tools/qa.mjs → countsFor); the
+ * tolerated bug itself never is. A bug leaves this list when it is fixed (its specs then run WITHOUT its tolerance).
  */
 const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: string, url: string, text: string) => boolean}> = {
     // the CHANNEL logos (`<site>.tsvetan-54a.workers.dev/logo.png`) blocked by the browser (ERR_BLOCKED_BY_ORB / a broken
@@ -68,7 +69,15 @@ const active = (process.env.QA_TOLERATE || '').split(',').map(s => s.trim()).fil
 export const toleratedBy = (kind: string, url: string, text = ''): string | null =>
     active.find(bug => (!KNOWN[bug].stepOnly || openSteps.has(bug)) && KNOWN[bug].matches(kind, url, text)) || null;
 
-export const TOLERABLE = Object.fromEntries(Object.entries(KNOWN).map(([bug, k]) => [bug, k.what]));
+/**
+ * The bug an API answer is the known symptom of (--tolerate QA-507: POST /api/security/accounts 404), for the checks
+ * that collect the answers of a page THEMSELVES (102, 118: "no 4xx / 5xx on the role's pages") — the same exact match as
+ * the console's, so such a check skips only what the run tolerates; the console counts it as „толерирано“. Else null.
+ */
+export const toleratedAnswer = (res: {url(): string; status(): number; request(): {method(): string}}): string | null =>
+    toleratedBy('api.status', res.url(), `${res.request().method()} ${res.status()}`);
+
+export const TOLERABLE =Object.fromEntries(Object.entries(KNOWN).map(([bug, k]) => [bug, k.what]));
 
 /** The tolerated bug a warning accompanies (the bug's own error must be within COMPANION_MS of it); else null. */
 export const companionOf = (text: string): string | null =>
