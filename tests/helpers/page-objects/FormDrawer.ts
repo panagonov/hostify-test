@@ -36,6 +36,12 @@ export class FormDrawer extends BasePage {
         await this.page.waitForTimeout(200);
     }
 
+    /** A tab of the form by its text — the language tabs („* Definition (en)“) have no data-test (2026-12-01, KPI definitions). */
+    async openTabByText(text: RegExp) {
+        await this.root.locator('.ant-tabs-tab').filter({hasText: text}).first().click();
+        await this.page.waitForTimeout(200);
+    }
+
     /** The form item whose label reads `label`. */
     formItem(label: string): Locator {
         return this.root.locator('.ant-form-item').filter({

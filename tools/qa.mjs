@@ -9,20 +9,29 @@
  *       --skip: the listed specs do not run at all — neither chosen nor added to verify a bug; their bugs keep waiting.
  *       --until HH:MM: the run ends by that hour (no new spec in its last 30 minutes; at the hour the running spec is
  *       stopped; the README says how far it got) — `--until none` runs to the end; caffeinate -i -w <pid> keeps the Mac
- *       awake for exactly the run. --night: the regression chain, then the night's full share A / B / C in turn
- *       (.qa/night-rotation.json), --until 01:00 by default (tools/lib/night.mjs). --level smoke|regression|full: the
+ *       awake for exactly the run. --night (the QA person, 2026-12-01; tools/lib/night.mjs): the official runs, each of
+ *       the first two parts TWICE as two separate runs — 1) the specs of the bugs in bugs/for-verification/, 2) the new
+ *       and changed specs of the day (`git status` of tests/e2e, --also <list>), with their base 001/002/003/100, in
+ *       number order: pass 1 with --tenant, pass 2 `continue`; then 3) with the time left, the regression and the night's
+ *       share A / B / C (.qa/night-rotation.json) without what already ran. --until 01:00 by default; when 1) + 2) do
+ *       not fit twice (estimated from the earlier runs) the night does not start — the QA person decides. --plan: the
+ *       night and its estimate, nothing run. --level smoke|regression|full: the
  *       specs of that level (`@qa-level:` in the header; none = regression).
  *       --tolerate QA-227: the known symptom of that bug (tests/helpers/tolerate.ts) is counted, not failed; the console,
  *       the run's README and every check's record say what was tolerated. Bugs are still verified in such a run (variant
  *       „б“ of 2026-11-24, the QA person 2026-11-27): a check counts for a bug when every tolerated record in it belongs
  *       to ANOTHER tolerated bug; the tolerated bugs themselves are never verified while tolerated.
+ *       The version is asked before and after EVERY spec (the QA person, 2026-11-30 — 1.0.43 came out in the middle of a
+ *       run): each spec's version is in the console, its md and its bugs. A check of a bug waiting for verification counts
+ *       only when ITS spec saw one version before and after itself; a spec during which the version changed confirms
+ *       nothing — neither a pass nor a failure of a waiting bug is counted (the QA person, 2026-11-30).
  *       Before the run: the traces of every run but the newest 2 (QA_KEEP_TRACES; the QA person, 2026-11-30) and those pinned in .qa/keep-traces.json
  *       move to QA_ARCHIVE_DIR (tools/lib/traces.mjs); the run starts only with 5 GB free on the Mac.
  *       --tenant: what to do with the ACTIVE account — wipe it and start the chain over, keep it (for verifications)
  *       and start a new account, or continue on it without wiping (002 left out); asked on a terminal when absent.
  *   node tools/qa.mjs tenants [--activate <n>] [--retire <n>]   # the suite's accounts and what each reached
  *   node tools/qa.mjs bugs [--html] [--open]                     # the bugs per state; --html rewrites bugs/index.html (one page, for a person), --open opens it
- *   node tools/qa.mjs stop            # stops the run started with `run`
+ *   node tools/qa.mjs stop            # stops the run started with `run` (and the night around it)
  *   node tools/qa.mjs status          # the live status of the newest run
  *   node tools/qa.mjs summary [--run <id>]
  *   node tools/qa.mjs publish [--run <id>] [--no-push] [--github]   # reports + bugs + feedback → git commit + push; --github opens an issue per new bug (QA_GITHUB_TOKEN)
@@ -44,6 +53,8 @@ import * as traceNet from './lib/traceNet.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const QA_DIR = path.join(ROOT, '.qa');
 const PID_FILE = path.join(QA_DIR, 'run.pid');
+/** The night's own process (`run --night`): it starts the night's runs one after another (2026-12-01). */
+const NIGHT_PID_FILE = path.join(QA_DIR, 'night.pid');
 const RUNS = path.join(ROOT, 'reports', 'runs');
 const ISSUES = path.join(ROOT, 'reports', 'issues');
 const E2E = path.join(ROOT, 'tests', 'e2e');
@@ -89,6 +100,8 @@ const readEnv = () => {
     return env;
 };
 
+/** How long one question about the version may take: a dropped connection is 'unknown', never a run that waits forever. */
+const ASK_MS = 30_000;
 /**
  * The version of the application under test, and its change history — every API answer carries `version`, the
  * navbar footer shows it, and GET /version/changelog lists the releases (version, date, title, note, commits).
@@ -101,12 +114,12 @@ const fetchVersion = async ({save = true} = {}) => {
     const result = {version: 'unknown', releases: [], checkedAt: new Date().toISOString(), baseUrl: base};
     const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
     try {
-        const login = await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-demo-data': '1'}, body: JSON.stringify(who)});
+        const login = await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-demo-data': '1'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)});
         const body = await login.json();
         if (body?.version) result.version = String(body.version);
         const token = body?.data?.token;
         if (token) {
-            const res = await fetch(`${base}/version/changelog`, {headers: {Authorization: `Bearer ${token}`}});
+            const res = await fetch(`${base}/version/changelog`, {headers: {Authorization: `Bearer ${token}`}, signal: AbortSignal.timeout(ASK_MS)});
             const log = await res.json();
             if (log?.data?.version) result.version = String(log.data.version);
             result.releases = Array.isArray(log?.data?.releases) ? log.data.releases : [];
@@ -125,6 +138,37 @@ const fetchVersion = async ({save = true} = {}) => {
  * the run — the specs before it ran on the old version, the ones after on the new, and the run is MIXED (its issues
  * stay under the start's version). Returns the note for the console, the README and the report, or '' when the same.
  */
+/**
+ * The application's version asked during a run, before and after every spec (the QA person, 2026-11-30): ONE sign-in for
+ * the run, then GET /version/changelog with its token (signed in again only when the token is refused). 'unknown' when
+ * the server cannot be asked (or does not answer in ASK_MS — the night of 2026-11-30) — never counted as a change.
+ */
+const versionProbe = () => {
+    const env = readEnv();
+    const base = (env.QA_API_URL || `${(env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
+    const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
+    let token = null;
+    const signIn = async () => {
+        const body = await (await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-demo-data': '1'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)})).json();
+        token = body?.data?.token || null;
+        return body?.version ? String(body.version) : 'unknown';
+    };
+    const ask = () => fetch(`${base}/version/changelog`, {headers: {Authorization: `Bearer ${token}`}, signal: AbortSignal.timeout(ASK_MS)});
+    return async () => {
+        try {
+            if (!token) { const v = await signIn(); if (!token) return v; }
+            let res = await ask();
+            if (res.status === 401 || res.status === 403) { await signIn(); res = await ask(); }
+            const log = await res.json();
+            return log?.data?.version ? String(log.data.version) : 'unknown';
+        } catch { return 'unknown'; }
+    };
+};
+
+/** The versions a run saw (its start, every spec before and after, its end) — two or more: a mixed run. */
+const versionsOf = (start, specVersions, end) =>
+    [...new Set([start?.version, ...specVersions.flatMap(v => [v.before, v.after]), end?.version].filter(v => v && v !== 'unknown'))];
+
 const versionChangeNote = (start, end) => {
     if (!end?.version || end.version === 'unknown' || end.version === start.version) return '';
     const release = (end.releases || []).find(r => r.version === end.version);
@@ -226,6 +270,99 @@ const specName = file => file.replace(/\.spec\.ts$/, '');
 const descriptionOf = file => ((fs.readFileSync(path.join(E2E, file), 'utf8').match(/@qa-description:\s*(.+)/) || [])[1] || '').trim();
 
 // ── run ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+/**
+ * The night (the QA person, 2026-12-01 — CLAUDE.md → „Day and night“): the official runs, in this order —
+ *   1) the specs of the bugs in bugs/for-verification/ (the developer's fixes), 2) the new and changed specs of the day,
+ *   with the base they stand on (001, 002 on a wipe, 003, 100), in number order, TWICE: pass 1 and pass 2 are two
+ *   separate runs (a bug is verified by a second RUN on the same version) — pass 1 with the account mode given, pass 2
+ *   `continue`; 3) with the time left, the regression and the night's share without what already ran (`--night-rest`).
+ * The estimate comes from the earlier runs (night.minutesOf); when 1) + 2) do not fit twice before the hour the night
+ * does not start and says so — the QA person decides first (another --until, --until none, or --skip). --plan prints the
+ * night and runs nothing. `qa.mjs stop` stops the night and the run it is in.
+ */
+const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
+    const untilFlag = flag('--until');
+    const until = untilFlag !== undefined && untilFlag !== true ? String(untilFlag) : night.NIGHT_DEFAULT_UNTIL;
+    const deadline = night.deadlineOf(until);
+    const mode = flag('--tenant');
+    const also = flag('--also');
+    const planOnly = !!flag('--plan');
+    if (!planOnly && !['wipe', 'keep', 'continue'].includes(mode)) {
+        console.error('Нощта иска режим на акаунта: --tenant wipe (изтрий и започни отначало) | keep (запази го и започни нов) | continue (продължи без изтриване).');
+        process.exit(2);
+    }
+    const pick = prefixes => files.filter(f => prefixes.some(p => f.startsWith(p)));
+    const waiting = bugs.waitingVerification(ROOT);
+    const specOf = b => files.find(f => f.startsWith(`${b.meta.spec}.spec`));
+    const verify = [...new Set(waiting.map(specOf).filter(Boolean))];
+    const noSpec = waiting.filter(b => !specOf(b));
+    const day = [...new Set([...night.changedSpecs(ROOT, files), ...pick(also && also !== true ? String(also).split(',').map(x => x.trim()).filter(Boolean) : [])])];
+    const base = pick(night.NIGHT_BASE.filter(b => b !== '002-' || mode !== 'continue'));
+    const pass1 = [...new Set([...base, ...verify, ...day])].sort();
+    const pass2 = pass1.filter(f => !f.startsWith('002-'));
+    const restPlan = night.nightPlan(E2E, files, QA_DIR);
+    const restFiles = [...restPlan.regression, ...restPlan.shareFiles].filter(f => !pass1.includes(f));
+    const minutes = list => list.reduce((m, f) => m + night.minutesOf(RUNS, f), 0);
+    const m1 = minutes(pass1), m2 = minutes(pass2), m3 = minutes(restFiles);
+    const left = deadline ? (deadline.getTime() - Date.now()) / 60_000 : Infinity;
+    const fits = m1 + m2 <= left;
+    const names = list => list.map(numberOf).join(', ') || 'няма';
+    console.log(`Нощта (редът от 2026-12-01)${deadline ? `, до ${night.hhmm(deadline)} (--until ${until})` : ', без краен час (--until none)'}:`);
+    console.log(`  1) бъговете за проверка: ${waiting.length} бъг(а) в ${verify.length} спек(а) — ${names(verify)}`);
+    if (noSpec.length) console.log(`     без спек (проверка на ръка): ${noSpec.map(b => b.meta.bug || b.file).join(', ')}`);
+    console.log(`  2) новите и променените спекове от деня: ${names(day)}`);
+    console.log(`     основата им: ${names(base)}`);
+    console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
+    console.log(`  3) с останалото време: регресията и дял ${restPlan.share} — ${night.SHARES[restPlan.share].what}, без пуснатото: ${restFiles.length} спек(а), ~${night.duration(m3)} — колкото стигне`);
+    console.log('  (времената — по предишните пускове; спек без пуск се брои 10 мин)');
+    console.log(`  акаунт: --tenant ${mode || '(не е казан)'}; толерирано: ${tolerate && tolerate !== true ? String(tolerate) : 'нищо'}`);
+    if (!fits) {
+        console.error(`\n✋ 1) и 2) не се побират два пъти до ${night.hhmm(deadline)}: трябват ~${night.duration(m1 + m2)}, остават ${night.duration(left)}. ${planOnly ? '' : 'Нощта не започва — '}QA решава: друг краен час (--until HH:MM или --until none) или по-малко спекове (--skip …).`);
+        process.exit(planOnly ? 0 : 2);
+    }
+    if (planOnly) return;
+    for (const file of [PID_FILE, NIGHT_PID_FILE]) {
+        if (!fs.existsSync(file)) continue;
+        const pid = Number(fs.readFileSync(file, 'utf8'));
+        try { process.kill(pid, 0); console.error(`Вече върви пуск (pid ${pid}). Спри го първо: npm run qa:stop`); process.exit(3); } catch { fs.rmSync(file); }
+    }
+    fs.mkdirSync(QA_DIR, {recursive: true});
+    fs.writeFileSync(NIGHT_PID_FILE, String(process.pid));
+    if (process.platform === 'darwin') {
+        try { spawn('caffeinate', ['-i', '-w', String(process.pid)], {stdio: 'ignore', detached: true}).unref(); } catch { /* no caffeinate */ }
+    }
+    let child = null;
+    let stopped = false;
+    const onSignal = () => { stopped = true; if (child) { try { process.kill(child.pid, 'SIGTERM'); } catch { /* gone */ } } };
+    process.on('SIGTERM', onSignal);
+    process.on('SIGINT', onSignal);
+    const common = ['--until', until, ...(headless ? ['--headless'] : []), ...(tolerate ? ['--tolerate', String(tolerate)] : []), ...(skipList.length ? ['--skip', skipList.join(',')] : [])];
+    const tail = rest.length ? ['--', ...rest] : [];
+    const part = (label, more) => new Promise(resolve => {
+        console.log(`\n══════ ${label} ══════`);
+        child = spawn(process.execPath, [path.join(ROOT, 'tools', 'qa.mjs'), 'run', ...more, ...common, ...tail], {cwd: ROOT, stdio: 'inherit', env: process.env});
+        child.on('exit', (code, signal) => { child = null; resolve(signal ? -1 : code); });
+    });
+    const done = [];
+    const ended = code => code === 0 || code === 1; // 1: the run ended with issues
+    let code = await part(`Нощта — проход 1 от 2: ${pass1.length} спек(а)`, ['--only', pass1.map(specName).join(','), '--tenant', mode]);
+    done.push(`проход 1: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
+    if (!stopped && ended(code)) {
+        code = await part(`Нощта — проход 2 от 2: ${pass2.length} спек(а)`, ['--only', pass2.map(specName).join(','), '--tenant', 'continue']);
+        done.push(`проход 2: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
+    } else done.push('проход 2: не е пуснат');
+    if (!stopped && ended(code) && restFiles.length) {
+        code = await part(`Нощта — 3) с останалото време: ${restFiles.length} спек(а)`, ['--night-rest', pass1.map(specName).join(','), '--tenant', 'continue']);
+        done.push(`3): ${ended(code) ? 'завърши' : `спря (код ${code}) — крайният час или спиране`}`);
+    } else if (!restFiles.length) {
+        night.advanceRotation(QA_DIR, restPlan.share, []);
+        done.push('3): нищо не остана — дялът е минат в двата прохода');
+    } else done.push('3): не е пуснато');
+    try { fs.rmSync(NIGHT_PID_FILE); } catch { /* gone */ }
+    console.log(`\n${stopped ? 'Нощта беше спряна. ' : ''}Нощта: ${done.join(' · ')}.`);
+    process.exit(0);
+};
+
 const run = async () => {
     const headless = !!flag('--headless') || process.env.QA_HEADED === '0';
     flag('--headed'); // accepted for compatibility: it is the default
@@ -254,12 +391,17 @@ const run = async () => {
         if (!night.LEVELS[level]) { console.error(`Непознато ниво "${level}" — smoke | regression | full`); process.exit(2); }
         files = files.filter(f => night.LEVELS[level].includes(night.levelOf(E2E, f)));
     }
-    const isNight = !!flag('--night');
+    // --night is the night's own process: it starts the night's runs one after another (nightRun, 2026-12-01)
+    if (flag('--night')) return nightRun({files, skipList, headless, tolerate, rest});
+    // --night-rest <specs that already ran>: part 3) of the night — the regression and the night's share, without them
+    const nightRest = flag('--night-rest');
+    const isNight = nightRest !== undefined;
     let plan = null;
     if (isNight) {
+        const done = nightRest === true ? [] : String(nightRest).split(',').map(x => x.trim()).filter(Boolean);
         plan = night.nightPlan(E2E, files, QA_DIR);
-        files = [...plan.regression, ...plan.shareFiles];
-        console.log(`Нощен пуск: регресията (${plan.regression.length} спек(а)), после дял ${plan.share} — ${night.SHARES[plan.share].what} (${plan.shareFiles.length} спек(а))`);
+        files = [...plan.regression, ...plan.shareFiles].filter(f => !done.some(d => f.startsWith(d)));
+        console.log(`Нощта, 3) с останалото време: регресията и дял ${plan.share} — ${night.SHARES[plan.share].what}, без пуснатото в двата прохода (${files.length} спек(а))`);
     }
     const untilFlag = flag('--until');
     const until = untilFlag !== undefined && untilFlag !== true ? String(untilFlag) : (isNight ? night.NIGHT_DEFAULT_UNTIL : null);
@@ -355,6 +497,8 @@ const run = async () => {
     const runDir = path.join(RUNS, runId);
     // the version of the application decides where the issues go and what counts as known
     const info = await fetchVersion();
+    const askVersion = versionProbe();
+    const specVersions = []; // {name, before, after} — every spec's version (2026-11-30)
     const versions = knownVersions();
     const previousVersion = versions.filter(v => v.version !== info.version).pop()?.version || null;
     const versionDir = path.join(ISSUES, info.version);
@@ -415,17 +559,28 @@ const run = async () => {
         currentName = name;
         const description = descriptionOf(file) || '(без описание)';
         console.log(`\n▶ пускам тест ${name} — ${description}`);
+        const vBefore = await askVersion();
         await new Promise(resolve => {
             current = spawn(cli, ['test', `tests/e2e/${file}`, ...rest], {cwd: ROOT, env, stdio: 'inherit', detached: true});
             current.on('exit', () => resolve());
         });
         current = null;
         currentName = null;
+        const vAfter = await askVersion();
+        specVersions.push({name, before: vBefore, after: vAfter});
+        const specVersion = vBefore === vAfter ? vAfter : `${vBefore} → ${vAfter}`;
+        const asked = v => v && v !== 'unknown';
+        const ownVersion = asked(vAfter) ? vAfter : info.version;
+        if ((asked(vBefore) && vBefore !== info.version) || (asked(vAfter) && vAfter !== info.version) || (asked(vBefore) && asked(vAfter) && vBefore !== vAfter))
+            console.log(`   ⚠ версия на спека: ${specVersion} (пускът започна на ${info.version})${vBefore !== vAfter ? ' — версията се смени по време на спека: той не потвърждава нищо' : ''}`);
+        // a check of a waiting bug counts only when this spec saw ONE known version before and after itself (2026-11-30)
+        const oneVersion = asked(vBefore) && asked(vAfter) && vBefore === vAfter;
+        const notOneVersion = asked(vBefore) && asked(vAfter) ? `версията се смени по време на спека (${vBefore} → ${vAfter})` : `версията на спека не е известна (${vBefore} → ${vAfter})`;
         if (!(timeUp && interrupted === name)) finished.push(name);
         const verdict = verdictOf(runDir, file);
         totals.specs++;
         const specNo = numberOf(file);
-        tenants.recordProgress(ROOT, account.number, {specNumber: specNo, passed: verdict.tests.length > 0 && !verdict.failed.length, runId, version: info.version, id: tenants.active(ROOT)?.id || readJson(path.join(QA_DIR, 'state.json'), {})?.tenantId || null});
+        tenants.recordProgress(ROOT, account.number, {specNumber: specNo, passed: verdict.tests.length > 0 && !verdict.failed.length, runId, version: ownVersion, id: tenants.active(ROOT)?.id || readJson(path.join(QA_DIR, 'state.json'), {})?.tenantId || null});
         // the verdict on the bugs waiting for verification in this spec (the bug files themselves come after the run's md)
         const runFolder = `reports/issues/${info.version}/${issuesStamp(started)}`;
         // a bug file keeps its title and signature with ' for " (bugs.mjs → fm): compared the same way, or a check whose
@@ -437,25 +592,29 @@ const run = async () => {
                 const stamp = issuesStamp(new Date());
                 // the bug's own check decides: it must have RUN and passed; skipped, missing or failed for another reason proves nothing
                 const check = verdict.tests.find(t => asStored(t.title.split(' › ').slice(-1)[0]) === asStored(bug.meta.test));
-                if (failedSignatures.has(asStored(bug.meta.signature))) {
-                    bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — проверката в пуска ${runId} (версия ${info.version}) пада отново → за нов фикс`);
+                if (!oneVersion && check) {
+                    bugs.note(bug, `${stamp} — проверката ${check.status === check.expectedStatus ? 'минава' : 'пада'} в пуска ${runId}, но ${notOneVersion} — спекът не потвърждава нищо, не се брои`);
+                    console.log(`   … ${bug.meta.bug || ''}: не е проверен — ${notOneVersion}; остава в bugs/for-verification/`);
+                } else if (failedSignatures.has(asStored(bug.meta.signature))) {
+                    bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — проверката в пуска ${runId} (версия ${vAfter}) пада отново → за нов фикс`);
                     console.log(`   ✖ ${bug.meta.bug || ''}: поправката НЕ е потвърдена → bugs/needs-new-fix/${bug.file}`);
                 } else if (tolerated.length && check && (tolerated.includes(bug.meta.bug) || (toleratedCount(check) && !countsFor(check, bug.meta.bug, tolerated)))) {
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — ${tolerated.includes(bug.meta.bug) ? 'самият бъг е толериран в този пуск' : `в проверката има толерирани записи на самия бъг или на непознат: ${toleratedSummary(check)}`}; остава в bugs/for-verification/`);
                 } else if (!check || check.status !== check.expectedStatus) {
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — проверката ${check ? (check.status === 'skipped' ? 'не се изпълни' : 'падна по друга причина') : 'липсва в пуска'}; остава в bugs/for-verification/`);
                 } else {
-                    // verified only after TWO runs of one version (the QA person, 2026-11-17): the first pass is a line
-                    const earlier = [...bugs.passesOn(bug, info.version)].filter(r => r !== runId);
+                    // verified only after TWO runs of one version (the QA person, 2026-11-17) — the version THIS spec saw
+                    // (2026-11-30): the first pass is a line
+                    const earlier = [...bugs.passesOn(bug, vAfter)].filter(r => r !== runId);
                     // a pass whose tolerated records all belong to other bugs counts, and says which (2026-11-24)
                     const with450 = check && toleratedCount(check) ? ` — мина с толерирани ${toleratedSummary(check)}` : '';
                     if (with450) passedTolerated.push(`${bug.meta.bug || bug.file} — ${name} „${bug.meta.test}“${with450}`);
                     if (earlier.length) {
-                        bugs.move(ROOT, bug, 'verified', `${stamp} — проверено в пуска ${runId} (версия ${info.version}): проверката минава — втори пуск на версията (преди: ${earlier.join(', ')})${with450}`);
-                        console.log(`   ✔ ${bug.meta.bug || ''}: поправката е потвърдена (втори пуск на ${info.version})${with450} → bugs/verified/${bug.file}`);
+                        bugs.move(ROOT, bug, 'verified', `${stamp} — проверено в пуска ${runId} (версия ${vAfter}): проверката минава — втори пуск на версията (преди: ${earlier.join(', ')})${with450}`);
+                        console.log(`   ✔ ${bug.meta.bug || ''}: поправката е потвърдена (втори пуск на ${vAfter})${with450} → bugs/verified/${bug.file}`);
                     } else {
-                        bugs.note(bug, `${stamp} — минава в пуска ${runId} (версия ${info.version}) — първи път на тази версия; verified след втори пуск на ${info.version}${with450}`);
-                        console.log(`   ◐ ${bug.meta.bug || ''}: проверката минава — първи път на ${info.version}${with450}; остава в bugs/for-verification/ до втори пуск`);
+                        bugs.note(bug, `${stamp} — минава в пуска ${runId} (версия ${vAfter}) — първи път на тази версия; verified след втори пуск на ${vAfter}${with450}`);
+                        console.log(`   ◐ ${bug.meta.bug || ''}: проверката минава — първи път на ${vAfter}${with450}; остава в bugs/for-verification/ до втори пуск`);
                     }
                 }
             }
@@ -475,14 +634,14 @@ const run = async () => {
             for (const t of verdict.failed) {
                 const zip = (t.attachments || []).find(a => a.endsWith('_trace.zip') || a.endsWith('trace.zip'));
                 if (!zip || !fs.existsSync(path.join(runDir, zip))) continue;
-                const r = traceNet.sectionOfZip(path.join(runDir, zip), {passwords});
+                const r = await traceNet.sectionOfZip(path.join(runDir, zip), {passwords});
                 if (r.stopped) { console.error(`   ${r.stopped} (${zip})`); t.traceNet = `_Заявките от trace-а не са записани: ${r.stopped}._`; }
                 else t.traceNet = r.text || '';
             }
-            const written = writeIssues(issuesDir, runDir, runId, file, name, description, verdict);
+            const written = writeIssues(issuesDir, runDir, runId, file, name, description, verdict, specVersion);
             // the bug files: new ones, or "seen again" — with the screenshots the run's md just copied next to it
             verdict.failed.forEach((t, i) => {
-                const r = bugs.record(ROOT, {version: info.version, spec: name, description, test: t.title, signature: signatureOf(file, t), runId, runFolder, tenant: account.name,
+                const r = bugs.record(ROOT, {version: ownVersion, spec: name, description, test: t.title, signature: signatureOf(file, t), runId, runFolder, tenant: account.name,
                     body: bugBody(t, verdict.baseUrl, file), screenshots: (t.attachments || []).filter(a => a.endsWith('.png')).map(a => `${runFolder}/${name}-${i + 1}-${safeName(a.split('__').pop())}`).filter(f => fs.existsSync(path.join(ROOT, f)))});
                 console.log(`   ${r.fresh ? '🆕 нов бъг' : `↻ видян отново (${r.state})`} ${r.bug || ''}: bugs/${r.state}/${r.file}`);
             });
@@ -511,7 +670,15 @@ const run = async () => {
         console.log(`\n${versionChanged}`);
         markReportVersionChange(runDir, versionChanged, endInfo);
     }
+    // the versions the run saw — two or more: the README lists every spec's version (2026-11-30)
+    const seen = versionsOf(info, specVersions, endInfo);
+    const mixed = seen.length > 1;
     if (index.length || toleratedIndex.length || versionChanged) writeIssuesIndex(issuesDir, runId, started, files, index, stopped, info, previousDir, tolerated, toleratedIndex, versionChanged);
+    if (mixed) {
+        fs.mkdirSync(issuesDir, {recursive: true});
+        fs.appendFileSync(path.join(issuesDir, 'README.md'), ['', `## Версия на всеки спек (пускът мина през ${seen.join(' → ')}; спек, по време на който версията се е сменила (⚠), не потвърждава нищо)`, '', '| Спек | Преди | След |', '|---|---|---|',
+            ...specVersions.map(v => `| ${v.name} | ${v.before} | ${v.after}${v.before !== v.after ? ' ⚠' : ''} |`), ''].join('\n'));
+    }
     if (passedTolerated.length) {
         fs.mkdirSync(issuesDir, {recursive: true});
         fs.appendFileSync(path.join(issuesDir, 'README.md'), ['', '## Проверки на бъгове, които минаха с толерирани записи на други бъгове', '', 'Подписът на бъга го няма, а всички толерирани записи в проверката са на други бъгове (QA-227 — само логата на каналите; QA-450 — точният текст и придружаващите го до 5 s); броят се като пуск.', '', ...passedTolerated.map(l => `- ${l}`), ''].join('\n'));
@@ -597,9 +764,10 @@ const bugBody = (t, baseUrl, file) => {
 };
 
 /** One md per spec with issues, in the run's issues folder: what went wrong, how to reproduce, screenshots (copied). */
-const writeIssues = (issuesDir, runDir, runId, file, name, description, verdict) => {
+const writeIssues = (issuesDir, runDir, runId, file, name, description, verdict, specVersion = '') => {
     fs.mkdirSync(issuesDir, {recursive: true});
-    const version = readJson(path.join(QA_DIR, 'version.json'), {})?.version || 'unknown';
+    // the spec's OWN version, asked before and after it (2026-11-30); the run's start version when it was not asked
+    const version = specVersion || readJson(path.join(QA_DIR, 'version.json'), {})?.version || 'unknown';
     const lines = [`# ${name} — ${description}`, '', `- Пуск: ${runId} · Приложение: ${verdict.baseUrl} · Версия: ${version}`, `- Спек: \`tests/e2e/${file}\``, `- Казуси: ${verdict.failed.length} от ${verdict.tests.length} проверки`, ''];
     verdict.failed.forEach((t, i) => {
         const n = i + 1;
@@ -659,13 +827,19 @@ const writeIssuesIndex = (issuesDir, runId, started, files, index, stopped, info
 
 // ── the rest ──────────────────────────────────────────────────────────────────────────────────────────────────────
 const stop = () => {
-    if (!fs.existsSync(PID_FILE)) { console.log('Не върви пуск.'); return; }
-    const pid = Number(fs.readFileSync(PID_FILE, 'utf8'));
-    try { process.kill(pid, 'SIGTERM'); } catch { /* gone */ }
+    // the night first (it would start its next run), then the run it is in (2026-12-01)
+    const nightPid = fs.existsSync(NIGHT_PID_FILE) ? Number(fs.readFileSync(NIGHT_PID_FILE, 'utf8')) : null;
+    if (nightPid) { try { process.kill(nightPid, 'SIGTERM'); } catch { /* gone */ } }
+    if (!fs.existsSync(PID_FILE) && !nightPid) { console.log('Не върви пуск.'); return; }
+    const pid = fs.existsSync(PID_FILE) ? Number(fs.readFileSync(PID_FILE, 'utf8')) : null;
+    if (pid) { try { process.kill(pid, 'SIGTERM'); } catch { /* gone */ } }
     setTimeout(() => {
-        try { process.kill(pid, 0); process.kill(pid, 'SIGKILL'); } catch { /* ended */ }
-        try { fs.rmSync(PID_FILE); } catch { /* gone */ }
-        console.log(`Пускът (pid ${pid}) е спрян.`);
+        for (const [p, file] of [[pid, PID_FILE], [nightPid, NIGHT_PID_FILE]]) {
+            if (!p) continue;
+            try { process.kill(p, 0); process.kill(p, 'SIGKILL'); } catch { /* ended */ }
+            try { fs.rmSync(file); } catch { /* gone */ }
+        }
+        console.log(`${pid ? `Пускът (pid ${pid}) е спрян.` : ''}${nightPid ? ` Нощта (pid ${nightPid}) е спряна.` : ''}`.trim());
     }, 3000);
 };
 

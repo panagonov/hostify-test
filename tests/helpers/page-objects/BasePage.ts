@@ -37,6 +37,12 @@ export class BasePage {
         return this.page.locator(`[data-test="${dataTest}"]`);
     }
 
+    /** Waits, at most `timeout`, for the page's requests to calm down (a person waits for a page to load before the next
+     *  step). Never fails: a page that polls never reaches „networkidle“ — what is checked after it decides. */
+    async settle(timeout = 15_000) {
+        await this.page.waitForLoadState('networkidle', {timeout}).catch(() => undefined);
+    }
+
     /** Waits until no antd spinner turns on the page (the grid's load, a drawer's init); a spinner that stays names its place. */
     async waitForSpinners(timeout = 30_000) {
         // VISIBLE spinners only: a closed filter dropdown keeps its option list's spinner in a hidden 0×0 box

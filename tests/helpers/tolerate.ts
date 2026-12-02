@@ -32,6 +32,15 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
         what: 'POST /api/security/accounts → 404 на страниците на Inbox',
         matches: (kind, url, text) => kind === 'api.status' && /^https:\/\/hostify\.bioseek\.eu\/api\/security\/accounts$/.test(url) && text === 'POST 404'
     },
+    // 1.0.47: the sign-in page's „Sign in with Google“ frame — now and then the browser reports that accounts.google.com is
+    // framed against Google's report-only `frame-ancestors 'self'`, and its report to csp.withgoogle.com is blocked (ORB).
+    // ONLY that exact console text and that report (the QA person, 2026-12-01: tolerated like QA-450); anything else stays red.
+    'QA-577': {
+        what: 'грешката на рамката на Google на страницата за вход („Framing \'https://accounts.google.com/\' violates … frame-ancestors \'self\'“)',
+        matches: (kind, url, text) => /^https:\/\/csp\.withgoogle\.com\/csp\/frame-ancestors\/[0-9a-f]+$/i.test(url) && (
+            (kind === 'console.error' && text.trim() === `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`)
+            || (kind === 'request.failed' && /^net::ERR_BLOCKED_BY_ORB$/.test(text.trim())))
+    },
     // 1.0.31: Guests › Create guest — an e-mail without a domain is refused by the form, and the client logs the refusal
     // as a console error. Tolerated ONLY inside the step that types the wrong e-mail (spec 230, `tolerateDuring`) and only
     // this exact text from the app's own bundle (the QA person, 2026-11-26); anywhere else it stays red.

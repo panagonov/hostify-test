@@ -1,5 +1,5 @@
 /**
- * Channels and plugins: look, never act — an ABSOLUTE rule (the QA person, 2026-11-12; 2026-11-27 after 1.0.32, where
+ * The network guard (the file keeps its first name). Channels and plugins: look, never act — an ABSOLUTE rule (the QA person, 2026-11-12; 2026-11-27 after 1.0.32, where
  * Synchronise, Push update and a new mapping or markup really reach the channel). Every write a channel action makes is
  * refused here, whoever tries it — the browser of a test (fixtures.ts aborts the request and fails the test with a STOP)
  * or the API helper (api.ts refuses to send it). Reads (GET) are never touched.
@@ -39,6 +39,87 @@ const CHANNEL_WRITES: RegExp[] = [
     /^https:\/\/hostify-apps\.bioseek\.eu\//i
 ];
 
+/**
+ * The plan, the payment and the subscription: never (the QA person, 2026-11-18; 2026-11-30 after 1.0.43, whose Settings ›
+ * Billing › „Change plan“ picks a plan and PAYS for it). The actions of the account's bill and billing profile, taken from
+ * the 1.0.43 client (hostifyBilling 1.9.0): choose a plan, pay, confirm a payment, charge, PayPal, issue / recalculate /
+ * set the status of a bill, a credit note, the cards (setup, attach, confirm, primary, remove), auto-charge, cancel, the
+ * billing profile's save and every create / change / delete of these records. The page's READS stay allowed
+ * (`POST /hostifyBill/mine`, the searches, `offeredPlans`, the PDF).
+ */
+const BILLING_WRITES: RegExp[] = [
+    /\/api\/hostifyBill\/(choosePlan|pay|payAll|confirmPayment|chargePending|paypalOrder|paypalCapture|issueNow|recalc|setStatus|creditNote)\b/i,
+    /\/api\/hostifyBillingProfile\/(attachCard|setupCard|confirmCard|primaryCard|removeCard|autoCharge|cancelRequest|saveMine)\b/i,
+    /\/api\/hostifyBillingItem\/(build|rebuild)\b/i,
+    /\/api\/hostifyBill(ingProfile|ingItem|ingRule|ingSettings)?(\?|$)/i
+];
+
+const isWrite = (method: string): boolean => !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+
 /** True when a request is a channel / plugin ACTION (a write) — never allowed in the QA account. */
-export const isChannelAction = (method: string, url: string): boolean =>
-    method.toUpperCase() !== 'GET' && method.toUpperCase() !== 'HEAD' && method.toUpperCase() !== 'OPTIONS' && CHANNEL_WRITES.some(r => r.test(url));
+export const isChannelAction = (method: string, url: string): boolean => isWrite(method) && CHANNEL_WRITES.some(r => r.test(url));
+
+/** True when a request chooses a plan, pays or changes the account's billing — never allowed in the QA account. */
+export const isBillingAction = (method: string, url: string): boolean => isWrite(method) && BILLING_WRITES.some(r => r.test(url));
+
+/**
+ * The automation apps of Automations hub (`automationApp`, 1.0.43): only „Automated Tasks“ may be installed and
+ * uninstalled, and only by the API helper with `{appKey: 'autoTasks'}` (the QA person, 2026-11-30 — spec 335). Any other
+ * app, any other write to `automationApp`, and every install from the browser (a tile is never clicked) is refused.
+ */
+const AUTOMATION_APP_WRITE = /\/api\/automationApp(\/(install|uninstall))?(\?|$)/i;
+const isAutomationAppAction = (method: string, url: string, body?: unknown, fromApi = false): boolean => {
+    if (!isWrite(method) || !AUTOMATION_APP_WRITE.test(url)) return false;
+    if (!fromApi || !/\/automationApp\/(install|uninstall)/i.test(url)) return true;
+    const key = typeof body === 'string' ? (() => { try { return JSON.parse(body)?.appKey; } catch { return undefined; } })() : (body as any)?.appKey;
+    return key !== 'autoTasks';
+};
+
+/**
+ * „Sign in with Google“ (1.0.46/47): the sign-in page loads Google's button — `accounts.google.com/gsi/client`, `/gsi/style`,
+ * `/gsi/button` and its font from `fonts.gstatic.com` (the look of 2026-12-01: nothing else), Google Fonts by GET
+ * (`fonts.googleapis.com`, `fonts.gstatic.com` — the report pages) and Google Maps by GET (`maps.googleapis.com` with its
+ * place / geocode search, `maps.gstatic.com` — the listing pages, the wizard). That is ALL a test lets reach
+ * Google (the QA person, 2026-12-01): every other request to a Google host, and any write of the app's own Google sign-in,
+ * is refused — the button is never pressed.
+ */
+const GOOGLE_HOST = /^https?:\/\/([a-z0-9-]+\.)*(google\.com|googleapis\.com|gstatic\.com|googleusercontent\.com)(:\d+)?\//i;
+// + Google Fonts, GET only (the QA person, 2026-12-01): the report pages of Reports load their fonts from fonts.googleapis.com
+// + Google Maps, GET only (the QA person, 2026-12-01 evening): the listing pages and the wizard (211) load the map, its tiles
+//   and search an address — maps.googleapis.com (the script, /maps/api/place, /maps/api/geocode, /maps/vt) and maps.gstatic.com;
+//   reads only. Any other request to Google, and any request that is not a GET, stays a STOP.
+const GOOGLE_BUTTON = /^https:\/\/(accounts\.google\.com\/gsi\/(client|style|button)([?#/]|$)|fonts\.gstatic\.com\/|fonts\.googleapis\.com\/|maps\.googleapis\.com\/|maps\.gstatic\.com\/)/i;
+const APP_GOOGLE_SIGN_IN = /\/api\/[^?]*google/i;
+export const isGoogleSignIn = (method: string, url: string): boolean =>
+    (GOOGLE_HOST.test(url) && !(method.toUpperCase() === 'GET' && GOOGLE_BUTTON.test(url))) || (isWrite(method) && APP_GOOGLE_SIGN_IN.test(url));
+
+/**
+ * Reports (Other features › Reporting › Reports, 1.0.47): a report run is only a DRAFT (the QA person, 2026-12-01) — never
+ * approved, distributed to its recipients, nor generated. Refused: `/reportRun/approve|distribute|recordDistributionEvent|generate`
+ * and a write of a report run with the status approved / distributed / inReview.
+ */
+const REPORT_RUN_ACTION = /\/api\/reportRun\/(approve|distribute|recordDistributionEvent|generate)\w*/i;
+const REPORT_RUN_WRITE = /\/api\/reportRun\/?(\?|$)/i;
+export const isReportRunAction = (method: string, url: string, body?: unknown): boolean => {
+    if (!isWrite(method)) return false;
+    if (REPORT_RUN_ACTION.test(url)) return true;
+    if (!REPORT_RUN_WRITE.test(url)) return false;
+    const text = typeof body === 'string' ? body : JSON.stringify(body ?? '');
+    return /"status"\s*:\s*"(approved|distributed|inReview)"/i.test(text);
+};
+
+/**
+ * The Google button's own log (`accounts.google.com/gsi/log`): sent by Google's button script itself when the sign-in page
+ * loads — nobody pressed anything (the trial of 401, 2026-12-01). Refused like everything of Google, but SILENTLY: it is
+ * recorded in the report, never a STOP and never an error (tests/helpers/fixtures.ts, console.ts).
+ */
+export const isGoogleButtonLog = (url: string): boolean => /^https:\/\/accounts\.google\.com\/gsi\/log([?#]|$)/i.test(url);
+
+/** What a forbidden request is, or null: a channel / plugin action, a plan / payment / billing action, an automation
+ *  app other than „Automated Tasks“ through the API, or anything of Google but its sign-in button (`fromApi`: the API helper; the browser never installs one). */
+export const forbiddenAction = (method: string, url: string, body?: unknown, fromApi = false): string | null =>
+    isChannelAction(method, url) ? 'channel / plugin action'
+        : isBillingAction(method, url) ? 'plan / payment / billing action'
+            : isAutomationAppAction(method, url, body, fromApi) ? 'automation app action (only „Automated Tasks“, only through the API)'
+                : isGoogleSignIn(method, url) ? 'Google sign-in (only the button is loaded, never pressed)'
+                    : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)' : null;

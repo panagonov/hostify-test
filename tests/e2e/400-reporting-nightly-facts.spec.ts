@@ -1,0 +1,78 @@
+import {test, expect} from '../helpers/fixtures';
+import {GridPage} from '../helpers/page-objects/GridPage';
+import {probePage, expectPresentable} from '../helpers/probe';
+import {checkCreateForm} from '../helpers/checks';
+import {pageForRole, signOut} from '../helpers/roles';
+import {Seed, reportLeftovers} from '../helpers/seed';
+import {seedStay, factsOf, nightFacts, amount, PRICE, NIGHTS} from '../helpers/reporting';
+
+/**
+ * 400 — Other features › Reporting › Nightly facts: one fact per night of our reservation, with its exact numbers.
+ * @qa-description: Reporting › Nightly facts — нашата резервация от 3 нощи по 100 € дава 3 факта (по 1 нощ и 100 €); след отмяната — изчезват; таблицата и формата (само отказ на празна, Cancel); правата
+ * @qa-level: regression
+ *
+ * Proves, on our listing (100 €, no fees), guest and Direct reservation of 3 nights (API — group 6, the QA person
+ * 2026-12-01): the nightly facts of the reservation are computed (waited for up to 2 minutes) — exactly 3, one a night on
+ * the nights of the stay, each „booked“, 1 booked night, gross revenue 100 € in euro, not cancelled; the grid shows them
+ * (searched by our listing); the create form refuses an empty save and is closed with Cancel (a fact typed by hand would
+ * distort the reports — never saved); the reservation cancelled (its guards) leaves no night fact of it. Rights: the manager
+ * opens the page, the booking agent does not.
+ * Creates: listing, guest, reservation (API; cancelled / archived / known leftovers). Needs: 003, 100.
+ */
+const SPEC = '400';
+
+test.describe('400 reporting › nightly facts', () => {
+    test.setTimeout(900_000);
+
+    test('our 3 nights at 100 € are 3 facts of 1 booked night and 100 €; cancelled, they are gone', async ({page, signInAs, adminApi}, testInfo) => {
+        const seed = new Seed(adminApi, SPEC);
+        let first: unknown = null;
+        try {
+            const stay = await seedStay(seed, 'Facts');
+            const facts = await test.step('the facts of our reservation are computed', async () => factsOf(adminApi, stay.res.id));
+            testInfo.annotations.push({type: 'факти', description: facts.map(f => `${f.date}: ${f.nightStatus}, нощи ${f.bookedNights}, ${amount(f.grossRevenue)} ${f.currency}`).join('; ')});
+            expect(facts.map(f => String(f.date).slice(0, 10)), 'one fact a night, on the nights of the stay').toEqual(stay.nights);
+            for (const f of facts) {
+                expect.soft(f.nightStatus, `${f.date}: booked`).toBe('booked');
+                expect.soft(f.bookedNights, `${f.date}: 1 booked night`).toBe(1);
+                expect.soft(amount(f.grossRevenue), `${f.date}: gross revenue ${PRICE} €`).toBe(PRICE);
+                expect.soft(String(f.currency).toLowerCase(), `${f.date}: in euro`).toBe('eur');
+                expect.soft(!!f.isCancelled, `${f.date}: not cancelled`).toBe(false);
+                expect.soft(String(f.listing?.id ?? f.listing), `${f.date}: our listing`).toBe(stay.listing.id);
+            }
+            await signInAs('admin');
+            const grid = new GridPage(page, 'reservationNight');
+            await test.step('the grid shows our nights; the form refuses an empty save and is closed with Cancel', async () => {
+                await grid.goto('/ourFeatures/ourReporting/reservationNights');
+                await grid.waitLoaded();
+                expectPresentable(await probePage(page, testInfo, 'reservationNights'));
+                await grid.search(stay.listing.nickname);
+                await expect.poll(async () => grid.rows.count(), {message: `our ${NIGHTS} nights in the grid`, timeout: 30_000}).toBeGreaterThanOrEqual(NIGHTS);
+                await checkCreateForm(grid, testInfo, /Create reservation night|reservation night/i, {expectRequired: ['listing', 'date', 'rowKind']});
+            });
+            await test.step('the reservation cancelled: its night facts are gone', async () => {
+                await seed.cancel(stay.res.id);
+                // a cancel removes the facts of the reservation (the look of 2026-12-01) — they no longer count in the reports
+                await expect.poll(async () => (await nightFacts(adminApi, stay.res.id)).length,
+                    {message: 'no night fact of the cancelled reservation is left', timeout: 120_000, intervals: [5_000]}).toBe(0);
+            });
+            await test.step('rights: the manager opens Nightly facts, the booking agent does not', async () => {
+                await signOut(page);
+                await signInAs('manager');
+                expect.soft((await pageForRole(page, '/ourFeatures/ourReporting/reservationNights', 'reservationNight')).opens, 'the manager opens it').toBe(true);
+                await signOut(page);
+                await signInAs('bookingAgent');
+                expect.soft((await pageForRole(page, '/ourFeatures/ourReporting/reservationNights', 'reservationNight')).opens, 'the booking agent does not').toBe(false);
+            });
+        } catch (e) {
+            first = e;
+        }
+        try {
+            reportLeftovers(testInfo, await seed.cleanup());
+        } catch (e) {
+            if (!first) first = e;
+            else testInfo.annotations.push({type: 'почистване', description: String((e as Error)?.message || e).slice(0, 500)});
+        }
+        if (first) throw first;
+    });
+});

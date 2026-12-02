@@ -49,8 +49,10 @@ export class ItemPage extends BasePage {
 
     constructor(page: Page) {
         super(page);
-        // ItemTitle renders an antd Typography.Title level 2; a project title component may render its own h1/h2
-        this.title = page.locator('[data-test="item-title"], h2.ant-typography, h1.ant-typography').first();
+        // ItemTitle renders an antd Typography.Title level 2; a project title component may render its own h1/h2 — and the
+        // task's record page (Tasks › <task>, 1.0.43+) an h4 „T-000020 · <title>“ without `item-title` (docs/selectors.md →
+        // Gaps, 2026-12-01): the h4 stays a fallback until the page carries the data-test
+        this.title = page.locator('[data-test="item-title"], h2.ant-typography, h1.ant-typography, h4.ant-typography').first();
     }
 
     /** The record's tab bar (TabsBuilder) — no data-test yet (docs/selectors.md → Gaps: `item-tabs`). */

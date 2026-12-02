@@ -27,6 +27,15 @@ export const QA_USERS: Record<Exclude<QaRole, 'admin'>, QaUser> = {
     housekeeper: {role: 'housekeeper', roleLabel: 'Housekeeper', name: 'QA Housekeeper', email: 'qa.housekeeper@hostify-qa.test'}
 };
 
+/**
+ * A person of the platform's support who entered the account through a staff session (Platform Admin, 1.0.29): the
+ * platform adds them to the account's people as "admin (staff)" with the address `staff.<token>.<account id>@staff.invalid`.
+ * They belong to THIS account (its id is in the address) — neither a person of another account nor one of the suite's
+ * people; a test counts them apart and never names them (the QA person, 2026-11-26: the staff session of 10:25).
+ */
+export const isSupportStaff = (email: unknown, accountId: string | null): boolean =>
+    !!accountId && new RegExp(`^staff\\.[^@]*\\.${accountId.replace(/[^0-9a-f-]/gi, '')}@staff\\.invalid$`, 'i').test(String(email || ''));
+
 /** The roles spec 100 creates (no listings yet): everyone but the property manager. */
 export const USERS_WITHOUT_LISTINGS: QaUser[] = Object.values(QA_USERS).filter(u => u.role !== 'propertyManager');
 

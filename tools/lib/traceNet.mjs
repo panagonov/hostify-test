@@ -18,7 +18,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {execFile} from 'node:child_process';
 
 export const HIDE = '‹скрито›';
 export const MAX_ROWS = 40;
@@ -101,11 +101,18 @@ export const sectionOfDir = (dir, {label = path.basename(dir), passwords = []} =
     return {text};
 };
 
-/** The same from a `*_trace.zip`: unzipped into a temporary folder that is removed afterwards. */
-export const sectionOfZip = (zip, options = {}) => {
+/**
+ * The same from a `*_trace.zip`: unzipped into a temporary folder that is removed afterwards. ASYNCHRONOUS, with a time
+ * limit: the night of 2026-11-30 a synchronous unzip right after the internet came back never returned (the child had
+ * exited, the runner never learnt it) and the runner hung for 13 hours — now an unzip that is not done in 60 s is killed
+ * and the section is left out with the reason.
+ */
+export const sectionOfZip = async (zip, options = {}) => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-trace-'));
     try {
-        execFileSync('unzip', ['-q', '-o', zip, '-d', tmp], {stdio: 'ignore'});
+        await new Promise((resolve, reject) => {
+            execFile('unzip', ['-q', '-o', zip, '-d', tmp], {timeout: 60_000, killSignal: 'SIGKILL'}, error => error ? reject(error) : resolve());
+        });
         return sectionOfDir(tmp, {label: path.basename(zip), ...options});
     } catch (e) {
         return {text: '', error: String(e.message || e).split('\n')[0]};

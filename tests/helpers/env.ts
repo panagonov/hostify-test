@@ -65,6 +65,8 @@ export interface ActiveTenant {
     name: string
     accountEmail: string
     adminEmail: string
+    /** The platform id of the account (written by 002), null before 002 has run. */
+    id: string | null
     /** The e-mail of one of the account's people (spec 100) for this account number. */
     userEmail: (baseEmail: string) => string
 }
@@ -89,6 +91,7 @@ export const activeTenant = (): ActiveTenant => {
         name: entry?.name || (number > 1 ? `${CONFIG.tenant.name} ${number}` : CONFIG.tenant.name),
         accountEmail: entry?.accountEmail || withNumber(CONFIG.tenant.accountEmail, number),
         adminEmail: entry?.adminEmail || withNumber(CONFIG.admin.email, number),
+        id: entry?.id || null,
         userEmail: (baseEmail: string) => withNumber(baseEmail, number)
     };
 };

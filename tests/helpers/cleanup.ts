@@ -14,6 +14,9 @@ import {forgetCreated, readManifest, readState, resetManifest, writeState} from 
  *     the super administrator), newest entity first — the fallback for a server that does not stamp yet, and the
  *     verification of (1).
  * The QA account and its administrator SURVIVE (pinned `demo: false` by spec 002); only their contents go.
+ * A support person of a staff session (Platform Admin, 1.0.29: `isStaffUser`, `staff.….<account id>@staff.invalid`) is
+ * NOT a record of the suite: never deleted here, and checked to be still there after the wipe — the platform's wipe
+ * removing one is a STOP (the QA person, 2026-11-26: the person stays until the developers answer).
  *
  * Throws when something stays — the chain must not start on dirty data.
  */
@@ -53,6 +56,11 @@ export async function cleanupPreviousRun(log: (line: string) => void = console.l
 
         // 1. the platform's wipe, as the account administrator
         const admin = CONFIG.admin.password ? await ApiHelper.login(adminCredentials().email, adminCredentials().password).catch(() => null) : null;
+        // the support staff of the account before the wipe — not the suite's, they must survive it
+        // (the account's own people, as its administrator; without one the wipe is skipped and nothing is at risk)
+        const isStaff = (u: any) => u?.isStaffUser === true || (/@staff\.invalid$/i.test(String(u?.email || '')) && String(u?.email || '').includes(tenant.id));
+        const staffBefore: {id: string}[] = admin ? (await admin.search<any>('user', {size: 200})).filter(isStaff).map(u => ({id: u.id})) : [];
+        if (staffBefore.length) log(`[cleanup] ${staffBefore.length} служител(и) на поддръжката в акаунта — не се трият`);
         if (!admin) {
             report.notes.push(`the administrator ${adminCredentials().email} cannot sign in — the demo-data wipe was skipped; spec 002 re-creates the administrator when it is missing`);
         } else {
@@ -100,6 +108,11 @@ export async function cleanupPreviousRun(log: (line: string) => void = console.l
                 if (await superAdmin.read(entity, record.id)) leftovers.push(`${entity}/${record.id} (${record.name})`);
         if (leftovers.length)
             throw new Error(`[cleanup] ${leftovers.length} record(s) of the previous run are still there — remove them by hand before the run:\n${leftovers.slice(0, 20).join('\n')}`);
+        // the support staff are still there: a wipe that removed one is a STOP — said, never retried
+        const at = new Date().toISOString();
+        for (const person of staffBefore)
+            if (!(await superAdmin.read('user', person.id)))
+                throw new Error(`STOP — the demo-data wipe of ${at} removed a support staff person of the account (user ${person.id}). Not a record of the suite; nothing retried — tell the QA person before anything else runs.`);
         resetManifest();
         log(`[cleanup] account ${tenant.id}: demo wipe ${report.demoRemoved ? 'done' : 'skipped'} (${report.demoCountBefore} before), manifest deleted ${report.manifestDeleted}, failed ${report.manifestFailed.length}`);
         for (const note of report.notes) log(`[cleanup] note: ${note}`);

@@ -4,6 +4,7 @@ import {GridPage} from '../helpers/page-objects/GridPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {checkGridLayout} from '../helpers/checks';
 import type {Request, Response} from '@playwright/test';
+import {toleratedAnswer} from '../helpers/tolerate';
 
 /**
  * 118 — the pages the inventory of 2026-11-05 does not know, so 010 / 011 never open them: AI › Check findings,
@@ -33,6 +34,9 @@ const WRITES = (r: Request) => {
     const p = r.url().split('/api')[1].split('?')[0];
     // `POST /summary` is a read — the summary cards over a grid ({index, cards, slice} → their figures), not a create
     if (/^\/(userEvent|gridDecorator|dashboardDecorator|sharedGridView|summary)\b/i.test(p)) return false;
+    // the menu's counter of invoices marked as read when the page opens — exactly `PUT /notification` {"index":"invoice"}
+    // (1.0.42, seen on /app/finance/invoices; the QA person 2026-11-30); any other body stays a write
+    if (r.method() === 'PUT' && p === '/notification' && (r.postData() || '').replace(/\s/g, '') === '{"index":"invoice"}') return false;
     if (['PUT', 'PATCH', 'DELETE'].includes(r.method())) return true;
     return r.method() === 'POST' && (/^\/[^/]+\/?$/.test(p) || /\/(create|save|update|delete|remove|run|analy[sz]e|generate|start|execute|import|push|sync)\w*$/i.test(p));
 };
@@ -103,7 +107,8 @@ test.describe('118 pages outside the inventory', () => {
             for (const id of mine) {
                 await test.step(id, async () => {
                     const refused: string[] = [];
-                    const listen = (r: Response) => { if (r.url().includes('/api/') && r.status() >= 400) refused.push(`${r.status()} ${r.request().method()} ${r.url().split('/api')[1].split('?')[0]}`); };
+                    // a tolerated bug's exact answer (--tolerate QA-507) is counted by the console, not refused here
+                    const listen = (r: Response) => { if (r.url().includes('/api/') && r.status() >= 400 && !toleratedAnswer(r)) refused.push(`${r.status()} ${r.request().method()} ${r.url().split('/api')[1].split('?')[0]}`); };
                     page.on('response', listen);
                     try {
                         expect.soft(await reach(sidebar, id), `${role}: ${id} is reached through the menu`).toBe(true);

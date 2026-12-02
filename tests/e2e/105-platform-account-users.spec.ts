@@ -5,7 +5,7 @@ import {TenantsPage} from '../helpers/page-objects/PlatformAdminPages';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {checkGridLayout, checkItemTabs} from '../helpers/checks';
 import {activeTenant} from '../helpers/env';
-import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER} from '../fixtures/users';
+import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER, isSupportStaff} from '../fixtures/users';
 
 /**
  * 105 — Platform Admin › Accounts › QA Automation › Users: the account's people (1.0.7).
@@ -17,7 +17,9 @@ import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER} from '../fixtures/users';
  * role and the status of 100, as many as the account has by the API, and no one of another account; the grid sorts by
  * Name both ways (Email has no sorter).
  * ONLY the QA account is looked at: the accounts grid is searched for its name and only its row is opened; a person of
- * another account found in the tab is reported by COUNT, never by name or e-mail. Nothing is pressed but tabs, sorters
+ * another account found in the tab is reported by COUNT, never by name or e-mail. A support person who entered the
+ * account through a staff session (`staff.….<account id>@staff.invalid`, "admin (staff)", 1.0.29) is the account's own:
+ * counted apart as „служител на поддръжката“, neither of another account nor one of 100. Nothing is pressed but tabs, sorters
  * and the search: no Create, no edit, no delete, no Impersonate.
  * Creates: nothing. Needs: 100 (the people and the invited one).
  */
@@ -64,17 +66,24 @@ test.describe('105 platform › account › users', () => {
             expectPresentable(await probePage(page, testInfo, 'tenant-users'));
             await checkGridLayout(users);
 
-            const emails = await users.cellTexts('email');
+            const all = await users.cellTexts('email');
+            // a support person of a staff session is the account's own — counted apart, never named
+            const staff = all.filter(e => isSupportStaff(e, tenantId));
+            if (staff.length) testInfo.annotations.push({type: 'служител на поддръжката', description: `${staff.length} в таба Users (staff сесия от Platform Admin) — отчетени отделно`});
+            const emails = all.filter(e => !isSupportStaff(e, tenantId));
             // never a name or an address of another account in the report: only how many
             expect(emails.filter(e => !e.endsWith(QA_DOMAIN)).length, 'people of another account in the QA account\'s Users tab (their number only)').toBe(0);
             expect([...emails].sort(), 'the tab holds exactly the administrator, the six people of 100 and the invited one').toEqual(people.map(p => p.email).sort());
-            expect(await users.total(), 'the total of the tab').toBe(people.length);
-            expect((await adminApi.search<any>('user', {size: 100})).length, 'as many people as the account has by the API').toBe(emails.length);
+            expect(await users.total(), 'the total of the tab (the support staff included)').toBe(people.length + staff.length);
+            expect((await adminApi.search<any>('user', {size: 100})).length, 'as many people as the account has by the API').toBe(all.length);
 
             const roles = await users.cellTexts('role');
             const statuses = await users.cellTexts('userStatus');
             for (const person of people) {
-                const i = emails.indexOf(person.email);
+                // the row of the person among ALL rows of the tab: the roles and the statuses are read for every row, the
+                // support person's included (QA-570 on 1.0.46: the index among `emails` — without „admin (staff)“ — put
+                // every person after the staff row on the role and the status of the row above; a test defect)
+                const i = all.indexOf(person.email);
                 expect.soft(roles[i], `${person.email}: the role`).toBe(person.role);
                 expect.soft(statuses[i], `${person.email}: the status`).toBe(person.status);
             }
@@ -86,7 +95,7 @@ test.describe('105 platform › account › users', () => {
                         await users.sortBy(key, direction);
                         const values = await users.cellTexts(key);
                         expect.soft(() => GridPage.expectOrdered(values, direction, key), `the tab sorts by ${key} ${direction} — the order: ${values.join(' / ')}`).not.toThrow();
-                        expect([...await users.cellTexts('email')].sort(), 'the same people after sorting').toEqual(people.map(p => p.email).sort());
+                        expect([...await users.cellTexts('email')].sort(), 'the same people after sorting').toEqual([...all].sort());
                     });
                 }
             }

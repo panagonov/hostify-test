@@ -43,16 +43,26 @@ commands. The runner takes the spec files ONE BY ONE in number order and the age
 After the run the agent tells the person, in Bulgarian: which specs passed, which have issues and where the
 folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes it to the developers.
 
-## ⚠ Day and night (the QA person, 2026-11-26 — from 2026-11-27)
+## ⚠ Day and night (the QA person, 2026-12-01 — replaces the order of 2026-11-26)
 
-- **Day, until 18:00**: in the morning — a check for a new version, `git pull`, the results of the night (told first);
-  then writing tests and SHORT runs in the background; a commit by 17:30, only after the person's „да“.
-- **Night, from ~18:30 until 01:00 at the latest** (the computer rests after it): headless, `caffeinate -i`, in order of
-  importance — 1) the bugs in `bugs/for-verification/`, 2) the regression, 3) a share of the full chain's groups, a
-  different share each night when they do not fit in one. **01:00 is the DEFAULT, not an absolute limit**: a run that
-  needs more time is asked about BEFORE it starts, and the person decides then; what was not run is said in the
-  morning. The runner's `--until <HH:MM>` takes another hour or is left out; until it exists, the night run is started as
-  the person says and watched for 01:00.
+- **Day, until 18:00**: ONLY writing tests and short trials — as much as a test needs to work (`npx playwright test …`,
+  headless). **No official run** (`qa.mjs run`) in the day.
+- **Night, from 18:30 until 01:00 by default** (the computer rests after it) — the official runs, headless,
+  `caffeinate -i`, each of the first two TWICE:
+  1) the specs of the bugs in `bugs/for-verification/` (the developer's fixes);
+  2) the new and changed specs of the day;
+  3) with the time left — the regression / a share of the full chain (A, B, C in turn).
+  If 1) and 2) do not fit twice, the person is told BEFORE the night starts. **01:00 is the DEFAULT, not an absolute
+  limit**: a longer night is decided by the person before it starts; what was not run is said in the morning.
+- **Morning**: the results of the night (told first: a new version, `git pull`, what passed twice, what failed, the new
+  issues), then the commit of what passed twice — only after the person's „да“.
+- **The runner**: `node tools/qa.mjs run --night --tenant <mode> --headless` does exactly this (`tools/lib/night.mjs`):
+  1) + 2) with the base they stand on (001, 002 on a wipe, 003, 100) in number order, as TWO separate runs (pass 1 with
+  `--tenant`, pass 2 `continue` — a bug is verified by a second RUN on the same version), then 3) without what already
+  ran (`--night-rest`). The day's specs are the changed ones of `git status` in `tests/e2e/` (`--also 330,331` adds
+  others). The time is estimated from the earlier runs: when 1) + 2) do not fit twice before `--until` the night does not
+  start and says so. `--plan` prints the night and its estimate and runs nothing — shown to the person before the night.
+  `qa.mjs stop` stops the night and the run it is in.
 
 ## ⚠ The bug workflow and the accounts
 
@@ -164,6 +174,16 @@ The suite now covers every menu, form and function a person of the QA account ca
   Never "to all", never to a guest the suite did not create. Mass messages — only with our guests picked one by one.
 - **Automations** — Automated tasks may be switched on and checked. Automated messages, payments, invoicing and the
   other automations: look only, until the QA person decides each one separately.
+- **The „Automated Tasks“ app (the QA person, 2026-11-30)** — the only automation app a test may install: through the API,
+  `POST /automationApp/install` for `autoTasks` alone, NEVER by a click on a tile of Automations hub (the tiles are not
+  clicked at all, like the channels'). Right after it, read only: `/automationApp/state`, the auto task rules, the task
+  notification settings, `partnerEnabled` — anything new switched on or created is a STOP. At the end, ALWAYS (in
+  `finally`, also when the test failed): `POST /automationApp/uninstall` and the state read back `installed: false`; an
+  uninstall that does not go through is a STOP. No other tile, no other app (`tests/helpers/channel-guard.ts` refuses the
+  others).
+- **Task notifications (the QA person, 2026-11-30)** — Settings of the task notifications are only looked at. The e-mails
+  they send when a test assigns, reassigns or cancels a task, or reports an issue, go only to the people of the QA account
+  (`@hostify-qa.test`, and „admin (staff)“ `…@staff.invalid`, the support person of our account): accepted.
 - **Finance** — invoices, expenses and transactions are created, but NEVER sent and NEVER paid.
 - **Excel import of reservations** — allowed, only with our own test file holding our own data.
 - **Reservations (the QA person, 2026-11-27)** — at this stage nothing is paid: every function is tested, reservations
@@ -180,6 +200,16 @@ The suite now covers every menu, form and function a person of the QA account ca
   is the ONLY thing that is really charged, so it is forbidden at this stage (Suggest reply, an AI command, Translate,
   Approve / Reject, Test the assistant, a question in its panel); it is tested later, when the QA person decides. Process
   rules are never created.
+- **Reporting (group 6; the QA person, 2026-12-01)** — the numbers come from our own stay (3 nights × 100 € = 300 €). Market
+  comparison and Registrations / Registered guests: look only (an outside service; the authorities). Reports: a report run
+  only as a DRAFT — never Approve, Distribute or Generate (the guard refuses them: `isReportRunAction`). „Generate with AI“
+  and the pivot's box „Describe what you want to see“: never (the AI).
+- **„Sign in with Google“ (1.0.46/47; the QA person, 2026-12-01)** — never pressed. The network guard
+  (`tests/helpers/channel-guard.ts`, `isGoogleSignIn`) lets only the button load (`accounts.google.com/gsi/client`, `/style`,
+  `/button`, its font from `fonts.gstatic.com`), Google Fonts by GET and Google Maps by GET (`maps.googleapis.com` — the map,
+  its tiles, the address search `/maps/api/place|geocode` — and `maps.gstatic.com`; the listing pages, the wizard 211; the QA
+  person, 2026-12-01 evening); every other request to Google, any request to Google that is not a GET, and any write of the
+  app's own Google sign-in is a STOP. Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)

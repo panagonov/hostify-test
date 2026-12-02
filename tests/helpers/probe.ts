@@ -72,6 +72,8 @@ function domProbe(): any {
     const RAW_KEY = /\b[a-z][a-zA-Z0-9]*:[a-z][a-zA-Z0-9]*\.[a-zA-Z0-9._-]+\b/;
     const RAW_PREFIX = /^(formField|label|formTab|itemMenu|lookup|placeholder|title|menu|common|error|gridPlugin)\.[a-zA-Z]/;
     const RAW_NS = /^[a-z][a-zA-Z0-9]{2,}:[a-zA-Z][a-zA-Z0-9]{2,}$/;
+    // an indexed key: „monthShort._11“ — the month picker of Tasks › Operations calendar on 1.0.47 (seen by QA 2026-12-01)
+    const RAW_INDEXED = /^[a-z][a-zA-Z0-9]{2,}\._[a-zA-Z0-9]+$/;
     const TIME_TOKEN = /^(hh|HH|mm|ss|dd|DD|MM|yy|yyyy|h|m|s):/;
     const BARE = /^(undefined|null|NaN|\[object Object\]|Invalid Date)$/;
 
@@ -106,7 +108,7 @@ function domProbe(): any {
         if (!isVisible(parent)) continue;
         if (parent.closest('pre, code, .monaco-editor, .cm-editor, [contenteditable=true]')) continue;
         if ((RAW_KEY.test(t) || RAW_NS.test(t)) && !t.includes('://') && !t.includes('@') && !/^\d/.test(t) && !TIME_TOKEN.test(t)) rawKeys.push(t.slice(0, 80));
-        else if (RAW_PREFIX.test(t)) rawKeys.push(t.slice(0, 80));
+        else if (RAW_PREFIX.test(t) || RAW_INDEXED.test(t)) rawKeys.push(t.slice(0, 80));
         if (BARE.test(t)) bareValues.push(t);
         if (rawKeys.length > 20 && bareValues.length > 20) break;
     }

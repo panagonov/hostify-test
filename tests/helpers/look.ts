@@ -1,0 +1,28 @@
+import type {Page, Request} from '@playwright/test';
+
+/**
+ * A page that is only LOOKED at (group 5, 2026-11-30 — Automations, Task notification settings): every write is
+ * refused in the browser and listed (PUT / PATCH / DELETE, a POST to an entity or to an action); the reads Hydra does
+ * through POST, the sign-in and the person's own grid / dashboard settings pass (as in 118). Returns the list of what was refused.
+ */
+// + the reads of Reporting (group 6, 2026-12-01): the pivot's query and insights, a dashboard's data, the housekeeping view,
+//   a reservation's automation runs, the reporting KPIs (the AI usage of the account stays empty while they are read)
+const READS_BY_POST = /^\/(user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/inbox|review\/(channels|stats)|automationApp\/state|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
+/** The menu's counter of a section marked as read when its page opens — exactly `PUT /notification {"index":"<section>"}`. */
+const COUNTER_READ = (method: string, path: string, body: string | null) => method === 'PUT' && path === '/notification' && /^\{"index":"\w+"\}$/.test((body || '').replace(/\s/g, ''));
+
+export async function refuseWrites(page: Page): Promise<string[]> {
+    const refused: string[] = [];
+    await page.route('**/api/**', route => {
+        const r: Request = route.request();
+        if (r.method() === 'GET' || r.method() === 'HEAD' || r.method() === 'OPTIONS') return route.fallback();
+        const p = r.url().split('/api')[1]?.split('?')[0] || '';
+        if (r.method() === 'POST' && READS_BY_POST.test(p)) return route.fallback();
+        if (COUNTER_READ(r.method(), p, r.postData())) return route.fallback();
+        // the person's own grid / dashboard / pivot settings (any method) — not the account's data
+        if (/^\/(gridDecorator|gridCustomField|sharedGridView|dashboardDecorator|pivotDecorator|userUiState)\b/i.test(p)) return route.fallback();
+        refused.push(`${r.method()} ${p}`);
+        return route.abort('blockedbyclient');
+    });
+    return refused;
+}

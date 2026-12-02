@@ -74,6 +74,13 @@ that ships the attribute is deployed.
 | a grid's view tabs (Default, Active …) | `grid-views` | `.ant-tabs.ant-tabs-editable` (`GridPage.viewTabs`) | `components/grid` → the views bar |
 | Telemetry: the cards, the Sessions table, the period buttons | `telemetry-card-<name>`, `user-sessions`, `dashboard-period-<name>` | `.hydra-kpi-card` by its eyebrow, the widget by its title, `.hydra-dashboard-period-track button` (`TelemetryTab`) | hydra-dashboard / hydra-telemetry |
 
+## Gaps — found 2026-12-01 (version 1.0.47, group 5), not yet in the engine
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| the task's record page title (Tasks › a task, `/operations/tasks/<id>/info`: an `h4.ant-typography` „T-000020 · <title>“, no `item-title`) (2026-12-01, 1.0.47) | `item-title` | `h4.ant-typography` (`ItemPage.title`) | the task's item page (its own title component) |
+| the amount box of a money field (Cost of a task, Estimated cost of an issue, Cost of a task expense, Default cost of a template) and the number box of an auto task rule's time offset (2026-12-01, 1.0.47) | `<field>-amount`, `offsetValue` | the form item by its label (`FormDrawer.fillByLabel`); the offset's box next to `offsetUnit` | `components/form/formField` → the money field; the auto task rule's form |
+
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
 

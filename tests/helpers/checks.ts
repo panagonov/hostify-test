@@ -225,7 +225,8 @@ export async function checkCreateForm(grid: GridPage, testInfo: TestInfo, title:
 }
 
 /** Opens the item page of `row`, opens EVERY tab and probes it; returns the tab names. */
-export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: TestInfo, surface = `item-${grid.entity}`): Promise<string[]> {
+/** `look: false` leaves the record page's look to a test of its own (the task's page, 2026-12-01: a candidate of its own). */
+export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: TestInfo, surface = `item-${grid.entity}`, options: {look?: boolean} = {}): Promise<string[]> {
     // the grid's view tabs, measured before leaving: the record's tabs must look like them (1.0.10); a grid without
     // view tabs (Listing tags) is compared with the view tabs measured on the other grids
     const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : GRID_VIEW_TABS;
@@ -234,7 +235,7 @@ export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: Test
     const back = grid.page.url();
     const item = await test.step('open the first record of the row (its link) — the item page', async () => grid.openItem(row));
     await expect(item.title, 'the item page has a title').toBeVisible({timeout: 30_000});
-    await checkRecordLook(item, gridTabs);
+    if (options.look !== false) await checkRecordLook(item, gridTabs);
     expectPresentable(await probePage(grid.page, testInfo, surface));
     const tabs = await item.tabNames();
     for (const tab of tabs) {
@@ -248,6 +249,14 @@ export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: Test
     await grid.page.goto(back);
     await grid.waitLoaded();
     return tabs;
+}
+
+/** The look of the record page of `row` (opened through its link), against the grid's view tabs — `checkRecordLook` alone. */
+export async function checkItemLook(grid: GridPage, row: Locator): Promise<void> {
+    const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : GRID_VIEW_TABS;
+    const item = await test.step('open the record of the row (its link) — the item page', async () => grid.openItem(row));
+    await expect(item.title, 'the item page has a title').toBeVisible({timeout: 30_000});
+    await checkRecordLook(item, gridTabs);
 }
 
 /**

@@ -1,6 +1,6 @@
 import {test as base, expect} from '@playwright/test';
 import {ApiHelper} from './api';
-import {isChannelAction} from './channel-guard';
+import {forbiddenAction, isGoogleButtonLog} from './channel-guard';
 import {ConsoleCollector, assertClean} from './console';
 import {activeTenant, adminCredentials, superAdminCredentials, usersPassword} from './env';
 import {LoginPage} from './page-objects/LoginPage';
@@ -52,23 +52,41 @@ const failureScreenshot = async (page: import('@playwright/test').Page, testInfo
 const signedIn: {who: SignInWho | null; email: string} = {who: null, email: ''};
 
 export const test = base.extend<Fixtures & {channelGuard: void}>({
-    // channels and plugins: look, never act (absolute, channel-guard.ts) — a channel write is aborted and the test fails
+    // channels and plugins: look, never act; the plan and the payment: never (absolute, channel-guard.ts) — such a write
+    // is aborted and the test fails
     channelGuard: [async ({context}, use, testInfo) => {
         const tried: string[] = [];
+        const silenced: string[] = [];
         await context.route('**/*', route => {
             const r = route.request();
-            if (isChannelAction(r.method(), r.url())) { tried.push(`${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
+            // the Google button's own log: refused, recorded, not a STOP (nobody pressed anything)
+            if (isGoogleButtonLog(r.url())) { silenced.push(`${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
+            const what = forbiddenAction(r.method(), r.url(), r.postData() ?? undefined);
+            if (what) { tried.push(`${what}: ${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
             return route.fallback();
         });
         await use();
+        if (silenced.length) testInfo.annotations.push({type: 'Google', description: `логът на бутона „Sign in with Google“ е спрян (нищо не е изпратено): ${silenced.length}×`});
         if (tried.length) {
-            testInfo.annotations.push({type: 'СПРИ', description: `опит за действие по канал / плъгин (спрян, нищо не е изпратено) в ${new Date().toISOString()}: ${tried.join('; ')}`});
-            throw new Error(`STOP — the test tried a channel / plugin action (aborted, nothing was sent): ${tried.join('; ')}`);
+            testInfo.annotations.push({type: 'СПРИ', description: `опит за забранено действие — канал / плъгин или план / плащане (спрян, нищо не е изпратено) в ${new Date().toISOString()}: ${tried.join('; ')}`});
+            throw new Error(`STOP — the test tried a forbidden action (aborted, nothing was sent): ${tried.join('; ')}`);
         }
     }, {auto: true}],
 
     qaConsole: [async ({page}, use, testInfo) => {
         const collector = new ConsoleCollector(page);
+        // a new version of the application released DURING the test (1.0.43 at 13:10 on 2026-11-30, QA-566): its modal
+        // „New version of the application … you need to reload the page“ covers the page. It is closed with its own
+        // Reload, as a person does, recorded in the report, and never counted as an error (the QA person, 2026-11-30).
+        const newVersion = page.locator('.ant-modal-wrap:visible').filter({hasText: /New version of the application/});
+        await page.addLocatorHandler(newVersion, async modal => {
+            const text = (await modal.innerText().catch(() => '')).replace(/\s+/g, ' ');
+            const note = (text.match(/new version ([\d.]+)[^(]*\(current version: ([\d.]+)\)/i) || []).slice(1).reverse().join(' → ') || 'нова версия';
+            collector.markRelease(note);
+            testInfo.annotations.push({type: 'нова версия', description: `по време на теста излезе нова версия (${note}) — прозорецът „New version of the application“ е затворен с Reload в ${new Date().toISOString()}`});
+            await modal.getByRole('button', {name: /^\s*Reload\s*$/}).click();
+            await page.waitForLoadState('domcontentloaded').catch(() => undefined);
+        });
         signedIn.who = null;
         signedIn.email = '';
         await use(collector);

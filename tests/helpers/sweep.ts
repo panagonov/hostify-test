@@ -32,7 +32,11 @@ export const AWAITING_INVENTORY: Record<string, string> = {
     // 1.0.25: Settings › Dashboards (the inventory gives dashboardDefinitions to the super administrator only)
     dashboardDefinitions: 'Settings › Dashboards (1.0.25)',
     // 1.0.22: Platform logs › Assistant journal — on the menu only; never opened (navigation.ts → NEVER_OPEN)
-    assistantTurnLogs: 'Platform logs › Assistant journal (1.0.22, не се отваря)'
+    assistantTurnLogs: 'Platform logs › Assistant journal (1.0.22, не се отваря)',
+    // 1.0.38: the documents' pages — on the menu of manager, revenue manager, booking agent and accountant (1.0.42), not in
+    // the inventory of 2026-11-26 (QA-560–563, declined „чака inventory“ by the QA person 2026-11-30; whether these roles
+    // should see them is asked in feedback/2026-11-26-1-0-29-inventory-…)
+    documentErrorReports: 'documentErrorReports (1.0.38, не е в inventory)', documentExpectations: 'documentExpectations (1.0.38, не е в inventory)'
 };
 
 /** Nodes of the bar that are not pages of the menu — defined by the Sidebar, which never presses them. */

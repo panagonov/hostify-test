@@ -1,3 +1,4 @@
+import {isGoogleButtonLog} from './channel-guard';
 import type {Page, TestInfo} from '@playwright/test';
 import {CONFIG} from './env';
 import {toleratedBy, companionOf, COMPANION_MS} from './tolerate';
@@ -39,6 +40,13 @@ const IGNORE: RegExp[] = [
 
 const isNoise = (text: string): boolean => IGNORE.some(re => re.test(text));
 
+/** How far from the „New version“ modal a symptom of the switch is counted as the release (markRelease). */
+const RELEASE_MS = 120_000;
+const isReleaseSymptom = (r: {kind: ConsoleKind; text: string; url?: string; status?: number}): boolean =>
+    ((r.kind === 'console.error' || r.kind === 'pageerror' || r.kind === 'console.warning') && /ChunkLoadError|Loading (CSS )?chunk \d+ failed/i.test(r.text))
+    || (r.kind === 'api.status' && [502, 503, 504].includes(Number(r.status)))
+    || (r.kind === 'request.failed' && /\/static\//.test(r.url || ''));
+
 export class ConsoleCollector {
     readonly records: ConsoleRecord[] = [];
     private readonly seen = new Set<string>();
@@ -47,6 +55,8 @@ export class ConsoleCollector {
     private injectedUrls: RegExp[] = [];
     /** The refusals a test ASKS for (a wrong value the server must refuse) — see expectRefusal(). */
     private expectedRefusals: {method: string; url: RegExp; status: number}[] = [];
+    /** The moments a new version of the application was announced during the test — see markRelease(). */
+    private releases: {at: number; note: string}[] = [];
 
     constructor(private readonly page: Page) {
         const listen = (event: string, handler: (...args: any[]) => void) => {
@@ -144,10 +154,29 @@ export class ConsoleCollector {
         return () => { this.expectedRefusals = this.expectedRefusals.filter(x => x !== e); };
     }
 
+    /**
+     * A new version of the application came out DURING the test: the modal „New version of the application“ (closed by
+     * fixtures.ts with its Reload — the QA person, 2026-11-30, QA-566). The symptoms of the switch — the old client's
+     * missing chunks (ChunkLoadError, a failed /static/ file) and the 502 / 503 / 504 answers — within RELEASE_MS of it,
+     * before or after, are the release, not the page: recorded as `expected` („нова версия“), listed, never blocking.
+     * Anything else still blocks.
+     */
+    markRelease(note: string): void {
+        const at = Date.now();
+        this.releases.push({at, note});
+        for (const r of this.records)
+            if (isReleaseSymptom(r) && Math.abs(Date.parse(r.at) - at) <= RELEASE_MS) { r.kind = 'expected'; r.text = `нова версия (${note}): ${r.text}`; }
+    }
+
     private add(record: Omit<ConsoleRecord, 'at' | 'page'>): void {
+        const release = this.releases.find(x => Date.now() - x.at <= RELEASE_MS);
+        if (release && isReleaseSymptom(record)) record = {...record, kind: 'expected', text: `нова версия (${release.note}): ${record.text}`};
         // a bug the run tolerates whose exact symptom is an API answer (--tolerate QA-507: POST /security/accounts 404)
         const apiBug = record.kind === 'api.status' && record.url ? toleratedBy('api.status', record.url, record.text) : null;
         if (apiBug) record = {...record, kind: 'tolerated', text: `${apiBug} ${record.text}`};
+        // the Google button's own log refused by the guard (fixtures.ts → channelGuard): expected, never blocking
+        if (record.kind === 'request.failed' && record.url && isGoogleButtonLog(record.url) && /ERR_BLOCKED_BY_CLIENT/.test(record.text))
+            record = {...record, kind: 'expected', text: `логът на бутона на Google, спрян от защитата: ${record.text}`};
         if (record.kind === 'api.status' && record.url && this.expectedRefusals.some(e => e.url.test(record.url!) && record.text === `${e.method} ${e.status}`))
             record = {...record, kind: 'expected', text: `очакван отказ: ${record.text}`};
         if (['api.status', 'api.failure', 'request.failed'].includes(record.kind) && record.url && this.injectedUrls.some(p => p.test(record.url!)))

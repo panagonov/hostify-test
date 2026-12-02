@@ -50,7 +50,8 @@ export class GridPage extends BasePage {
     }
 
     get searchInput(): Locator {
-        return this.page.locator('[data-test="grid-search"]').or(this.page.locator('.filterTags input')).or(this.page.getByPlaceholder(/search/i)).first();
+        // `grid-search` sits on the input of most grids and on its wrapper on some (Reports, 1.0.47: the compact search box) — the input either way
+        return this.page.locator('input[data-test="grid-search"], [data-test="grid-search"] input').or(this.page.locator('.filterTags input')).or(this.page.getByPlaceholder(/search/i)).first();
     }
 
     get createButton(): Locator {
@@ -121,6 +122,15 @@ export class GridPage extends BasePage {
     /** The visible texts of one column, row by row. */
     async cellTexts(key: string): Promise<string[]> {
         return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => (td.textContent || '').replace(/\s+/g, ' ').trim()));
+    }
+
+    /** The texts of a column without the avatar a cell draws before them (a person's initials: „A“ + „admin (staff)“). */
+    async cellLabels(key: string): Promise<string[]> {
+        return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => {
+            const copy = td.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll('.ant-avatar').forEach(a => a.remove());
+            return (copy.textContent || '').replace(/\s+/g, ' ').trim();
+        }));
     }
 
     /** Clicks the header until the column sorts in `direction`; returns the search request's sort parameter. */
@@ -268,7 +278,9 @@ export class GridPage extends BasePage {
      * Notifications, QA-257), and the row expander is antd's own `<button>`: neither is counted.
      */
     buttonsOutsideActions(row: Locator): Locator {
-        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon)');
+        // a tree toggle is not an action: antd's expand icon, and any button that opens / closes its row (`aria-expanded` —
+        // the ▸ of Reporting › Listing performance's pivot rows, QA-569 on 1.0.46: a test defect)
+        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon):not([aria-expanded])');
     }
 
     /** `2026-11-09` — the calendar names its days so (`td[title]`). */

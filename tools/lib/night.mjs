@@ -1,15 +1,23 @@
-// The night and the hour a run must end by (the QA person, 2026-11-26/27 — CLAUDE.md → „Day and night“).
+// The night and the hour a run must end by (the QA person, 2026-11-26/27; the order of 2026-12-01 — CLAUDE.md → „Day and
+// night“).
 //
 // --until <HH:MM>   the run ends by that hour: no new spec in the last 30 minutes before it; at the hour the spec that
 //                   runs is stopped, and the run's README says how far it got and what was not run. A run started inside
 //                   the last 30 minutes does not start. 01:00 is the DEFAULT of --night, not an absolute limit: another
 //                   hour is given with --until, `--until none` runs to the end (the person decides before such a run).
-// --night           the night's order: the regression chain (it holds every spec that verifies a bug in
-//                   for-verification — those are checked first by the runner itself) and then the full share of the night,
-//                   A, B, C in turn (.qa/night-rotation.json); a share that did not finish is continued the next night.
+// --night           the official runs of the night, in the order of 2026-12-01 — each of the first two TWICE, as two
+//                   separate runs (a bug is verified by a second RUN of the same version):
+//                     1) the specs of the bugs in bugs/for-verification/ (the developer's fixes);
+//                     2) the new and changed specs of the day (`git status` of tests/e2e, and --also <list>);
+//                   with the base they stand on (001, 002 on a wipe, 003, 100), in number order; pass 1 with the account
+//                   mode given (--tenant), pass 2 `continue`; then, with the time left, 3) the regression and the night's
+//                   share A / B / C in turn (.qa/night-rotation.json), without what already ran. When 1) + 2) do not fit
+//                   twice before the hour (by the durations of the earlier runs) the night does not start and says so —
+//                   the person decides first. --plan prints the night and its estimate and runs nothing.
 // --level <l>       smoke | regression | full — the `@qa-level:` line of a spec's header (no line = regression).
 import fs from 'node:fs';
 import path from 'node:path';
+import {execFileSync} from 'node:child_process';
 
 export const SOFT_MINUTES = 30;
 export const NIGHT_DEFAULT_UNTIL = '01:00';
@@ -85,3 +93,32 @@ export const reachedSection = ({until, deadline, finished, interrupted, notRun, 
     `- Непуснати (${notRun.length}): ${notRun.length ? notRun.join(', ') : 'няма'}`,
     `- Край: ${endedAt.toLocaleString('bg-BG')}`, ''
 ].join('\n');
+
+/** The base every spec of the night stands on: the console, the account (002 only on a wipe), its administrator, the people. */
+export const NIGHT_BASE = ['001-', '002-', '003-', '100-'];
+
+/** The specs of tests/e2e changed since the last commit — modified, added or new (`git status`): the day's work. */
+export const changedSpecs = (root, files) => {
+    let out = '';
+    try { out = execFileSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'tests/e2e'], {cwd: root, encoding: 'utf8', timeout: 30_000}); } catch { return []; }
+    const names = out.split('\n').filter(Boolean).filter(l => !/^\s*D/.test(l)).map(l => path.basename(l.slice(3).split(' -> ').pop().trim()));
+    return files.filter(f => names.includes(f));
+};
+
+/** Minutes a spec took in the newest earlier run that has it (its checks' time + 20 s to start); `fallback` when none. */
+export const minutesOf = (runsDir, file, fallback = 10) => {
+    const runs = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(d => /^\d{4}-\d{2}-\d{2}_/.test(d)).sort().reverse() : [];
+    for (const r of runs) {
+        let summary = null;
+        try { summary = JSON.parse(fs.readFileSync(path.join(runsDir, r, 'summary.json'), 'utf8')); } catch { continue; }
+        const tests = (summary.tests || []).filter(t => String(t.file || '').endsWith(file));
+        if (tests.length) return (tests.reduce((ms, t) => ms + (t.durationMs || 0), 0) + 20_000) / 60_000;
+    }
+    return fallback;
+};
+
+/** „1 ч 25 мин“ */
+export const duration = minutes => {
+    const m = Math.round(minutes);
+    return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+};

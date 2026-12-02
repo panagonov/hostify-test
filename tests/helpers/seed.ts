@@ -25,7 +25,7 @@ import {isoDateIn} from '../fixtures/test-data';
  */
 export const QA_GUEST_DOMAIN = '@hostify-qa.test';
 
-export interface Made {entity: 'listing' | 'guest' | 'reservation'; id: string; name: string}
+export interface Made {entity: string; id: string; name: string}
 export interface Leftover {entity: string; id: string; name: string; why: string}
 
 /** Money as the API answers it: `{value, currency}`. */
@@ -134,6 +134,32 @@ export class Seed {
         return this.api.read('reservation', id);
     }
 
+    /** Any other record THIS spec made (a form, an API call): registered as ours, removed by cleanup, newest first (group
+     *  5, 2026-11-30: tasks, templates, teams, rules — a task goes before the reservation it belongs to). */
+    adoptRecord(entity: string, id: string, name: string) {
+        this.remember({entity, id, name});
+    }
+
+    /** A task of OUR listing (and reservation) through the API (group 5): open, in the future, no assignee unless given. */
+    async task(o: {title: string; listing: any; reservation?: any; type?: string; priority?: string; startIn?: number; dueIn?: number; assignee?: string; template?: string; showOnCalendar?: boolean; cost?: number}): Promise<any> {
+        // the body as the form sends it (look 2026-11-30, 1.0.43): relations {id, name}, the cost {value, currency}, base_type
+        const body: any = {
+            title: o.title, vertical_category: o.type || 'cleaning', priority: o.priority || 'medium', status: 'open',
+            listing: {id: o.listing.id, name: o.listing.nickname || o.listing.name}, currency: 'eur', base_type: 'action', checklistSteps: [],
+            calendarProjection: o.showOnCalendar !== false,
+            // a full ISO time: a bare day is answered „Internal server error“ (1.0.43, 2026-11-30)
+            start_date: `${isoDateIn(o.startIn ?? 20)}T00:00:00.000Z`, due_date: `${isoDateIn(o.dueIn ?? o.startIn ?? 20)}T00:00:00.000Z`
+        };
+        if (o.reservation) body.reservation = {id: o.reservation.id, name: o.reservation.code};
+        if (o.assignee) body.assignee_user_id = {id: o.assignee};
+        if (o.template) body.template = {id: o.template};
+        if (o.cost !== undefined) body.cost = {value: o.cost, currency: 'eur'};
+        const t: any = await this.api.must('POST', '/task', body);
+        expect(t?.id, `the task "${o.title}" is created`).toBeTruthy();
+        this.remember({entity: 'task', id: t.id, name: o.title});
+        return this.api.read('task', t.id);
+    }
+
     /** A listing THIS spec made through a form (the wizard): registered as ours, so cleanup archives it. */
     adoptListing(id: string, name: string) {
         this.remember({entity: 'listing', id, name});
@@ -189,7 +215,19 @@ export class Seed {
             const at = new Date().toISOString();
             if (m.entity === 'reservation') { await this.cancel(m.id); continue; }
             if (!(await this.api.read(m.entity, m.id))) continue;
-            if (m.entity === 'listing') await this.api.put('/listing', {id: m.id, status: 'archived'});
+            // archived in the order the application allows — active → inactive → archived (1.0.43 refuses active →
+            // archived: „This status change is not allowed.“; 240's listings stayed active unnoticed) — and every step
+            // CHECKED (the QA person, 2026-11-30): a listing that does not reach the status is a STOP
+            if (m.entity === 'listing') {
+                const was: any = await this.api.read('listing', m.id);
+                const steps = was?.status === 'archived' ? [] : was?.status === 'inactive' ? ['archived'] : ['inactive', 'archived'];
+                for (const to of steps) {
+                    const put = await this.api.put('/listing', {id: m.id, status: to});
+                    const now: any = await this.api.read('listing', m.id);
+                    if (now?.status !== to)
+                        throw new Error(`STOP — listing "${m.name}" (${m.id}) did not become ${to} at ${at}: ${put.message || put.status || 'no answer'} (its status: ${now?.status ?? was?.status}). Not retried.`);
+                }
+            }
             const gone = await this.api.remove(m.entity, m.id);
             if (gone.ok) continue;
             if (/relation/i.test(gone.message || '')) { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: gone.message || ''}); continue; }
