@@ -38,6 +38,14 @@ export interface FormJourney {
     edited: (record: any) => void;
     /** The field the record is found by through the API (default `name`). */
     nameField?: string;
+    /** Group 7: the grid's view the record is created from (1.0.48 Custom fields: the view „Guests“ ties a field to the guests). */
+    view?: string;
+    /** Group 7: after the create is read back — the record seen elsewhere (a view, another page). */
+    created?: (id: string, record: any) => Promise<void>;
+    /** Group 7: on the EDIT form before `edit` — a wrong value refused there; the form stays open. */
+    checkEdit?: (form: FormDrawer) => Promise<void>;
+    /** Group 7: after the edit is read back, before the remove — the record seen where it should be. */
+    linked?: (id: string, record: any) => Promise<void>;
 }
 
 export async function formJourney(page: import('@playwright/test').Page, signInAs: (who: any) => Promise<void>, api: ApiHelper, testInfo: TestInfo, j: FormJourney): Promise<void> {
@@ -55,6 +63,7 @@ export async function formJourney(page: import('@playwright/test').Page, signInA
         await checkCreateForm(grid, testInfo, j.createTitle, {expectRequired: j.required});
     });
     await test.step(`"${j.name}" is created through the form and read back through the API`, async () => {
+        if (j.view) await grid.openView(j.view);
         const form = await grid.openCreate(j.createTitle);
         await j.fill(form);
         await form.saveAndClose();
@@ -62,18 +71,35 @@ export async function formJourney(page: import('@playwright/test').Page, signInA
         rememberCreated(j.entity, {id, name: j.name}, j.spec);
         await grid.search(j.name);
         await expect(grid.row(j.name), `"${j.name}" is in the grid`).toBeVisible({timeout: 30_000});
-        j.saved(await api.read(j.entity, id));
+        const record = await api.read(j.entity, id);
+        j.saved(record);
+        if (j.created) await j.created(id, record);
     });
     await test.step(`"${j.name}" is edited through the row's Edit and read back`, async () => {
+        if (j.created) {
+            await grid.goto(j.path);
+            await grid.waitLoaded();
+            await grid.openFirstView();
+            await grid.clearFilters();
+            await grid.search(j.name);
+        }
         await grid.rowAction(grid.row(j.name), /^\s*Edit\s*$/);
         const form = new FormDrawer(page, j.editTitle);
         await form.waitOpen();
         expectPresentable(await probePage(page, testInfo, `${j.entity}-edit`));
+        if (j.checkEdit) await j.checkEdit(form);
         await j.edit(form);
         await form.saveAndClose();
-        j.edited(await api.read(j.entity, id));
+        const record = await api.read(j.entity, id);
+        j.edited(record);
+        if (j.linked) await test.step(`"${j.name}" is seen where it should be`, async () => j.linked!(id, record));
     });
     await test.step(`"${j.name}" is removed through the row's Remove`, async () => {
+        if (j.linked || j.created || j.view) {
+            await grid.goto(j.path);
+            await grid.waitLoaded();
+            await grid.openFirstView();
+        }
         await grid.clearFilters();
         await grid.search(j.name);
         await grid.removeRow(grid.row(j.name));

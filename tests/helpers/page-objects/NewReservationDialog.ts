@@ -58,6 +58,16 @@ export class NewReservationDialog extends BasePage {
         await expect(this.page.locator('.ant-picker-dropdown:visible')).toHaveCount(0, {timeout: 10_000}).catch(async () => this.page.keyboard.press('Escape'));
     }
 
+    /**
+     * Group 7 (506): the option of the Source list — the dialog's „Source“ select. 1.0.47 look: no data-test known (a GAP for
+     * docs/selectors.md; TODO morning trial: the field's label / data-test) — meanwhile by its label.
+     */
+    async sourceOption(name: string): Promise<Locator> {
+        await this.root.locator('.ant-form-item').filter({hasText: /^Source/}).locator('.ant-select').first().click();
+        await this.page.keyboard.type(name, {delay: 40});
+        return this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: name}).first();
+    }
+
     async pickGuest(name: string) {
         await this.guestSearch.click();
         await this.page.keyboard.type(name, {delay: 40});

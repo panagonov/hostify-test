@@ -39,6 +39,20 @@ export const AWAITING_INVENTORY: Record<string, string> = {
     documentErrorReports: 'documentErrorReports (1.0.38, не е в inventory)', documentExpectations: 'documentExpectations (1.0.38, не е в inventory)'
 };
 
+/**
+ * The live menu of a ROLE holds pages the inventory gives only to the super administrator (102 only — the same pages stay
+ * swept for the super administrator by 008): the documents' family seen on 1.0.52 (the night of 2026-12-03) — manager and
+ * accountant get all seven, revenue manager and booking agent documentManagement, filesAndFolders and documentRelations.
+ * Reported as „чака inventory“, never red — a test fix, no bug (the QA person, 2026-12-04; like QA-560–563). Delete an
+ * entry when the inventory is regenerated.
+ */
+export const AWAITING_INVENTORY_FOR_ROLES: Record<string, string> = {
+    documentManagement: 'Documents (група; в inventory само за superAdmin)', filesAndFolders: 'Files and folders (само superAdmin в inventory)',
+    contracts: 'Contracts (само superAdmin в inventory)', contractLifecycle: 'Contract lifecycle (само superAdmin в inventory)',
+    contractStatuses: 'Contract statuses (само superAdmin в inventory)', documentCategories: 'Document categories (само superAdmin в inventory)',
+    documentRelations: 'Document relations (само superAdmin в inventory)'
+};
+
 /** Nodes of the bar that are not pages of the menu — defined by the Sidebar, which never presses them. */
 export {MENU_CHROME};
 

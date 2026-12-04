@@ -15,10 +15,11 @@ const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export class FormDrawer extends BasePage {
     readonly root: Locator;
 
-    constructor(page: Page, title: string | RegExp) {
+    /** `root` (group 7): a form that is not a drawer — a record card edited in place (Settings › Reporting, 1.0.48). */
+    constructor(page: Page, title: string | RegExp, root?: Locator) {
         super(page);
         const has = typeof title === 'string' ? page.getByText(title, {exact: true}) : page.getByText(title);
-        this.root = page.locator('.ant-drawer-section, .ant-drawer-content, .ant-modal-content, .form-page').filter({has}).last();
+        this.root = root ?? page.locator('.ant-drawer-section, .ant-drawer-content, .ant-modal-content, .form-page').filter({has}).last();
     }
 
     async waitOpen() {
@@ -96,6 +97,20 @@ export class FormDrawer extends BasePage {
         await expect(choice, `option "${option}" of ${dataTest}`).toBeVisible({timeout: 20_000});
         await choice.click();
         await this.page.keyboard.press('Escape');
+    }
+
+    /**
+     * A select's list READ, nothing picked (group 7, 504): opens it, types the term when it searches, tells whether an
+     * option holds the text, closes the dropdown. The form is left as it was.
+     */
+    async optionsOf(dataTest: string, text: string): Promise<boolean> {
+        const control = this.control(dataTest);
+        await control.click();
+        const search = control.locator('input').first();
+        if (await search.isVisible().catch(() => false) && await search.isEditable().catch(() => false)) await search.fill(text);
+        const found = await this.option(text).first().waitFor({state: 'visible', timeout: 10_000}).then(() => true, () => false);
+        await this.page.keyboard.press('Escape');
+        return found;
     }
 
     /** A select: opens it and picks its FIRST option; returns the option's text. */
@@ -185,6 +200,11 @@ export class FormDrawer extends BasePage {
     }
 
     /** The value a text control shows. */
+    /** A switch's state, read only (`aria-checked`): 'on' / 'off' (group 7, 500 — the modules by their state). */
+    async switchState(dataTest: string): Promise<'on' | 'off'> {
+        return (await this.control(dataTest).getAttribute('aria-checked')) === 'true' ? 'on' : 'off';
+    }
+
     async valueOf(dataTest: string): Promise<string> {
         const control = this.control(dataTest);
         const input = (await control.evaluate(e => e.tagName)) === 'INPUT' || (await control.evaluate(e => e.tagName)) === 'TEXTAREA' ? control : control.locator('input, textarea').first();

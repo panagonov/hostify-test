@@ -329,7 +329,10 @@ export async function probePage(page: Page, testInfo: TestInfo, surface: string,
     for (const r of raw.results) if (r.status && /error|404|403|500|warning/.test(r.status)) findings.push({severity: 'blocker', tag: `result-${r.status}`, message: r.title || `ant-result ${r.status}`});
     for (const n of raw.notifications) findings.push({severity: 'error', tag: 'error-notification', message: n});
     for (const m of raw.messages) findings.push({severity: 'error', tag: 'error-message', message: m});
-    for (const k of raw.rawKeys) findings.push({severity: 'error', tag: 'raw-key', message: `untranslated: "${k}"`});
+    for (const k of raw.rawKeys) {
+        const bug = toleratedBy('raw-key', page.url(), k);
+        findings.push(bug ? {severity: 'tolerated', tag: bug, message: `untranslated: "${k}"`} : {severity: 'error', tag: 'raw-key', message: `untranslated: "${k}"`});
+    }
     for (const b of raw.bareValues) findings.push({severity: 'error', tag: 'bare-value', message: `"${b}" printed on the screen`});
     for (const i of raw.brokenImages) {
         const bug = toleratedBy('broken-image', i);

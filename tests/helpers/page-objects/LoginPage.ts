@@ -1,5 +1,6 @@
 import {expect, type Locator, type Page} from '@playwright/test';
 import {BasePage} from './BasePage';
+import {CONFIG} from '../env';
 
 /**
  * The login form (an Ant Design modal shown on every app URL while there is no session).
@@ -11,6 +12,7 @@ export class LoginPage extends BasePage {
     readonly passwordInput: Locator;
     readonly submitButton: Locator;
     readonly alert: Locator;
+    readonly googleButton: Locator;
 
     constructor(page: Page) {
         super(page);
@@ -20,6 +22,28 @@ export class LoginPage extends BasePage {
         this.passwordInput = this.locator('login-input-password');
         this.submitButton = this.locator('login-button');
         this.alert = this.locator('login-alert');
+        // only looked at, NEVER pressed (CLAUDE.md → „Sign in with Google“)
+        this.googleButton = this.locator('login-google').locator('iframe');
+    }
+
+    /** Whether the application shows „Sign in with Google“ (`GET /user/googleSignInConfig` gives a client id) — asked once. */
+    private static googleConfigured: Promise<boolean> | null = null;
+    private googleIsConfigured(): Promise<boolean> {
+        LoginPage.googleConfigured ??= this.page.request.get(`${CONFIG.apiUrl}/user/googleSignInConfig`)
+            .then(async r => !!(await r.json())?.data?.clientId);
+        return LoginPage.googleConfigured;
+    }
+
+    /**
+     * The form is used only after the Google button has finished loading (the QA person, 2026-12-04 — QA-641): a click on
+     * „Sign in“ made while Google's script is mounting its button (between `gsi/client` and `gsi/button`, ~0.5 s after the
+     * form appears) is lost — no `POST /user/login` leaves, the form stays (100, 103, 202 on 2026-12-03, every time).
+     */
+    async waitForGoogleButton() {
+        if (!(await this.googleIsConfigured())) return;
+        await expect(this.googleButton, 'the „Sign in with Google“ button has loaded (it is never pressed)').toBeVisible({timeout: 20_000});
+        const frame = await (await this.googleButton.elementHandle())?.contentFrame();
+        if (frame) await frame.waitForLoadState('load', {timeout: 20_000});
     }
 
     /** Opens an app URL without a session — the login form appears on it. */
@@ -33,6 +57,7 @@ export class LoginPage extends BasePage {
      * reloads the document once — the method waits for that, so the caller starts on a settled page.
      */
     async login(email: string, password: string) {
+        await this.waitForGoogleButton();
         await this.emailInput.fill(email);
         await this.passwordInput.fill(password);
         const reload = this.page.waitForEvent('load', {timeout: 10_000}).catch(() => undefined);
@@ -86,6 +111,7 @@ export class LoginPage extends BasePage {
 
     /** Submits credentials that are expected to be refused. */
     async submitInvalid(email: string, password: string) {
+        await this.waitForGoogleButton();
         await this.emailInput.fill(email);
         await this.passwordInput.fill(password);
         await this.submitButton.click();

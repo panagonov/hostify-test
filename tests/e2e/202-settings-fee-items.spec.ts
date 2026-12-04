@@ -1,6 +1,7 @@
 import {test, expect} from '../helpers/fixtures';
 import {formJourney, cleanBefore} from '../helpers/journey';
 import {qaName} from '../fixtures/test-data';
+import {expectMoney} from '../helpers/money';
 
 /**
  * 202 — Settings › Fees, Extras, Taxes, Costs: one fee item of each kind through the shared form „Create fee item“.
@@ -48,12 +49,13 @@ test.describe('202 settings › fee items', () => {
                 saved: r => {
                     const json = JSON.stringify(r);
                     expect(r.name_en ?? r.name, 'Name (en)').toBe(item.name);
-                    expect(json, `Default amount ${item.amount}`).toMatch(new RegExp(`"(defaultAmount|amount)"\\s*:\\s*(\\{"value"\\s*:\\s*)?${item.amount}\\b`));
+                    // exact money since 1.0.49: the decimal string as a decimal, and the currency (QA-649/650/652 were the old regex)
+                    expectMoney(r.defaultAmount ?? r.amount, item.amount, 'eur', `Default amount ${item.amount}`);
                     expect(Boolean(r.excludeDirect), 'Exclude direct stays stays OFF').toBe(false);
                     if (item.cap) expect(json, `Cap (nights) ${item.cap}`).toMatch(new RegExp(`"cap(Nights)?"\\s*:\\s*${item.cap}\\b`));
                 },
                 edit: async form => form.fillByLabel('Default amount', item.edited),
-                edited: r => expect(JSON.stringify(r), `the edited Default amount ${item.edited}`).toMatch(new RegExp(`"(defaultAmount|amount)"\\s*:\\s*(\\{"value"\\s*:\\s*)?${item.edited}\\b`))
+                edited: r => expectMoney(r.defaultAmount ?? r.amount, item.edited, 'eur', `the edited Default amount ${item.edited}`)
             });
         });
     }

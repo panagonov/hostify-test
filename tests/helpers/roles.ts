@@ -28,7 +28,7 @@ export async function pageForRole(page: Page, path: string, entity: string): Pro
     const grid = new GridPage(page, entity);
     const opens = await grid.table.waitFor({state: 'visible', timeout: 30_000}).then(() => true, () => false);
     if (!opens) {
-        await expect(base.notFound.or(page.getByText(/Access denied|not allowed|Page not found/i)).first(), `${path}: a role without the page is refused`).toBeVisible({timeout: 15_000});
+        await expect(base.notFound.or(page.getByText(/Access denied|not allowed|Page not found|not authorized to access/i)).first(), `${path}: a role without the page is refused`).toBeVisible({timeout: 15_000});
         return {opens, canCreate: false};
     }
     const canCreate = await grid.createButton.isVisible().catch(() => false) && await grid.createButton.isEnabled().catch(() => false);
@@ -39,7 +39,7 @@ export async function pageForRole(page: Page, path: string, entity: string): Pro
 export async function pageOpensFor(page: Page, path: string): Promise<boolean> {
     const base = new BasePage(page);
     await base.goto(path);
-    const refused = await base.notFound.or(page.getByText(/Access denied|not allowed|Page not found/i)).first()
+    const refused = await base.notFound.or(page.getByText(/Access denied|not allowed|Page not found|not authorized to access/i)).first()
         .waitFor({state: 'visible', timeout: 15_000}).then(() => true, () => false);
     return !refused;
 }

@@ -1,11 +1,12 @@
 import {test, expect} from '../helpers/fixtures';
 import {menuPagesFor, navigation} from '../helpers/navigation';
-import {SweepSession, AWAITING_INVENTORY, MENU_CHROME} from '../helpers/sweep';
+import {SweepSession, AWAITING_INVENTORY, AWAITING_INVENTORY_FOR_ROLES, MENU_CHROME} from '../helpers/sweep';
 import {probeShot} from '../helpers/probe';
 import {BasePage} from '../helpers/page-objects/BasePage';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import type {QaRole} from '../fixtures/users';
 import type {Response} from '@playwright/test';
+import {toleratedAnswer} from '../helpers/tolerate';
 
 /**
  * 102 — every role of the QA account sees its own pages, opens them without a refusal, and is refused the others.
@@ -61,10 +62,11 @@ for (const role of ROLES) {
                 const live = new Set(await session.sidebar.menuIds());
                 const expected = new Set(navigation().pages.filter(p => !p.noMenu && p.roles.includes(role)).map(p => p.id));
                 const differs = (id: string) => expected.has(id) !== live.has(id);
-                const awaiting = [...new Set([...expected, ...live])].filter(id => AWAITING_INVENTORY[id] && differs(id));
-                testInfo.annotations.push({type: 'чака inventory', description: awaiting.length ? awaiting.map(id => `${id} (${AWAITING_INVENTORY[id]})`).join(', ') : 'няма'});
-                const missing = [...expected].filter(id => !live.has(id) && !AWAITING_INVENTORY[id]);
-                const extra = [...live].filter(id => !expected.has(id) && !AWAITING_INVENTORY[id] && !MENU_CHROME.has(id));
+                const waits = (id: string) => AWAITING_INVENTORY[id] || AWAITING_INVENTORY_FOR_ROLES[id];
+                const awaiting = [...new Set([...expected, ...live])].filter(id => waits(id) && differs(id));
+                testInfo.annotations.push({type: 'чака inventory', description: awaiting.length ? awaiting.map(id => `${id} (${waits(id)})`).join(', ') : 'няма'});
+                const missing = [...expected].filter(id => !live.has(id) && !waits(id));
+                const extra = [...live].filter(id => !expected.has(id) && !waits(id) && !MENU_CHROME.has(id));
                 expect.soft(missing, `${role}: pages the inventory gives the role, missing from the live menu`).toEqual([]);
                 expect.soft(extra, `${role}: nodes of the live menu the inventory does not give the role`).toEqual([]);
             });
@@ -72,7 +74,8 @@ for (const role of ROLES) {
             for (const nav of pages.filter(p => !AWAITING_INVENTORY[p.id])) {
                 await test.step(`${nav.menuPath.join(' › ')} (${nav.path})`, async () => {
                     const api: string[] = [];
-                    const listen = (res: Response) => { if (res.url().includes('/api/') && res.status() >= 400) api.push(`${res.status()} ${res.request().method()} ${apiPath(res.url())}`); };
+                    // a tolerated bug's exact answer (--tolerate QA-507) is counted by the console, not refused here
+                    const listen = (res: Response) => { if (res.url().includes('/api/') && res.status() >= 400 && !toleratedAnswer(res)) api.push(`${res.status()} ${res.request().method()} ${apiPath(res.url())}`); };
                     session.page.on('response', listen);
                     const before = testInfo.errors.length;
                     try {

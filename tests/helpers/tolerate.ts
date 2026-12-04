@@ -37,9 +37,35 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
     // ONLY that exact console text and that report (the QA person, 2026-12-01: tolerated like QA-450); anything else stays red.
     'QA-577': {
         what: 'грешката на рамката на Google на страницата за вход („Framing \'https://accounts.google.com/\' violates … frame-ancestors \'self\'“)',
-        matches: (kind, url, text) => /^https:\/\/csp\.withgoogle\.com\/csp\/frame-ancestors\/[0-9a-f]+$/i.test(url) && (
-            (kind === 'console.error' && text.trim() === `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`)
-            || (kind === 'request.failed' && /^net::ERR_BLOCKED_BY_ORB$/.test(text.trim())))
+        // + the same EXACT text with NO source URL (QA-614, 404 rights, 1.0.48 — the QA person 2026-12-02: a duplicate of QA-577)
+        matches: (kind, url, text) => (/^https:\/\/csp\.withgoogle\.com\/csp\/frame-ancestors\/[0-9a-f]+$/i.test(url) && (
+            (kind === 'console.error' && text.trim() === QA_577_TEXT)
+            || (kind === 'request.failed' && /^net::ERR_BLOCKED_BY_ORB$/.test(text.trim()))))
+            || (kind === 'console.error' && url === '' && text.trim() === QA_577_TEXT)
+    },
+    // 1.0.47+: the calendars of December show the raw key „monthShort._11“ (the probe's raw-key finding). ONLY that exact key
+    // (the QA person, 2026-12-04: 333 runs with --tolerate QA-580); any other untranslated text stays red.
+    'QA-580': {
+        what: 'непреведеният ключ „monthShort._11“ в календарите (декември)',
+        matches: (kind, url, text) => kind === 'raw-key' && text === 'monthShort._11'
+            && /^https:\/\/hostify\.bioseek\.eu\/app\//.test(url)
+    },
+    // 1.0.47+: the task's record page (`/app/operations/tasks/<id>/info`, an id like „VvNlQaIB05zkctHJe1Wo“) has its tabs ABOVE the title and a grey page —
+    // checkRecordLook's two facts, ONLY on that page and only these values (the QA person, 2026-12-04: 332 with
+    // --tolerate QA-575,QA-576); the tabs' font, ink bar and frame are still checked.
+    'QA-575': {
+        what: 'страницата на задачата: табовете над заглавието и сив фон rgb(245, 245, 245)',
+        matches: (kind, url, text) => kind === 'record-look'
+            && /^https:\/\/hostify\.bioseek\.eu\/app\/operations\/tasks\/[A-Za-z0-9_-]{8,40}\/info(\?.*)?$/i.test(url)
+            && (text === 'tabs above the title' || text === 'background rgb(245, 245, 245)')
+    },
+    // 1.0.47+: the checklist photos of a task (`POST /api/upload/image`, taskPhoto) answer 404 on S3 and the browser blocks
+    // them. ONLY the S3 address of a generated file name (<uuid>.png) and the exact ORB failure or its broken image.
+    'QA-576': {
+        what: 'снимките на чеклиста на задачата (S3 404 → net::ERR_BLOCKED_BY_ORB / счупена снимка)',
+        matches: (kind, url, text) =>
+            /^https:\/\/aws-hostify-public\.s3\.eu-central-1\.amazonaws\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i.test(url)
+            && ((kind === 'request.failed' && text.trim() === 'net::ERR_BLOCKED_BY_ORB') || kind === 'broken-image')
     },
     // 1.0.31: Guests › Create guest — an e-mail without a domain is refused by the form, and the client logs the refusal
     // as a console error. Tolerated ONLY inside the step that types the wrong e-mail (spec 230, `tolerateDuring`) and only
@@ -70,6 +96,9 @@ export async function tolerateDuring<T>(bug: string, fn: () => Promise<T>): Prom
 const COMPANIONS: Record<string, RegExp> = {
     'QA-450': /^\[(InboxMenuCount|AlertsMenuCount|demoData|hydraPartner)\][^\n]*TypeError: Failed to fetch/
 };
+/** QA-577: the console line of the Google sign-in frame, word for word (1.0.47). */
+const QA_577_TEXT = `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`;
+
 export const COMPANION_MS = 5_000;
 
 const active = (process.env.QA_TOLERATE || '').split(',').map(s => s.trim()).filter(s => KNOWN[s]);

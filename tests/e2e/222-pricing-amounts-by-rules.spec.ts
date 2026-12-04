@@ -1,5 +1,6 @@
 import {test, expect} from '../helpers/fixtures';
-import {Seed, money, reportLeftovers} from '../helpers/seed';
+import {Seed, reportLeftovers} from '../helpers/seed';
+import {addDecimal, expectMoney, moneyOf} from '../helpers/money';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
@@ -44,24 +45,33 @@ test.describe('222 pricing › the amounts by the rules', () => {
             const stored: any[] = ((await adminApi.read<any>('listing', listing.id))?.fees || []);
             const cleaning = stored.find(f => (f.feeItem?.id || f.feeItem) === 'fee-19');
             const city = stored.find(f => (f.feeItem?.id || f.feeItem) === 'fee-1');
-            expect(cleaning?.amount, 'Cleaning fee 30 € is stored on the listing').toBe(30);
-            expect(city?.amount, 'City Tax 2 € is stored on the listing').toBe(2);
+            // exact money since 1.0.49: `{value: "30", currency: "eur"}` — the decimal compared exactly, and the currency (QA-654)
+            expectMoney(cleaning?.amount, '30', 'eur', 'Cleaning fee 30 € is stored on the listing', cleaning?.currency);
+            expectMoney(city?.amount, '2', 'eur', 'City Tax 2 € is stored on the listing', city?.currency);
             expect(city?.capNights, 'the City Tax cap of 2 nights is stored').toBe(2);
 
-            const check = async (nights: number, expected: {rent: number; cleaning: number; city: number}) => {
+            // every amount of the quote compared EXACTLY — decimals added as decimals (scaled BigInt), never floats
+            const check = async (nights: number, expected: {rent: string; cleaning: string; city: string}) => {
                 const q = await seed.quote(listing.id, isoDateIn(60), isoDateIn(60 + nights), 2);
+                const currency = q.currency ? String(q.currency).toLowerCase() : moneyOf(q.totalPrice).currency;
+                expect(currency, `${nights} night(s): the quote's currency`).toBe('eur');
                 const lines: any[] = q.lines || [];
-                const sum = (re: RegExp) => lines.filter(l => re.test(l.name)).reduce((s, l) => s + money(l.total), 0);
-                for (const l of lines.filter(l => l.lineType !== 'accommodation' && !/Cleaning fee|City Tax/i.test(l.name) && money(l.total) !== 0))
-                    testInfo.annotations.push({type: /^QA /.test(l.name) ? 'остатък от друг тест' : 'неочаквана такса', description: `${nights} нощ(и): ${l.name} ${money(l.total)} €`});
-                expect(money(q.accommodation), `${nights} night(s): rent = ${nights} × 100 €`).toBe(expected.rent);
-                expect(sum(/Cleaning fee/i), `${nights} night(s): Cleaning fee per stay`).toBe(expected.cleaning);
-                expect(sum(/City Tax/i), `${nights} night(s): City Tax 2 € × 2 guests × min(nights, 2)`).toBe(expected.city);
-                const others = lines.filter(l => l.lineType !== 'accommodation' && !/Cleaning fee|City Tax/i.test(l.name)).reduce((s, l) => s + money(l.total), 0);
-                expect(money(q.totalPrice), `${nights} night(s): total = rent + Cleaning + City Tax (+ the named others)`).toBe(expected.rent + expected.cleaning + expected.city + others);
+                for (const l of lines) {
+                    const c = moneyOf(l.total).currency ?? (l.currency ? String(l.currency).toLowerCase() : null);
+                    if (c) expect(c, `${nights} night(s): the currency of „${l.name}“`).toBe('eur');
+                }
+                const sum = (re: RegExp) => addDecimal('0', ...lines.filter(l => re.test(l.name)).map(l => moneyOf(l.total).value));
+                const otherLines = lines.filter(l => l.lineType !== 'accommodation' && !/Cleaning fee|City Tax/i.test(l.name));
+                for (const l of otherLines.filter(l => moneyOf(l.total).value !== '0'))
+                    testInfo.annotations.push({type: /^QA /.test(l.name) ? 'остатък от друг тест' : 'неочаквана такса', description: `${nights} нощ(и): ${l.name} ${moneyOf(l.total).value} €`});
+                expectMoney(q.accommodation, expected.rent, 'eur', `${nights} night(s): rent = ${nights} × 100 €`, currency);
+                expect(sum(/Cleaning fee/i), `${nights} night(s): Cleaning fee per stay (exact)`).toBe(expected.cleaning);
+                expect(sum(/City Tax/i), `${nights} night(s): City Tax 2 € × 2 guests × min(nights, 2) (exact)`).toBe(expected.city);
+                const others = addDecimal('0', ...otherLines.map(l => moneyOf(l.total).value));
+                expectMoney(q.totalPrice, addDecimal(expected.rent, expected.cleaning, expected.city, others), 'eur', `${nights} night(s): total = rent + Cleaning + City Tax (+ the named others)`, currency);
             };
-            await test.step('3 nights, 2 adults: 300 + 30 + 8 (the cap) = 338 €', () => check(3, {rent: 300, cleaning: 30, city: 8}));
-            await test.step('1 night, 2 adults: 100 + 30 + 4 = 134 €', () => check(1, {rent: 100, cleaning: 30, city: 4}));
+            await test.step('3 nights, 2 adults: 300 + 30 + 8 (the cap) = 338 €', () => check(3, {rent: '300', cleaning: '30', city: '8'}));
+            await test.step('1 night, 2 adults: 100 + 30 + 4 = 134 €', () => check(1, {rent: '100', cleaning: '30', city: '4'}));
         } finally {
             reportLeftovers(testInfo, await seed.cleanup());
             for (const id of SYSTEM) {

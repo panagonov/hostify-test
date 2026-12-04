@@ -109,6 +109,30 @@ export const withCompanions = (list, files) => {
     return [...out].sort();
 };
 
+/**
+ * The same rule for ANY run's final list (the QA person, 2026-12-04 — in the regression of 2026-12-03 the runner put 111
+ * first to verify its bugs, without 110, and 111 failed on 110's tags: QA-646, 647): the companion goes right BEFORE the
+ * spec that needs it, unless it is already earlier in the list. Returns {list, added}.
+ */
+export const placeCompanions = (list, files) => {
+    const out = [...list];
+    const added = [];
+    for (const [spec, needs] of Object.entries(NIGHT_WITH)) {
+        const at = out.findIndex(f => f.startsWith(spec));
+        if (at < 0) continue;
+        for (const n of needs) {
+            const file = files.find(x => x.startsWith(n));
+            if (!file) continue;
+            const was = out.indexOf(file);
+            if (was >= 0 && was < at) continue;
+            if (was >= 0) out.splice(was, 1);
+            out.splice(out.findIndex(f => f.startsWith(spec)), 0, file);
+            added.push(file);
+        }
+    }
+    return {list: out, added};
+};
+
 /** The base every spec of the night stands on: the console, the account (002 only on a wipe), its administrator, the people. */
 export const NIGHT_BASE = ['001-', '002-', '003-', '100-'];
 

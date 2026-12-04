@@ -537,6 +537,19 @@ const run = async () => {
         console.log(`С приоритет — проверка на поправени бъгове: ${verifyFirst.map(specName).join(', ')}`);
         files = [...verifyFirst, ...files];
     }
+    // 110 always before 111, in every run but --only (night.NIGHT_WITH; the QA person, 2026-12-04)
+    {
+        const placed = night.placeCompanions(files, specFiles());
+        const blocked = placed.added.filter(f => skipped(f));
+        if (onlyAsked) {
+            if (placed.added.length) console.log(`⚠ --only: ${placed.added.map(numberOf).join(', ')} не е в списъка, а спек в него го иска преди себе си (111 чете таговете на 110) — пуска се само поисканото; провалите от това са на теста, не на приложението.`);
+        } else if (blocked.length) {
+            console.log(`⚠ ${blocked.map(numberOf).join(', ')} е в --skip, а 111 го иска преди себе си — 111 се пуска без него; провалите от това са на теста.`);
+        } else if (placed.added.length) {
+            console.log(`Заедно: ${placed.added.map(specName).join(', ')} — преди спека, който чете данните му (111 с 110).`);
+            files = placed.list;
+        }
+    }
     const started = new Date();
     const runId = process.env.QA_RUN_ID || runStamp(started);
     const runDir = path.join(RUNS, runId);

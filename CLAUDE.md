@@ -64,8 +64,8 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
   start and says so. `--plan` prints the night and its estimate and runs nothing — shown to the person before the night.
   `qa.mjs stop` stops the night and the run it is in. `--passes 1` runs ONE pass (when the day already ran the first pass
   of the version — the QA person, 2026-12-03). The estimate takes each spec's real time from its last run or trial
-  (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); 111 is never planned
-  without 110.
+  (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); 111 never runs without 110 before it — in the night's passes, in the regression (where the runner puts the
+  waiting bugs' specs first) and in any run but `--only` (the QA person, 2026-12-04; `night.placeCompanions`).
 
 ## ⚠ The bug workflow and the accounts
 

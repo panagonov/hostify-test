@@ -1,5 +1,6 @@
 import {expect, type Locator, type Page} from '@playwright/test';
 import {BasePage} from './BasePage';
+import {FormDrawer} from './FormDrawer';
 
 /** How a tab bar looks: the active tab's font, the ink bar under it, the frame of a tab (none for line tabs). */
 export interface TabsStyle {
@@ -102,6 +103,30 @@ export class ItemPage extends BasePage {
     async tabNames(): Promise<string[]> {
         return this.page.locator('[data-test^="tab-"]').evaluateAll(els =>
             els.filter(e => (e as HTMLElement).offsetParent !== null).map(e => (e.getAttribute('data-test') || '').slice(4)));
+    }
+
+    /**
+     * The record card's ⋮ menu (Settings › Reporting, 1.0.48: `button.menu-trigger` aria-label „Edit“, no data-test — a GAP in
+     * docs/selectors.md) → its item. Never the right dock's „Assistant“ (the AI).
+     */
+    async cardMenu(item: RegExp) {
+        await this.page.locator('button.ant-dropdown-trigger.menu-trigger').first().click();
+        const choice = this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item').filter({hasText: item}).first();
+        await expect(choice, `the card menu offers ${item}`).toBeVisible({timeout: 10_000});
+        await choice.click();
+    }
+
+    /** The record card in its edit mode (after cardMenu(/Edit/)): the form with its own Save and Cancel, edited in place. */
+    cardForm(): FormDrawer {
+        const root = this.page.locator('form:visible, .ant-card:visible, [class*="card"]:visible')
+            .filter({has: this.page.getByRole('button', {name: /Save$/})}).filter({has: this.page.locator('.ant-form-item')}).last();
+        return new FormDrawer(this.page, /Edit/, root);
+    }
+
+    /** The tabs' keys once the record page has drawn them (group 7: a page reached by its address draws them late). */
+    async waitTabs(timeout = 30_000): Promise<string[]> {
+        await expect.poll(async () => (await this.tabNames()).length, {message: 'the record page draws its tabs', timeout}).toBeGreaterThan(0);
+        return this.tabNames();
     }
 
     get activePanel(): Locator {

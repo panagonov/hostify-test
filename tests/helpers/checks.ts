@@ -5,6 +5,7 @@ import {GRID_VIEW_TABS, tabsStyleOf, type ItemPage, type TabsStyle} from './page
 import {probePage, expectPresentable, type Finding} from './probe';
 import {ApiHelper} from './api';
 import {createdIn} from './state';
+import {toleratedBy} from './tolerate';
 
 /**
  * The standard checks every page spec runs — written once, so a 1xx spec is the page's DATA and its own logic,
@@ -267,8 +268,18 @@ export async function checkItemLook(grid: GridPage, row: Locator): Promise<void>
 export async function checkRecordLook(item: ItemPage, gridTabs: TabsStyle): Promise<void> {
     await test.step('the record page looks like a record page: head, white page, the tabs of the grid', async () => {
         const look = await item.look();
-        expect.soft(look.titleBottom, `the title stands above the tabs (title ends at ${look.titleBottom}px, tabs start at ${look.tabsTop}px)`).toBeLessThanOrEqual(look.tabsTop);
-        expect.soft(look.pageBackground, 'the record page is white, not grey').toBe('rgb(255, 255, 255)');
+        // a bug the run tolerates (--tolerate QA-575: the task's page) — its exact fact is recorded „толерирано“, not failed
+        const tolerated: Finding[] = [];
+        const tolerates = (fact: string) => {
+            const bug = toleratedBy('record-look', item.page.url(), fact);
+            if (bug) tolerated.push({severity: 'tolerated', tag: bug, message: `${fact} (${item.page.url()})`});
+            return !!bug;
+        };
+        if (!(look.titleBottom > look.tabsTop && tolerates('tabs above the title')))
+            expect.soft(look.titleBottom, `the title stands above the tabs (title ends at ${look.titleBottom}px, tabs start at ${look.tabsTop}px)`).toBeLessThanOrEqual(look.tabsTop);
+        if (!(look.pageBackground !== 'rgb(255, 255, 255)' && tolerates(`background ${look.pageBackground}`)))
+            expect.soft(look.pageBackground, 'the record page is white, not grey').toBe('rgb(255, 255, 255)');
+        if (tolerated.length) await test.info().attach('probe-record-look.json', {body: JSON.stringify({surface: 'record-look', findings: tolerated}), contentType: 'application/json'});
         expect.soft(look.tabs.font, 'the record\'s tabs have the font of the grid\'s view tabs').toBe(gridTabs.font);
         expect.soft(look.tabs.ink, 'the record\'s active tab is underlined like the grid\'s').toBe(gridTabs.ink);
         expect.soft(look.tabs.border, 'the record\'s tabs have no frame of their own (not the default card tabs)').toBe('0px');

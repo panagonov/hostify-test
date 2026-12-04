@@ -313,6 +313,20 @@ export class GridPage extends BasePage {
         return this.rows.filter({has: this.page.locator(`td.${key}`, {hasText: exact})}).first();
     }
 
+    /** Back to the FIRST view (Default) when the grid has views — a page remembers the last one opened (group 7, 505). */
+    async openFirstView() {
+        const tabs = this.viewTabs.getByRole('tab');
+        if (await tabs.count() === 0) return;
+        await tabs.first().click();
+        await this.waitLoaded();
+    }
+
+    /** Opens a view of the grid by its tab's name (group 7) and waits for its rows. */
+    async openView(name: string | RegExp) {
+        await this.viewTabs.getByRole('tab', {name}).first().click();
+        await this.waitLoaded();
+    }
+
     /** The grid's view tabs (Default, Active … — an editable antd tab bar), no data-test yet (Gaps: `grid-views`). */
     get viewTabs(): Locator {
         return this.page.locator('.ant-tabs.ant-tabs-editable:visible').first();
