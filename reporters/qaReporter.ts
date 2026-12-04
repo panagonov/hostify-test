@@ -1,6 +1,7 @@
 import type {FullConfig, FullResult, Reporter, Suite, TestCase, TestResult} from '@playwright/test/reporter';
 import * as fs from 'fs';
 import * as path from 'path';
+import {maskSecrets} from '../tests/helpers/secrets';
 
 /**
  * The run report the QA person and the developers read: `reports/runs/<runId>/`
@@ -54,7 +55,8 @@ const numberOf = (file: string): string => (path.basename(file).match(/^(\d{3}[a
 
 const safe = (s: string): string => s.replace(/[^\w.-]+/g, '_').slice(0, 80);
 /** Playwright colours its messages; a report is read on GitHub, not in a terminal. */
-const plain = (s: string): string => s.replace(/\u001b\[[0-9;]*m/g, '');
+// every text of the report is masked: no token or password in it (the QA person, 2026-12-04)
+const plain = (s: string): string => maskSecrets(s.replace(/\u001b\[[0-9;]*m/g, ''));
 
 const headerCache = new Map<string, string>();
 /** The spec's header comment (what it proves, creates, needs) — read once per file. */
@@ -146,8 +148,8 @@ class QaReporter implements Reporter {
         this.summary.status = this.summary.counts.failed > 0 ? 'failed' : result.status;
         this.current = '';
         this.writeStatus();
-        fs.writeFileSync(path.join(this.dir, 'summary.json'), JSON.stringify(this.summary, null, 2));
-        fs.writeFileSync(path.join(this.dir, 'summary.md'), this.markdown());
+        fs.writeFileSync(path.join(this.dir, 'summary.json'), maskSecrets(JSON.stringify(this.summary, null, 2)));
+        fs.writeFileSync(path.join(this.dir, 'summary.md'), maskSecrets(this.markdown()));
         console.log(`\nQA run ${this.summary.runId}: ${this.summary.counts.passed} passed, ${this.summary.counts.failed} failed, ${this.summary.counts.skipped} skipped → ${path.relative(ROOT, path.join(this.dir, 'summary.md'))}`);
     }
 

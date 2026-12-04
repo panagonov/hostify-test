@@ -176,7 +176,7 @@ export class ConsoleCollector {
         if (apiBug) record = {...record, kind: 'tolerated', text: `${apiBug} ${record.text}`};
         // the Google button's own log refused by the guard (fixtures.ts → channelGuard): expected, never blocking
         if (record.kind === 'request.failed' && record.url && isGoogleButtonLog(record.url) && /ERR_BLOCKED_BY_CLIENT/.test(record.text))
-            record = {...record, kind: 'expected', text: `логът на бутона на Google, спрян от защитата: ${record.text}`};
+            record = {...record, kind: 'expected', text: `блокирана, очаквана — логът на бутона на Google: ${record.text}`};
         if (record.kind === 'api.status' && record.url && this.expectedRefusals.some(e => e.url.test(record.url!) && record.text === `${e.method} ${e.status}`))
             record = {...record, kind: 'expected', text: `очакван отказ: ${record.text}`};
         if (['api.status', 'api.failure', 'request.failed'].includes(record.kind) && record.url && this.injectedUrls.some(p => p.test(record.url!)))

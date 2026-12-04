@@ -7,6 +7,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as bugs from './bugs.mjs';
+import {writeMasked} from './secrets.mjs';
 
 const STATE_TEXT = {
     'new': {title: 'Нови', hint: 'намерени от тестовете, чакат разработчик', colour: '#d4380d'},
@@ -145,6 +146,6 @@ chips.forEach(c=>c.addEventListener('click',()=>{if(c.dataset.filter==='all'){ch
 </script></body></html>`;
     const file = path.join(root, 'bugs', 'index.html');
     fs.mkdirSync(path.dirname(file), {recursive: true});
-    fs.writeFileSync(file, html);
+    writeMasked(file, html);
     return {file, total: all.length, counts};
 };

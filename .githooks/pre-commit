@@ -1,0 +1,4 @@
+#!/bin/sh
+# No token or password in a commit (the QA person, 2026-12-04): the staged files are searched; one found → STOP.
+# Active with `git config core.hooksPath .githooks` (once per checkout).
+exec node "$(git rev-parse --show-toplevel)/tools/qa.mjs" secrets --staged

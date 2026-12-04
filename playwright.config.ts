@@ -24,7 +24,9 @@ export default defineConfig({
     reporter: [
         ['list'],
         ['html', {open: 'never', outputFolder: 'reports/html'}],
-        ['./reporters/qaReporter.ts']
+        ['./reporters/qaReporter.ts'],
+        // the real time of each spec for the night's estimate — writes only outside an official run (QA_RUN_ID)
+        ['./reporters/timesReporter.ts']
     ],
     use: {
         baseURL: CONFIG.baseUrl,

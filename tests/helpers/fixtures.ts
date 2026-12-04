@@ -60,13 +60,13 @@ export const test = base.extend<Fixtures & {channelGuard: void}>({
         await context.route('**/*', route => {
             const r = route.request();
             // the Google button's own log: refused, recorded, not a STOP (nobody pressed anything)
-            if (isGoogleButtonLog(r.url())) { silenced.push(`${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
+            if (isGoogleButtonLog(r.url(), r.method())) { silenced.push(`${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
             const what = forbiddenAction(r.method(), r.url(), r.postData() ?? undefined);
             if (what) { tried.push(`${what}: ${r.method()} ${r.url().split('?')[0]}`); return route.abort('blockedbyclient'); }
             return route.fallback();
         });
         await use();
-        if (silenced.length) testInfo.annotations.push({type: 'Google', description: `логът на бутона „Sign in with Google“ е спрян (нищо не е изпратено): ${silenced.length}×`});
+        if (silenced.length) testInfo.annotations.push({type: 'Google', description: `блокирана, очаквана — логът на бутона „Sign in with Google“ (нищо не е изпратено): ${[...new Set(silenced)].join('; ')} — ${silenced.length}×`});
         if (tried.length) {
             testInfo.annotations.push({type: 'СПРИ', description: `опит за забранено действие — канал / плъгин или план / плащане (спрян, нищо не е изпратено) в ${new Date().toISOString()}: ${tried.join('; ')}`});
             throw new Error(`STOP — the test tried a forbidden action (aborted, nothing was sent): ${tried.join('; ')}`);

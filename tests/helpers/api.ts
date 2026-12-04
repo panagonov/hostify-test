@@ -1,6 +1,7 @@
 import {request, type APIRequestContext} from '@playwright/test';
 import {CONFIG} from './env';
 import {forbiddenAction} from './channel-guard';
+import {maskedError} from './secrets';
 
 export interface ApiAnswer<T = any> {
     success?: boolean
@@ -29,7 +30,8 @@ export class ApiHelper {
 
     static async login(email: string, password: string): Promise<ApiHelper> {
         const ctx = await request.newContext({extraHTTPHeaders: {'x-demo-data': '1'}});
-        const res = await ctx.post(`${CONFIG.apiUrl}/user/login`, {data: {email, password}});
+        // a network error's call log is masked: no password or token in a report (the QA person, 2026-12-04)
+        const res = await ctx.post(`${CONFIG.apiUrl}/user/login`, {data: {email, password}}).catch(e => { throw maskedError(e, [password]); });
         const body = await res.json().catch(() => ({}));
         if (!body?.success || !body?.data?.token) {
             await ctx.dispose();
@@ -56,13 +58,15 @@ export class ApiHelper {
         const forbidden = forbiddenAction(method, `${CONFIG.apiUrl}${path}`, body, true);
         if (forbidden)
             throw new Error(`STOP — ${method} ${path} is a ${forbidden}; the suite never sends it (${new Date().toISOString()}).`);
+        // Playwright's error of a failed request (socket hang up, a timeout) prints the call log WITH the headers — the
+        // token is masked before the error goes anywhere (the QA person, 2026-12-04: QA-644 printed it)
         const res = await this.ctx.fetch(`${CONFIG.apiUrl}${path}`, {
             method,
             headers: {Authorization: `Bearer ${this.token}`, 'Content-Type': 'application/json'},
             // creating an account seeds its defaults through the CRUD (tens of seconds)
             timeout: method === 'POST' && path === '/tenant' ? 120_000 : 60_000,
             ...(body !== undefined ? {data: body} : {})
-        });
+        }).catch(e => { throw maskedError(e, [this.token]); });
         const json = await res.json().catch(() => ({}));
         if (json && typeof json === 'object' && json.version) this.version = String(json.version);
         return {...(json && typeof json === 'object' ? json : {raw: json}), status: res.status()};

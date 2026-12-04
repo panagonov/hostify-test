@@ -23,6 +23,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
+import {writeMasked, maskSecrets} from './secrets.mjs';
 
 export const STATES = ['new', 'for-verification', 'verified', 'needs-new-fix', 'declined'];
 export const dirOf = (root, state) => path.join(root, 'bugs', state);
@@ -112,7 +113,7 @@ export const ensureNumbers = root => {
     for (const b of all.filter(x => numberValue(x.meta.bug) === null).sort((a, z) => key(a).localeCompare(key(z)))) {
         const label = `${NUMBER_PREFIX}${next++}`;
         const body = b.body.replace(/^(\s*)# (?!QA-\d+ · )/, `$1# ${label} · `);
-        fs.writeFileSync(b.path, fm(withNumber(b.meta, label)) + body);
+        writeMasked(b.path, fm(withNumber(b.meta, label)) + body);
         numbered.push({file: b.file, state: b.state, bug: label});
     }
     return numbered;
@@ -122,14 +123,16 @@ const appendHistory = (bugPath, line) => {
     const text = fs.readFileSync(bugPath, 'utf8');
     const marker = '\n## История\n';
     const updated = text.includes(marker) ? text.replace(marker, `${marker}\n- ${line}`) : `${text.trimEnd()}\n${marker}\n- ${line}\n`;
-    fs.writeFileSync(bugPath, updated);
+    writeMasked(bugPath, updated);
 };
 
 /**
  * A failed check of a run: a new bug file in bugs/new, or a "seen again" line on the file that exists in any state.
  * Returns {state, file, fresh, bug} — `bug` is its number, `QA-<n>`.
  */
-export const record = (root, {version, spec, description, test, signature, runId, runFolder, tenant, body, screenshots}) => {
+export const record = (root, {version, spec, description, test, signature: raw, runId, runFolder, tenant, body, screenshots}) => {
+    // the signature is stored masked (writeMasked) — it is compared and hashed masked too, or a token in it splits the bug
+    const signature = maskSecrets(raw);
     ensureNumbers(root);
     const existing = find(root, signature);
     const stamp = now();
@@ -158,14 +161,14 @@ export const record = (root, {version, spec, description, test, signature, runId
     if (screenshots?.length) lines.push('**Скрийншоти**', '', ...screenshots.map(s => `![${path.basename(s)}](${rel(s)})`), '');
     lines.push('## История', '', `- ${stamp} — намерен в пуска ${runId}`, '');
     fs.mkdirSync(dirOf(root, 'new'), {recursive: true});
-    fs.writeFileSync(path.join(dirOf(root, 'new'), file), fm(meta) + '\n' + lines.join('\n'));
+    writeMasked(path.join(dirOf(root, 'new'), file), fm(meta) + '\n' + lines.join('\n'));
     return {state: 'new', file, fresh: true, bug: label};
 };
 
 export const setMeta = (bugPath, patch) => {
     const text = fs.readFileSync(bugPath, 'utf8');
     const {meta, body} = parse(text);
-    fs.writeFileSync(bugPath, fm({...meta, ...patch}) + body);
+    writeMasked(bugPath, fm({...meta, ...patch}) + body);
 };
 
 /** Moves a bug to another state folder, records why; returns the new path. */

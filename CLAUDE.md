@@ -62,7 +62,10 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
   ran (`--night-rest`). The day's specs are the changed ones of `git status` in `tests/e2e/` (`--also 330,331` adds
   others). The time is estimated from the earlier runs: when 1) + 2) do not fit twice before `--until` the night does not
   start and says so. `--plan` prints the night and its estimate and runs nothing — shown to the person before the night.
-  `qa.mjs stop` stops the night and the run it is in.
+  `qa.mjs stop` stops the night and the run it is in. `--passes 1` runs ONE pass (when the day already ran the first pass
+  of the version — the QA person, 2026-12-03). The estimate takes each spec's real time from its last run or trial
+  (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); 111 is never planned
+  without 110.
 
 ## ⚠ The bug workflow and the accounts
 
@@ -73,6 +76,12 @@ the developers' commits (`fix(QA-<n>): …`) name a bug by it. The developers' a
 full record stays in `reports/issues/<version>/<date time>/`; `bugs/index.html` shows every bug as one page for a
 person. A defect the QA person saw by eye goes through `/qa-teach`: the check that is red because of it, run once,
 files the bug like any other (no `test.fail()` in this suite). Details and the file format: `docs/bugs.md`.
+
+**A failure of the NETWORK is not a verdict (the QA person, 2026-12-02).** A check that failed on a timeout or a network
+error (Playwright `TimeoutError` / „Timeout … exceeded“, `net::ERR_…`, socket hang up, ECONNRESET / ETIMEDOUT, a gateway
+502 / 503 / 504) — not on a wrong value — is „мрежа, не се брои“: it neither confirms nor refutes the bug and NEVER moves it
+to `needs-new-fix` (`tools/qa.mjs` → `networkFailure`: the bug stays in `for-verification` with that line). In the morning
+the agent names such failures separately from the real issues.
 
 A fix in spec 300 is verified on an account that holds the data of 100–299, so the suite keeps NUMBERED accounts
 (`.qa/tenants.json`, `npm run qa:tenants`), each knowing the spec it reached. Before a run the agent asks the
@@ -209,7 +218,23 @@ The suite now covers every menu, form and function a person of the QA account ca
   `/button`, its font from `fonts.gstatic.com`), Google Fonts by GET and Google Maps by GET (`maps.googleapis.com` — the map,
   its tiles, the address search `/maps/api/place|geocode` — and `maps.gstatic.com`; the listing pages, the wizard 211; the QA
   person, 2026-12-01 evening); every other request to Google, any request to Google that is not a GET, and any write of the
-  app's own Google sign-in is a STOP. Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
+  app's own Google sign-in is a STOP. The button's own logs — `accounts.google.com/gsi/log` and ONLY the exact
+  `POST https://play.google.com/log` (sent by the loaded button itself, e.g. when the session's sign-in window opens; the QA
+  person, 2026-12-03) — are still blocked, but recorded „блокирана, очаквана“, never a STOP (`isGoogleButtonLog`). Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
+- **Apps › API keys and Apps › Webhook subscriptions: forbidden for now, look only (the QA person, 2026-12-03)** — an API key
+  is access to the account from outside, a webhook sends the account's data out to an address. No key and no subscription is
+  created, edited or tested („Send test“); the pages and their forms are only looked at (a form closed with Cancel). Webhook
+  deliveries: look only.
+- **Settings of the account (the QA person, 2026-12-02)** — a test that changes a setting of the account (500 Account, 501
+  Reporting, 509 Formulas and every later one) changes ONLY the approved field. BEFORE the change the WHOLE record is kept
+  through the API; in `finally` it is put back THROUGH THE API (never through the form) and read again — a field not back is a
+  STOP (what, when, not retried; the QA person told first). `tests/helpers/settings.ts`: `keepSetting` / `restoreSetting` (the
+  write back sends only the fields that differ, as the app's own form does — a tenant's plan or status is never written).
+  Over a whole run (the QA person, 2026-12-03): the runner keeps a full read-only copy of Account, Reporting and Formulas at
+  the start (`.qa/settings-before.json`, `tools/lib/settingsGuard.mjs`) and compares at the end — a difference is a STOP in
+  the run's report; nothing is written back automatically.
+  (The trial of 500 on 2026-12-02 emptied the account e-mail — not a required field, saved empty — and its `finally`
+  through the form never ran: both restored by hand.)
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)
@@ -227,12 +252,21 @@ The suite now covers every menu, form and function a person of the QA account ca
 
 ## ⚠ Traces: never in git, never published (the QA person, 2026-11-23)
 
-A Playwright trace (`*_trace.zip`) holds the sign-in requests with the password and every token. Traces stay in
-`reports/runs/` (git-ignored) or on the archive disk (`QA_ARCHIVE_DIR`, `tools/lib/traces.mjs`); `.gitignore` refuses
-`*.zip` / `*.trace`, `qa:publish` copies only screenshots and stops when a trace is staged. Only the traces of the
-**newest 2 runs** stay on the Mac (`QA_KEEP_TRACES=2` in `.env`, also the default — the QA person, 2026-11-30: the Mac
-needs 5 GB free before a run); at the start of every run the runner MOVES the older ones to the archive disk (copied,
-size checked, then removed from the Mac); the runs pinned in `.qa/keep-traces.json` stay on the Mac.
+A Playwright trace (`*_trace.zip`) holds the sign-in requests with the password and every token. Traces never stay on the
+Mac (the QA person, 2026-12-03): right after EVERY spec the runner moves that spec's traces to the archive disk
+(`QA_ARCHIVE_DIR`, the flash drive — `tools/lib/traces.mjs`: copied, the size checked, only then removed from the Mac),
+after it has read their failed requests for the report. **Without the archive disk a run does not start** (nor the night).
+At the start of a run whatever an earlier run left on the Mac moves too (`QA_KEEP_TRACES=0`, the default); the runs pinned
+in `.qa/keep-traces.json` stay. The Mac still needs 5 GB free before a run. `.gitignore` refuses `*.zip` / `*.trace`;
+`qa:publish` copies only screenshots and stops when a trace is staged.
+
+**No token or password in any text (the QA person, 2026-12-04).** A failed API request's error (Playwright's call log)
+prints the request's headers — on 2026-12-03 the `Authorization: Bearer …` of the API helper reached the run's report, the
+issue md and a bug (QA-644). Now: the API helper rethrows its errors masked (`tests/helpers/secrets.ts`), the reporter and
+the runner write every report, issue, bug and `bugs/index.html` through `maskSecrets` (`tools/lib/secrets.mjs`) — a token,
+a JWT or a `.env` secret becomes `***`. **Before every commit** the staged files are searched (`node tools/qa.mjs secrets`,
+the hook `.githooks/pre-commit` — `git config core.hooksPath .githooks` once per checkout — and `qa:publish`): one found →
+STOP, nothing is committed. Tokens already in git history stay (all expired; history is never rewritten).
 
 ## ⚠ The chain rules (never bend them)
 

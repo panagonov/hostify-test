@@ -3,11 +3,16 @@
  * whole network of a failed check — sign-in requests WITH THE PASSWORD and every `Authorization` token — so it never
  * goes into git or into what is published; it is only kept, on this Mac or on the archive disk.
  *
- * At the start of every run (`archiveOldTraces`): the traces of every run except the newest `QA_KEEP_TRACES` (2 — the QA person, 2026-11-30) and
- * the runs pinned in `.qa/keep-traces.json` are MOVED to `QA_ARCHIVE_DIR/<runId>/` (the external disk,
+ * Right after EVERY spec of a run (`moveRunTraces`, the QA person, 2026-12-03 — before, only at the start of the next run):
+ * the traces the spec left in the run's folder are MOVED to `QA_ARCHIVE_DIR/<runId>/` (the external disk,
  * /Volumes/QA-TRACES/hostify-traces): copied as `.part`, the copy's size checked against the original, renamed, and only
- * then the original removed. The screenshots and the summaries stay in the run's folder. When the disk is not mounted,
- * not set, full or not writable, NOTHING is moved and NOTHING is deleted — a warning says why.
+ * then the original removed. The screenshots and the summaries stay in the
+ * run's folder. The runner reads a trace's failed requests (traceNet) BEFORE it is moved.
+ *
+ * Before a run (`requireArchive`): the archive disk must be mounted and writable, or the run does NOT start (2026-12-03).
+ * At the start (`archiveOldTraces`): whatever an earlier run left on the Mac (a stopped run, a failed move) is moved too —
+ * every run but the newest `QA_KEEP_TRACES` (default 0 since 2026-12-03) and those pinned in `.qa/keep-traces.json`.
+ * When a move fails (the disk full or pulled out) NOTHING more is moved and NOTHING is deleted — a warning says why.
  *
  * Before a run (`checkFreeSpace`): the Mac must have at least 5 GB free, or the run does not start.
  */
@@ -52,7 +57,8 @@ export const archiveTarget = (root, dir) => {
 export const tracesToArchive = (runsDir, keep, pinned) => {
     if (!fs.existsSync(runsDir)) return [];
     const runs = fs.readdirSync(runsDir).filter(r => RUN_ID.test(r)).sort();
-    const recent = new Set(runs.slice(-keep));
+    // keep 0 → no run stays (`slice(-0)` would be EVERY run — the bug of 2026-12-03: nothing was ever moved)
+    const recent = new Set(keep > 0 ? runs.slice(-keep) : []);
     const out = [];
     for (const runId of runs) {
         if (recent.has(runId) || pinned.has(runId)) continue;
@@ -64,22 +70,20 @@ export const tracesToArchive = (runsDir, keep, pinned) => {
     return out;
 };
 
+/** QA_KEEP_TRACES of `.env`: a whole number ≥ 0; missing or wrong → 0 (2026-12-03: the Mac keeps no trace). */
+export const keepOf = env => {
+    const n = Number(String(env.QA_KEEP_TRACES ?? '').trim() || 0);
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+};
+
 /**
- * Moves the old traces to the archive. Returns {moved, bytes, warning}. A file is removed from the Mac only after its
- * copy on the disk has the same size; any failure leaves the original where it is and stops the moving.
+ * Copies each trace to `<dir>/<runId>/`, checks the copy's size and only then removes the original; records it in the
+ * run's `traces-archived.json`. The first failure stops: that file and the next ones stay on the Mac, nothing deleted.
  */
-export const archiveOldTraces = (root, runsDir, env) => {
-    const keep = Number(env.QA_KEEP_TRACES || 2);
-    const todo = tracesToArchive(runsDir, keep, pinnedRuns(root));
-    if (!todo.length) return {moved: 0, bytes: 0};
-    const total = todo.reduce((n, t) => n + t.size, 0);
-    const target = archiveTarget(root, env.QA_ARCHIVE_DIR);
-    if (!target.dir) return {moved: 0, bytes: 0, warning: `⚠ Trace-овете на ${new Set(todo.map(t => t.runId)).size} стари пуска (${todo.length} файла, ${gb(total)} GB) остават на Мака: ${target.reason}. Нищо не е преместено и нищо не е изтрито.`};
-    const room = freeBytes(target.dir);
-    if (room < total + GB) return {moved: 0, bytes: 0, warning: `⚠ Дискът за архива е пълен: свободно ${gb(room)} GB, трябват ${gb(total + GB)} GB. Trace-овете (${todo.length} файла) остават на Мака; нищо не е изтрито.`};
+const moveTraces = (todo, targetDir) => {
     let moved = 0, bytes = 0;
     for (const t of todo) {
-        const dir = path.join(target.dir, t.runId);
+        const dir = path.join(targetDir, t.runId);
         const dest = path.join(dir, t.file);
         try {
             fs.mkdirSync(dir, {recursive: true});
@@ -99,7 +103,45 @@ export const archiveOldTraces = (root, runsDir, env) => {
         fs.writeFileSync(record, JSON.stringify(list, null, 2));
         moved++; bytes += t.size;
     }
-    return {moved, bytes, dir: target.dir};
+    return {moved, bytes, dir: targetDir};
+};
+
+/** The archive disk, or the reason a run cannot start without it (the QA person, 2026-12-03). */
+export const requireArchive = (root, env) => archiveTarget(root, env.QA_ARCHIVE_DIR);
+
+/**
+ * Moves the traces of earlier runs to the archive (at the start of a run). Returns {moved, bytes, warning}. A file is
+ * removed from the Mac only after its copy on the disk has the same size; any failure leaves the original where it is.
+ */
+export const archiveOldTraces = (root, runsDir, env) => {
+    const todo = tracesToArchive(runsDir, keepOf(env), pinnedRuns(root));
+    if (!todo.length) return {moved: 0, bytes: 0};
+    const total = todo.reduce((n, t) => n + t.size, 0);
+    const target = archiveTarget(root, env.QA_ARCHIVE_DIR);
+    if (!target.dir) return {moved: 0, bytes: 0, warning: `⚠ Trace-овете на ${new Set(todo.map(t => t.runId)).size} стари пуска (${todo.length} файла, ${gb(total)} GB) остават на Мака: ${target.reason}. Нищо не е преместено и нищо не е изтрито.`};
+    const room = freeBytes(target.dir);
+    if (room < total + GB) return {moved: 0, bytes: 0, warning: `⚠ Дискът за архива е пълен: свободно ${gb(room)} GB, трябват ${gb(total + GB)} GB. Trace-овете (${todo.length} файла) остават на Мака; нищо не е изтрито.`};
+    return moveTraces(todo, target.dir);
+};
+
+/**
+ * Right after a spec (the QA person, 2026-12-03): the traces now in the run's folder go to the archive disk — copied,
+ * the size checked, then removed from the Mac. Playwright's own copy in `test-results/` is left: the next spec's start
+ * empties that folder (a copy the reporter failed to make is never lost). Pinned runs (`.qa/keep-traces.json`) stay.
+ * Returns {moved, bytes, warning}.
+ */
+export const moveRunTraces = (root, runsDir, runId, env) => {
+    if (pinnedRuns(root).has(runId)) return {moved: 0, bytes: 0};
+    const runDir = path.join(runsDir, runId);
+    const todo = fs.existsSync(runDir)
+        ? fs.readdirSync(runDir).filter(isTrace).map(file => { const src = path.join(runDir, file); return {runId, file, src, size: fs.statSync(src).size}; })
+        : [];
+    const target = archiveTarget(root, env.QA_ARCHIVE_DIR);
+    if (todo.length && !target.dir) return {moved: 0, bytes: 0, warning: `⚠ ${todo.length} trace-а на спека остават на Мака: ${target.reason}. Нищо не е изтрито.`};
+    const room = target.dir ? freeBytes(target.dir) : 0;
+    const total = todo.reduce((n, t) => n + t.size, 0);
+    if (todo.length && room < total + GB) return {moved: 0, bytes: 0, warning: `⚠ Дискът за архива е пълен: свободно ${gb(room)} GB. ${todo.length} trace-а на спека остават на Мака; нищо не е изтрито.`};
+    return todo.length ? moveTraces(todo, target.dir) : {moved: 0, bytes: 0};
 };
 
 /** At least 5 GB free on the Mac, else the reason the run does not start. */

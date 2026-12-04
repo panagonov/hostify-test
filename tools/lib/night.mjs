@@ -14,6 +14,9 @@
 //                   share A / B / C in turn (.qa/night-rotation.json), without what already ran. When 1) + 2) do not fit
 //                   twice before the hour (by the durations of the earlier runs) the night does not start and says so —
 //                   the person decides first. --plan prints the night and its estimate and runs nothing.
+//                   --passes 1: ONE pass instead of two (the QA person, 2026-12-03 — when the day already ran the first
+//                   pass of the version). The estimate: the real time of each spec's last run or trial (timeOf).
+//                   111 is never planned without 110 (NIGHT_WITH).
 // --level <l>       smoke | regression | full — the `@qa-level:` line of a spec's header (no line = regression).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -94,6 +97,18 @@ export const reachedSection = ({until, deadline, finished, interrupted, notRun, 
     `- Край: ${endedAt.toLocaleString('bg-BG')}`, ''
 ].join('\n');
 
+/**
+ * Specs that never run without another one (the QA person, 2026-12-03): 111 reads the three tags 110 makes — whenever the
+ * night plans 111, it plans 110 too (in number order, so 110 runs first).
+ */
+export const NIGHT_WITH = {'111-': ['110-']};
+export const withCompanions = (list, files) => {
+    const out = new Set(list);
+    for (const f of list) for (const [spec, needs] of Object.entries(NIGHT_WITH))
+        if (f.startsWith(spec)) for (const n of needs) files.filter(x => x.startsWith(n)).forEach(x => out.add(x));
+    return [...out].sort();
+};
+
 /** The base every spec of the night stands on: the console, the account (002 only on a wipe), its administrator, the people. */
 export const NIGHT_BASE = ['001-', '002-', '003-', '100-'];
 
@@ -105,17 +120,45 @@ export const changedSpecs = (root, files) => {
     return files.filter(f => names.includes(f));
 };
 
-/** Minutes a spec took in the newest earlier run that has it (its checks' time + 20 s to start); `fallback` when none. */
-export const minutesOf = (runsDir, file, fallback = 10) => {
+/**
+ * The real times of the specs (the QA person, 2026-12-03 — before, a spec without an official run counted 10 minutes and
+ * the night refused to start on an inflated estimate): `.qa/spec-times.json` → {"<file>": [{at, minutes, source}]}, the
+ * newest 5 per spec. The runner writes each spec's wall time (`run`); a trial writes it through
+ * `reporters/timesReporter.ts` (`trial` — `npx playwright test … --reporter=line,./reporters/timesReporter.ts`).
+ */
+const timesFile = qaDir => path.join(qaDir, 'spec-times.json');
+export const readTimes = qaDir => { try { return JSON.parse(fs.readFileSync(timesFile(qaDir), 'utf8')); } catch { return {}; } };
+export const recordTime = (qaDir, file, minutes, source) => {
+    const all = readTimes(qaDir);
+    all[file] = [...(all[file] || []), {at: new Date().toISOString(), minutes: Math.round(minutes * 100) / 100, source}].slice(-5);
+    fs.mkdirSync(qaDir, {recursive: true});
+    fs.writeFileSync(timesFile(qaDir), JSON.stringify(all, null, 2) + '\n');
+};
+
+/** Minutes a spec took in the newest earlier run that has it (its checks' time + 20 s to start); null when none. */
+const minutesOfRuns = (runsDir, file) => {
     const runs = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(d => /^\d{4}-\d{2}-\d{2}_/.test(d)).sort().reverse() : [];
     for (const r of runs) {
         let summary = null;
         try { summary = JSON.parse(fs.readFileSync(path.join(runsDir, r, 'summary.json'), 'utf8')); } catch { continue; }
         const tests = (summary.tests || []).filter(t => String(t.file || '').endsWith(file));
-        if (tests.length) return (tests.reduce((ms, t) => ms + (t.durationMs || 0), 0) + 20_000) / 60_000;
+        if (tests.length) return {minutes: (tests.reduce((ms, t) => ms + (t.durationMs || 0), 0) + 20_000) / 60_000, at: summary.startedAt || r};
     }
-    return fallback;
+    return null;
 };
+
+/**
+ * A spec's minutes and where they come from: the NEWER of its last recorded time (a run or a trial, `.qa/spec-times.json`)
+ * and its last official run's summary; `fallback` (10) only for a spec that never ran at all — `source: 'none'`.
+ */
+export const timeOf = (runsDir, file, qaDir, fallback = 10) => {
+    const own = qaDir ? (readTimes(qaDir)[file] || []).slice(-1)[0] : null;
+    const run = minutesOfRuns(runsDir, file);
+    if (own && (!run || (Date.parse(own.at) || 0) >= (Date.parse(run.at) || 0))) return {minutes: own.minutes, source: own.source};
+    if (run) return {minutes: run.minutes, source: 'run'};
+    return {minutes: fallback, source: 'none'};
+};
+export const minutesOf = (runsDir, file, fallback = 10, qaDir = null) => timeOf(runsDir, file, qaDir, fallback).minutes;
 
 /** „1 ч 25 мин“ */
 export const duration = minutes => {

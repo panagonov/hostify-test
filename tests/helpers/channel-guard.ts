@@ -109,11 +109,34 @@ export const isReportRunAction = (method: string, url: string, body?: unknown): 
 };
 
 /**
- * The Google button's own log (`accounts.google.com/gsi/log`): sent by Google's button script itself when the sign-in page
- * loads — nobody pressed anything (the trial of 401, 2026-12-01). Refused like everything of Google, but SILENTLY: it is
- * recorded in the report, never a STOP and never an error (tests/helpers/fixtures.ts, console.ts).
+ * Reviews (group 7, the QA person 2026-12-01): only INTERNAL reviews are written — nothing reaches a channel and nothing is
+ * sent. Refused: any action that sends, publishes or suggests a reply (`/review/(reply|publish|sendReply|suggestReply|…)`,
+ * the AI's suggestion included), and a write of a review whose channel is not `internal` (in the browser and the API helper).
+ * The host's reply typed into OUR internal review is saved by the review's own write (`PUT /review`, channel internal) — allowed.
  */
-export const isGoogleButtonLog = (url: string): boolean => /^https:\/\/accounts\.google\.com\/gsi\/log([?#]|$)/i.test(url);
+const REVIEW_ACTION = /\/api\/review\/(reply|publish|sendReply|suggestReply|postReply|respond|aiReply|generateReply)\w*/i;
+const REVIEW_WRITE = /\/api\/review\/?(\?|$)/i;
+export const isReviewOut = (method: string, url: string, body?: unknown): boolean => {
+    if (!isWrite(method)) return false;
+    if (REVIEW_ACTION.test(url)) return true;
+    if (!REVIEW_WRITE.test(url) || method.toUpperCase() === 'DELETE') return false;
+    const text = typeof body === 'string' ? body : JSON.stringify(body ?? '');
+    const m = text.match(/"channel"\s*:\s*"([^"]*)"/i);
+    return !!m && m[1].toLowerCase() !== 'internal';
+};
+
+/**
+ * The Google button's own logs, sent by Google's button script itself when the sign-in page or the sign-in window loads —
+ * nobody pressed anything. Refused like everything of Google, but SILENTLY: recorded in the report as „блокирана, очаквана“,
+ * never a STOP and never an error (tests/helpers/fixtures.ts, console.ts):
+ * - `accounts.google.com/gsi/log` (the trial of 401, 2026-12-01);
+ * - ONLY `POST https://play.google.com/log` (the QA person, 2026-12-03: seen in 103, 111, 206 and 220 when the session's sign-in
+ *   window opened). Any other request to play.google.com, and any other non-GET to Google, stays a STOP.
+ * `method` unknown (a console record of a failed request) → the URL alone decides; the guard has already judged the method.
+ */
+export const isGoogleButtonLog = (url: string, method?: string): boolean =>
+    /^https:\/\/accounts\.google\.com\/gsi\/log([?#]|$)/i.test(url)
+    || (/^https:\/\/play\.google\.com\/log([?#]|$)/i.test(url) && (method === undefined || method.toUpperCase() === 'POST'));
 
 /** What a forbidden request is, or null: a channel / plugin action, a plan / payment / billing action, an automation
  *  app other than „Automated Tasks“ through the API, or anything of Google but its sign-in button (`fromApi`: the API helper; the browser never installs one). */
@@ -122,4 +145,5 @@ export const forbiddenAction = (method: string, url: string, body?: unknown, fro
         : isBillingAction(method, url) ? 'plan / payment / billing action'
             : isAutomationAppAction(method, url, body, fromApi) ? 'automation app action (only „Automated Tasks“, only through the API)'
                 : isGoogleSignIn(method, url) ? 'Google sign-in (only the button is loaded, never pressed)'
-                    : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)' : null;
+                    : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)'
+                        : isReviewOut(method, url, body) ? 'review: a reply sent / published, or a review of a channel (internal only)' : null;

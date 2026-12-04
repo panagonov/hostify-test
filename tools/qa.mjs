@@ -25,8 +25,9 @@
  *       run): each spec's version is in the console, its md and its bugs. A check of a bug waiting for verification counts
  *       only when ITS spec saw one version before and after itself; a spec during which the version changed confirms
  *       nothing — neither a pass nor a failure of a waiting bug is counted (the QA person, 2026-11-30).
- *       Before the run: the traces of every run but the newest 2 (QA_KEEP_TRACES; the QA person, 2026-11-30) and those pinned in .qa/keep-traces.json
- *       move to QA_ARCHIVE_DIR (tools/lib/traces.mjs); the run starts only with 5 GB free on the Mac.
+ *       Every spec's traces move to QA_ARCHIVE_DIR right after the spec (tools/lib/traces.mjs; the QA person, 2026-12-03);
+ *       the run does not start without that disk, nor with less than 5 GB free on the Mac. What earlier runs left on the Mac
+ *       (but the newest QA_KEEP_TRACES, default 0, and those pinned in .qa/keep-traces.json) moves at the start.
  *       --tenant: what to do with the ACTIVE account — wipe it and start the chain over, keep it (for verifications)
  *       and start a new account, or continue on it without wiping (002 left out); asked on a terminal when absent.
  *   node tools/qa.mjs tenants [--activate <n>] [--retire <n>]   # the suite's accounts and what each reached
@@ -37,6 +38,8 @@
  *   node tools/qa.mjs publish [--run <id>] [--no-push] [--github]   # reports + bugs + feedback → git commit + push; --github opens an issue per new bug (QA_GITHUB_TOKEN)
  *   node tools/qa.mjs feedback "<title>"                  # a new note in feedback/ for the developers / the agent
  *   node tools/qa.mjs lint            # the numbering, header and description rules of tests/e2e
+ *   node tools/qa.mjs secrets [--staged | <file…>]   # tokens / passwords in what goes into a commit (the staged files, by
+ *                                     default) or in the files named — one found → STOP, exit 2 (.githooks/pre-commit)
  */
 import {spawn, execSync} from 'node:child_process';
 import * as fs from 'node:fs';
@@ -49,6 +52,8 @@ import * as bugsHtml from './lib/bugsHtml.mjs';
 import * as night from './lib/night.mjs';
 import * as traces from './lib/traces.mjs';
 import * as traceNet from './lib/traceNet.mjs';
+import * as settingsGuard from './lib/settingsGuard.mjs';
+import * as secrets from './lib/secrets.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const QA_DIR = path.join(ROOT, '.qa');
@@ -108,6 +113,17 @@ const ASK_MS = 30_000;
  * Asked at the start of a run (written to .qa/version.json for the specs and the reporter) and again at its end
  * (`{save: false}`: only compared — a release deployed during the run makes it a mixed run, `versionChangeNote`).
  */
+/**
+ * A check that failed on the NETWORK, not on a value (the QA person, 2026-12-02): a Playwright timeout, a cut / refused / reset
+ * connection, a DNS failure, a socket hang up, a gateway answer 502 / 503 / 504. Returns the matching words, or '' when the
+ * failure is anything else (a wrong value, a missing element that is not a timeout, a console error of the page …).
+ */
+const NETWORK_FAILURE = /TimeoutError|Timeout \d+ms exceeded|Test timeout of \d+ms exceeded|net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_(RESET|REFUSED|CLOSED|TIMED_OUT|ABORTED)|NETWORK_CHANGED|TIMED_OUT|ADDRESS_UNREACHABLE)|socket hang up|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND| (502|503|504) @ /;
+const networkFailure = (check) => {
+    const m = NETWORK_FAILURE.exec(String(check?.error || ''));
+    return m ? m[0].trim() : '';
+};
+
 const fetchVersion = async ({save = true} = {}) => {
     const env = readEnv();
     const base = (env.QA_API_URL || `${(env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
@@ -183,11 +199,11 @@ const markReportVersionChange = (runDir, note, end) => {
     if (fs.existsSync(md)) {
         const lines = fs.readFileSync(md, 'utf8').split('\n');
         lines.splice(1, 0, '', `> ${note}`);
-        fs.writeFileSync(md, lines.join('\n'));
+        secrets.writeMasked(md, lines.join('\n'));
     }
     const json = path.join(runDir, 'summary.json');
     const data = readJson(json, null);
-    if (data) fs.writeFileSync(json, JSON.stringify({...data, versionAtEnd: end.version, versionChanged: note}, null, 2));
+    if (data) secrets.writeMasked(json, JSON.stringify({...data, versionAtEnd: end.version, versionChanged: note}, null, 2));
 };
 
 /** The newest issues folder of a version before `current` (folders sort by name into time order). */
@@ -287,6 +303,11 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     const mode = flag('--tenant');
     const also = flag('--also');
     const planOnly = !!flag('--plan');
+    // --passes 1: ONE pass instead of two (the QA person, 2026-12-03 — the night is the SECOND pass of a version the day
+    // already ran once); the default stays two
+    const passesFlag = flag('--passes');
+    const passes = passesFlag === undefined || passesFlag === true ? 2 : Number(passesFlag);
+    if (![1, 2].includes(passes)) { console.error('--passes иска 1 или 2.'); process.exit(2); }
     if (!planOnly && !['wipe', 'keep', 'continue'].includes(mode)) {
         console.error('Нощта иска режим на акаунта: --tenant wipe (изтрий и започни отначало) | keep (запази го и започни нов) | continue (продължи без изтриване).');
         process.exit(2);
@@ -298,29 +319,40 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     const noSpec = waiting.filter(b => !specOf(b));
     const day = [...new Set([...night.changedSpecs(ROOT, files), ...pick(also && also !== true ? String(also).split(',').map(x => x.trim()).filter(Boolean) : [])])];
     const base = pick(night.NIGHT_BASE.filter(b => b !== '002-' || mode !== 'continue'));
-    const pass1 = [...new Set([...base, ...verify, ...day])].sort();
+    // 110 always with 111 (night.NIGHT_WITH; the QA person, 2026-12-03)
+    const pass1 = night.withCompanions([...new Set([...base, ...verify, ...day])], files);
     const pass2 = pass1.filter(f => !f.startsWith('002-'));
     const restPlan = night.nightPlan(E2E, files, QA_DIR);
     const restFiles = [...restPlan.regression, ...restPlan.shareFiles].filter(f => !pass1.includes(f));
-    const minutes = list => list.reduce((m, f) => m + night.minutesOf(RUNS, f), 0);
+    const minutes = list => list.reduce((m, f) => m + night.minutesOf(RUNS, f, 10, QA_DIR), 0);
+    const untimed = list => list.filter(f => night.timeOf(RUNS, f, QA_DIR).source === 'none');
     const m1 = minutes(pass1), m2 = minutes(pass2), m3 = minutes(restFiles);
     const left = deadline ? (deadline.getTime() - Date.now()) / 60_000 : Infinity;
-    const fits = m1 + m2 <= left;
+    const need = passes === 2 ? m1 + m2 : m1;
+    const fits = need <= left;
     const names = list => list.map(numberOf).join(', ') || 'няма';
     console.log(`Нощта (редът от 2026-12-01)${deadline ? `, до ${night.hhmm(deadline)} (--until ${until})` : ', без краен час (--until none)'}:`);
     console.log(`  1) бъговете за проверка: ${waiting.length} бъг(а) в ${verify.length} спек(а) — ${names(verify)}`);
     if (noSpec.length) console.log(`     без спек (проверка на ръка): ${noSpec.map(b => b.meta.bug || b.file).join(', ')}`);
     console.log(`  2) новите и променените спекове от деня: ${names(day)}`);
     console.log(`     основата им: ${names(base)}`);
-    console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
+    if (passes === 2) console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
+    else console.log(`  ЕДНО минаване (--passes 1): ${pass1.length} спек(а), ~${night.duration(m1)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
     console.log(`  3) с останалото време: регресията и дял ${restPlan.share} — ${night.SHARES[restPlan.share].what}, без пуснатото: ${restFiles.length} спек(а), ~${night.duration(m3)} — колкото стигне`);
-    console.log('  (времената — по предишните пускове; спек без пуск се брои 10 мин)');
+    const noTime = [...new Set(untimed([...pass1, ...restFiles]))];
+    console.log(`  (времената — от последния пуск или проба на всеки спек; без никакво време, по 10 мин: ${noTime.length ? names(noTime) : 'няма'})`);
     console.log(`  акаунт: --tenant ${mode || '(не е казан)'}; толерирано: ${tolerate && tolerate !== true ? String(tolerate) : 'нищо'}`);
     if (!fits) {
-        console.error(`\n✋ 1) и 2) не се побират два пъти до ${night.hhmm(deadline)}: трябват ~${night.duration(m1 + m2)}, остават ${night.duration(left)}. ${planOnly ? '' : 'Нощта не започва — '}QA решава: друг краен час (--until HH:MM или --until none) или по-малко спекове (--skip …).`);
+        console.error(`\n✋ 1) и 2) не се побират ${passes === 2 ? 'два пъти' : 'веднъж'} до ${night.hhmm(deadline)}: трябват ~${night.duration(need)}, остават ${night.duration(left)}. ${planOnly ? '' : 'Нощта не започва — '}QA решава: друг краен час (--until HH:MM или --until none) или по-малко спекове (--skip …).`);
         process.exit(planOnly ? 0 : 2);
     }
+    const archive = traces.requireArchive(ROOT, readEnv());
+    console.log(`  trace-овете: ${archive.dir ? `след всеки спек → ${archive.dir}` : `✋ ${archive.reason} — без флашката нощта не започва`}`);
     if (planOnly) return;
+    if (!archive.dir) {
+        console.error(`Нощта не започва: ${archive.reason}. Включи флашката (QA_ARCHIVE_DIR) и пусни отново.`);
+        process.exit(2);
+    }
     for (const file of [PID_FILE, NIGHT_PID_FILE]) {
         if (!fs.existsSync(file)) continue;
         const pid = Number(fs.readFileSync(file, 'utf8'));
@@ -345,9 +377,10 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     });
     const done = [];
     const ended = code => code === 0 || code === 1; // 1: the run ended with issues
-    let code = await part(`Нощта — проход 1 от 2: ${pass1.length} спек(а)`, ['--only', pass1.map(specName).join(','), '--tenant', mode]);
+    let code = await part(`Нощта — проход 1 от ${passes}: ${pass1.length} спек(а)`, ['--only', pass1.map(specName).join(','), '--tenant', mode]);
     done.push(`проход 1: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
-    if (!stopped && ended(code)) {
+    if (passes === 1) done.push('проход 2: не е поискан (--passes 1)');
+    else if (!stopped && ended(code)) {
         code = await part(`Нощта — проход 2 от 2: ${pass2.length} спек(а)`, ['--only', pass2.map(specName).join(','), '--tenant', 'continue']);
         done.push(`проход 2: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
     } else done.push('проход 2: не е пуснат');
@@ -421,7 +454,13 @@ const run = async () => {
     }
     fs.mkdirSync(QA_DIR, {recursive: true});
     const envFile = readEnv();
-    // ── the traces of old runs go to the archive disk; then at least 5 GB free on the Mac (the QA person, 2026-11-23) ──
+    // ── the archive disk must be there: every spec's traces go to it right after the spec (the QA person, 2026-12-03) ──
+    const archive = traces.requireArchive(ROOT, envFile);
+    if (!archive.dir) {
+        console.error(`Пускът не започва: ${archive.reason}. Trace-овете на всеки спек отиват на диска за архива веднага след спека (QA_ARCHIVE_DIR) — включи флашката и пусни отново.`);
+        process.exit(2);
+    }
+    // ── what earlier runs left on the Mac goes to the archive too; then at least 5 GB free on the Mac (2026-11-23) ──
     const archived = traces.archiveOldTraces(ROOT, RUNS, envFile);
     if (archived.moved) console.log(`Архив: ${archived.moved} trace-а (${(archived.bytes / 1024 ** 3).toFixed(1)} GB) от старите пускове → ${archived.dir}`);
     if (archived.warning) console.log(archived.warning);
@@ -469,9 +508,14 @@ const run = async () => {
     const verifyFirst = [];
     // a run that tolerates a bug verifies the others too (variant „б“, countsFor): the specs to verify are added as in
     // any run (the QA person, 2026-11-27 — the rule of 2026-11-26 that added none under --tolerate is gone)
+    // --only runs ONLY what was asked (the QA person, 2026-12-03 — a trial of 001 on a new version became 18 specs): the
+    // waiting bugs' specs are named, never added
+    const onlyAsked = onlyList.length > 0;
+    const notAdded = [];
     for (const bug of waiting) {
         const specFile = specFiles().find(f => f.startsWith(bug.meta.spec + '.spec'));
         if (!specFile) continue;
+        if (onlyAsked) { if (!files.includes(specFile) && !notAdded.includes(specFile)) notAdded.push(specFile); continue; }
         if (skipped(specFile)) {
             console.log(`⚠ бъгът ${bug.meta.bug || ''} ${bug.file} чака проверка в ${bug.meta.spec}, но ${numberOf(specFile)} е в --skip — не се пуска; бъгът остава за проверка.`);
             continue;
@@ -488,6 +532,7 @@ const run = async () => {
         if (hasData && !verifyFirst.includes(specFile) && !files.includes(specFile)) verifyFirst.push(specFile);
         else if (!hasData && !files.includes(specFile)) console.log(`⚠ бъгът ${bug.meta.bug || ''} ${bug.file} чака проверка в ${bug.meta.spec}, но акаунтът няма данните дотам (стигнал е до ${account.reached || 'нищо'}) — проверката ще стане, когато веригата мине през ${bug.meta.spec}.`);
     }
+    if (notAdded.length) console.log(`--only: спековете на бъговете, които чакат проверка, НЕ се добавят (${notAdded.map(numberOf).join(', ')}) — пуска се само поисканото.`);
     if (verifyFirst.length) {
         console.log(`С приоритет — проверка на поправени бъгове: ${verifyFirst.map(specName).join(', ')}`);
         files = [...verifyFirst, ...files];
@@ -498,6 +543,22 @@ const run = async () => {
     // the version of the application decides where the issues go and what counts as known
     const info = await fetchVersion();
     const askVersion = versionProbe();
+    // ── a full copy of the account's settings (Account, Reporting, Formulas) — READ ONLY; compared at the end (2026-12-03) ──
+    const apiBase = (envFile.QA_API_URL || `${(envFile.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
+    const settingsWho = {email: account.adminEmail || envFile.QA_ADMIN_EMAIL, password: envFile.QA_ADMIN_PASSWORD};
+    const settingsTenant = tenants.active(ROOT)?.id || readJson(path.join(QA_DIR, 'state.json'), {})?.tenantId || null;
+    let settingsBefore = null, settingsError = null;
+    if (!settingsTenant) settingsError = 'акаунтът още няма id (нов акаунт) — копие в началото не е направено';
+    else {
+        try {
+            settingsBefore = await settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsTenant});
+            settingsGuard.keepBefore(QA_DIR, settingsBefore);
+            console.log(`Настройките на акаунта (Account, Reporting, Formulas: ${settingsBefore.formulas.length}) — копие в .qa/settings-before.json; сравняват се в края.`);
+        } catch (e) {
+            settingsError = `копието в началото не можа да се прочете (${e?.message || e})`;
+            console.log(`⚠ Настройките на акаунта: ${settingsError} — в края няма да бъдат сравнени.`);
+        }
+    }
     const specVersions = []; // {name, before, after} — every spec's version (2026-11-30)
     const versions = knownVersions();
     const previousVersion = versions.filter(v => v.version !== info.version).pop()?.version || null;
@@ -560,12 +621,15 @@ const run = async () => {
         const description = descriptionOf(file) || '(без описание)';
         console.log(`\n▶ пускам тест ${name} — ${description}`);
         const vBefore = await askVersion();
+        const specStart = Date.now();
         await new Promise(resolve => {
             current = spawn(cli, ['test', `tests/e2e/${file}`, ...rest], {cwd: ROOT, env, stdio: 'inherit', detached: true});
             current.on('exit', () => resolve());
         });
         current = null;
         currentName = null;
+        // the spec's real time, for the next estimates (night.timeOf; the QA person, 2026-12-03) — a stopped spec is not one
+        if (!stopped && !(timeUp && interrupted === name)) night.recordTime(QA_DIR, file, (Date.now() - specStart) / 60_000, 'run');
         const vAfter = await askVersion();
         specVersions.push({name, before: vBefore, after: vAfter});
         const specVersion = vBefore === vAfter ? vAfter : `${vBefore} → ${vAfter}`;
@@ -595,6 +659,11 @@ const run = async () => {
                 if (!oneVersion && check) {
                     bugs.note(bug, `${stamp} — проверката ${check.status === check.expectedStatus ? 'минава' : 'пада'} в пуска ${runId}, но ${notOneVersion} — спекът не потвърждава нищо, не се брои`);
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — ${notOneVersion}; остава в bugs/for-verification/`);
+                } else if (check && check.status !== check.expectedStatus && networkFailure(check)) {
+                    // the QA person, 2026-12-02: a check that failed on a timeout or a network error (not on a wrong value) is
+                    // „мрежа, не се брои“ — it neither confirms nor refutes the bug and NEVER moves it to needs-new-fix
+                    bugs.note(bug, `${stamp} — проверката пада в пуска ${runId} с мрежова грешка или изтичане на времето — мрежа, не се брои (${networkFailure(check)})`);
+                    console.log(`   … ${bug.meta.bug || ''}: не е проверен — мрежа, не се брои (${networkFailure(check)}); остава в bugs/for-verification/`);
                 } else if (failedSignatures.has(asStored(bug.meta.signature))) {
                     bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — проверката в пуска ${runId} (версия ${vAfter}) пада отново → за нов фикс`);
                     console.log(`   ✖ ${bug.meta.bug || ''}: поправката НЕ е потвърдена → bugs/needs-new-fix/${bug.file}`);
@@ -647,7 +716,7 @@ const run = async () => {
             });
             index.push({file, name, description, failed: verdict.failed.length, fresh, md: written});
             allIssues.push(...verdict.failed.map(t => ({signature: t.signature, spec: name, title: t.title, since: t.knownSince || path.basename(issuesDir)})));
-            fs.writeFileSync(path.join(issuesDir, 'issues.json'), JSON.stringify(allIssues, null, 2));
+            secrets.writeMasked(path.join(issuesDir, 'issues.json'), JSON.stringify(allIssues, null, 2));
             console.log(`   записани в reports/issues/${info.version}/${path.basename(issuesDir)}/${written}`);
         } else if (!verdict.tests.length) {
             console.log(`? ${name}: няма резултат (пускът беше прекъснат?)`);
@@ -656,6 +725,10 @@ const run = async () => {
             console.log(`✔ ${name}: завърши без грешка (${verdict.tests.length} проверки${verdict.warnings ? `, ${verdict.warnings} предупреждения в конзолата` : ''})`);
         }
         totals.warnings += verdict.warnings;
+        // the spec's traces leave the Mac now — AFTER their failed requests were read above (the QA person, 2026-12-03)
+        const movedTraces = traces.moveRunTraces(ROOT, RUNS, runId, envFile);
+        if (movedTraces.moved) console.log(`   trace-ове → флашката: ${movedTraces.moved} (${(movedTraces.bytes / 1024 ** 2).toFixed(0)} MB) → ${movedTraces.dir}/${runId}/`);
+        if (movedTraces.warning) console.log(`   ${movedTraces.warning}`);
         const tol = verdict.tests.map(t => ({title: t.title.split(' › ').slice(-1)[0], n: toleratedCount(t)})).filter(t => t.n);
         if (tol.length) {
             console.log(`   толерирано ${tolerated.join(', ')}: ${tol.reduce((s, t) => s + t.n, 0)} в ${tol.length} проверк(и)`);
@@ -682,6 +755,28 @@ const run = async () => {
     if (passedTolerated.length) {
         fs.mkdirSync(issuesDir, {recursive: true});
         fs.appendFileSync(path.join(issuesDir, 'README.md'), ['', '## Проверки на бъгове, които минаха с толерирани записи на други бъгове', '', 'Подписът на бъга го няма, а всички толерирани записи в проверката са на други бъгове (QA-227 — само логата на каналите; QA-450 — точният текст и придружаващите го до 5 s); броят се като пуск.', '', ...passedTolerated.map(l => `- ${l}`), ''].join('\n'));
+    }
+    // the account's settings against the copy of the start: a difference is a STOP in the report (2026-12-03)
+    {
+        let section;
+        if (!settingsBefore) section = settingsGuard.settingsSection({error: settingsError});
+        else {
+            try {
+                const after = await settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsBefore.tenantId});
+                const diffs = settingsGuard.compareSettings(settingsBefore, after);
+                section = settingsGuard.settingsSection({diffs, before: settingsBefore, after});
+                if (diffs.length) {
+                    totals.issues++;
+                    console.log(`\n✋ СТОП — настройките на акаунта не са като в началото на пуска (${diffs.length} поле/полета): ${diffs.map(d => `${d.field}: ${d.was} → ${d.now}`).join('; ')}. Нищо не е върнато — QA решава.`);
+                } else console.log('\nНастройките на акаунта (Account, Reporting, Formulas) са както в началото на пуска.');
+            } catch (e) {
+                section = settingsGuard.settingsSection({error: `четенето в края не мина (${e?.message || e})`});
+                console.log(`\n⚠ Настройките на акаунта не можаха да се прочетат в края: ${e?.message || e} — провери ги на ръка.`);
+            }
+        }
+        fs.mkdirSync(runDir, {recursive: true});
+        fs.appendFileSync(path.join(runDir, 'README.md'), section);
+        if (fs.existsSync(issuesDir) || /СТОП/.test(section)) { fs.mkdirSync(issuesDir, {recursive: true}); fs.appendFileSync(path.join(issuesDir, 'README.md'), section); }
     }
     if (hardStop) clearTimeout(hardStop);
     if (deadline || isNight) {
@@ -807,7 +902,7 @@ const writeIssues = (issuesDir, runDir, runId, file, name, description, verdict,
     });
     if (verdict.tests[0]?.spec) lines.push('---', '', `Какво проверява спекът: ${verdict.tests[0].spec.split('\n')[0]}`, '');
     const md = `${name}.md`;
-    fs.writeFileSync(path.join(issuesDir, md), lines.join('\n'));
+    secrets.writeMasked(path.join(issuesDir, md), lines.join('\n'));
     return md;
 };
 
@@ -822,7 +917,7 @@ const writeIssuesIndex = (issuesDir, runId, started, files, index, stopped, info
         for (const t of toleratedIndex) lines.push(`| ${t.spec} | ${t.title} | ${t.n} |`);
     }
     lines.push('', 'Всеки файл описва какво се е объркало, как се възпроизвежда и кои скрийншоти да се гледат. Папката се подава на агента в проекта Hostify за анализ и поправка.', '');
-    fs.writeFileSync(path.join(issuesDir, 'README.md'), lines.join('\n'));
+    secrets.writeMasked(path.join(issuesDir, 'README.md'), lines.join('\n'));
 };
 
 // ── the rest ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -889,6 +984,12 @@ const publish = async () => {
     if (staged.length) {
         execSync(`git reset -q -- ${staged.map(f => `"${f}"`).join(' ')}`, {cwd: ROOT});
         console.error(`Публикуването спря: в commit-а щяха да влязат trace-ове (пароли и токени): ${staged.join(', ')}. Махнати са от списъка; нищо не е commit-нато.`);
+        process.exit(2);
+    }
+    // and no token or password in it (the QA person, 2026-12-04) — the commit does not happen
+    const leaks = secretsIn([]).found;
+    if (leaks.length) {
+        console.error(`✋ СТОП — публикуването спря: в commit-а има токени или пароли (стойностите не се показват):\n  ${leaks.join('\n  ')}\nНищо не е commit-нато.`);
         process.exit(2);
     }
     execSync(`git commit -m "${message}"`, {cwd: ROOT, stdio: 'inherit'});
@@ -991,6 +1092,33 @@ const publishGithub = async () => {
     console.log(`GitHub: ${created} нови issue(s), ${commented} коментар(а).`);
 };
 
-const commands = {run, stop, status, summary, publish, feedback, lint, help, tenants: tenantsCmd, bugs: bugsCmd};
+/** The staged text files (their STAGED content) or the files named, searched for tokens and passwords; the secret is never printed. */
+const secretsIn = files => {
+    const staged = !files.length;
+    const list = staged ? execSync('git diff --cached --name-only -z --diff-filter=ACMR', {cwd: ROOT, encoding: 'utf8'}).split('\0').filter(Boolean) : files;
+    const found = [];
+    for (const f of list) {
+        if (/\.(png|jpe?g|gif|webp|ico|zip|trace|woff2?|pdf|xlsx)$/i.test(f)) continue;
+        let text;
+        try { text = staged ? execSync(`git show ":${f.replace(/"/g, '\\"')}"`, {cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}) : fs.readFileSync(path.resolve(ROOT, f), 'utf8'); }
+        catch { continue; }
+        for (const hit of secrets.scanText(text, ROOT)) found.push(`${f}:${hit.line} — ${hit.kind}`);
+    }
+    return {checked: list.length, found};
+};
+
+const secretsCmd = () => {
+    const files = process.argv.slice(3).filter(a => !a.startsWith('--'));
+    const {checked, found} = secretsIn(files);
+    if (found.length) {
+        console.error(`✋ СТОП — в ${files.length ? 'файловете' : 'това, което влиза в commit-а,'} има токени или пароли (стойностите не се показват):`);
+        for (const line of found) console.error(`  ${line}`);
+        console.error('Нищо не е commit-нато. Замаскирай ги (***) и провери отново; историята на git не се пипа.');
+        process.exit(2);
+    }
+    console.log(`Токени и пароли: няма (${checked} файла проверени).`);
+};
+
+const commands = {run, stop, status, summary, publish, feedback, lint, help, secrets: secretsCmd, tenants: tenantsCmd, bugs: bugsCmd};
 if (!commands[command]) { console.error(`Unknown command "${command}"`); help(); process.exit(2); }
 await commands[command]();
