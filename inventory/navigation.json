@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T07:24:30.244Z",
+  "generatedAt": "2026-12-04T17:16:20.983Z",
   "source": "client/src/hydraExtension/config/pagesDecorator.ts",
   "roles": [
     "accountant",
@@ -16,10 +16,10 @@
     "user"
   ],
   "counts": {
-    "pages": 313,
-    "menuPages": 224,
+    "pages": 314,
+    "menuPages": 228,
     "groups": 37,
-    "items": 185
+    "items": 187
   },
   "pages": [
     {
@@ -2617,6 +2617,56 @@
       "landsOn": null
     },
     {
+      "id": "ownerStatementRuns",
+      "kind": "list",
+      "path": "/app/ownersMenu/ownerStatementRuns",
+      "menuPath": [
+        "ownersMenu",
+        "ownerStatementRuns"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "revenueManager",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "ownerStatementRun",
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null,
+      "refusedRoles": [
+        "propertyManager"
+      ]
+    },
+    {
+      "id": "sepaPayoutBatches",
+      "kind": "list",
+      "path": "/app/ownersMenu/sepaPayoutBatches",
+      "menuPath": [
+        "ownersMenu",
+        "sepaPayoutBatches"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "revenueManager",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "sepaPayoutBatch",
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null,
+      "refusedRoles": [
+        "propertyManager"
+      ]
+    },
+    {
       "id": "finance",
       "kind": "group",
       "path": "/app/finance",
@@ -2725,6 +2775,29 @@
       ],
       "noMenu": false,
       "entity": "paymentTransaction",
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null
+    },
+    {
+      "id": "eInvoiceSubmissions",
+      "kind": "list",
+      "path": "/app/finance/eInvoiceSubmissions",
+      "menuPath": [
+        "finance",
+        "eInvoiceSubmissions"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "propertyManager",
+        "accountant",
+        "revenueManager",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "eInvoiceSubmission",
       "redirectTo": null,
       "default": null,
       "depth": 1,
@@ -3606,105 +3679,6 @@
       "landsOn": null
     },
     {
-      "id": "ourOwners",
-      "kind": "group",
-      "path": "/app/ourFeatures/ourOwners",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "propertyManager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "ownerStatementRuns",
-      "kind": "list",
-      "path": "/app/ourFeatures/ourOwners/ownerStatementRuns",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "ownerStatementRuns"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": "ownerStatementRun",
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
-      "landsOn": null,
-      "refusedRoles": [
-        "propertyManager"
-      ]
-    },
-    {
-      "id": "sepaPayoutBatches",
-      "kind": "list",
-      "path": "/app/ourFeatures/ourOwners/sepaPayoutBatches",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "sepaPayoutBatches"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": "sepaPayoutBatch",
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
-      "landsOn": null,
-      "refusedRoles": [
-        "propertyManager"
-      ]
-    },
-    {
-      "id": "eInvoiceSubmissions",
-      "kind": "list",
-      "path": "/app/ourFeatures/ourOwners/eInvoiceSubmissions",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "eInvoiceSubmissions"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "propertyManager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": "eInvoiceSubmission",
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
-      "landsOn": null
-    },
-    {
       "id": "ownersSettings",
       "kind": "group",
       "path": "/app/ourFeatures/ownersSettings",
@@ -3896,6 +3870,311 @@
       "landsOn": null
     },
     {
+      "id": "documentManagement",
+      "kind": "group",
+      "path": "/app/ourFeatures/documentManagement",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null
+    },
+    {
+      "id": "documents",
+      "kind": "list",
+      "path": "/app/ourFeatures/documentManagement/documents",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documents"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "document",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "documentUpload",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/documents/documentUpload",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documents",
+        "documentUpload"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": true,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 3,
+      "landsOn": null
+    },
+    {
+      "id": "documentExpectations",
+      "kind": "list",
+      "path": "/app/ourFeatures/documentManagement/documentExpectations",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentExpectations"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "documentExpectation",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "documentErrorReports",
+      "kind": "list",
+      "path": "/app/ourFeatures/documentManagement/documentErrorReports",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentErrorReports"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "documentErrorReport",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "filesAndFolders",
+      "kind": "group",
+      "path": "/app/ourFeatures/documentManagement/filesAndFolders",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "filesAndFolders"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "folderContent",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/filesAndFolders/folderContent",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "filesAndFolders",
+        "folderContent"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": true,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 3,
+      "landsOn": null
+    },
+    {
+      "id": "contracts",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/contracts",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "contracts"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "contractLifecycle",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/contractLifecycle",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "contractLifecycle"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "contractStatuses",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/contractStatuses",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "contractStatuses"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "documentCategories",
+      "kind": "list",
+      "path": "/app/ourFeatures/documentManagement/documentCategories",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentCategories"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": "documentCategory",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "documentCustomFields",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/documentCustomFields",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentCustomFields"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "documentRelations",
+      "kind": "page",
+      "path": "/app/ourFeatures/documentManagement/documentRelations",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentRelations"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
       "id": "ourSettings",
       "kind": "group",
       "path": "/app/ourFeatures/ourSettings",
@@ -4002,79 +4281,6 @@
       ],
       "noMenu": false,
       "entity": "aiUsage",
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
-      "landsOn": null
-    },
-    {
-      "id": "documents",
-      "kind": "list",
-      "path": "/app/ourFeatures/ourSettings/documents",
-      "menuPath": [
-        "ourFeatures",
-        "ourSettings",
-        "documents"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "revenueManager",
-        "bookingAgent",
-        "accountant",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": "document",
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
-      "landsOn": null
-    },
-    {
-      "id": "documentUpload",
-      "kind": "page",
-      "path": "/app/ourFeatures/ourSettings/documents/documentUpload",
-      "menuPath": [
-        "ourFeatures",
-        "ourSettings",
-        "documents",
-        "documentUpload"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "revenueManager",
-        "bookingAgent",
-        "accountant",
-        "user"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 3,
-      "landsOn": null
-    },
-    {
-      "id": "documentCustomFields",
-      "kind": "page",
-      "path": "/app/ourFeatures/ourSettings/documentCustomFields",
-      "menuPath": [
-        "ourFeatures",
-        "ourSettings",
-        "documentCustomFields"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "revenueManager",
-        "bookingAgent",
-        "accountant",
-        "user"
-      ],
-      "noMenu": false,
-      "entity": null,
       "redirectTo": null,
       "default": null,
       "depth": 2,
@@ -4625,9 +4831,9 @@
         "usage"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": null,
       "redirectTo": {
         "all": "userEvents"
@@ -4645,9 +4851,9 @@
         "userEvents"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": "userEvent",
       "redirectTo": null,
       "default": null,
@@ -4663,9 +4869,9 @@
         "userEventRollups"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": "userEventRollup",
       "redirectTo": null,
       "default": null,
@@ -4681,9 +4887,9 @@
         "userSessions"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": "userSession",
       "redirectTo": null,
       "default": null,
@@ -5589,151 +5795,6 @@
       "redirectTo": null,
       "default": null,
       "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "documentManagement",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/documentManagement",
-      "menuPath": [
-        "moduleAdvanced",
-        "documentManagement"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "contracts",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/contracts",
-      "menuPath": [
-        "moduleAdvanced",
-        "contracts"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "contractLifecycle",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/contractLifecycle",
-      "menuPath": [
-        "moduleAdvanced",
-        "contractLifecycle"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "contractStatuses",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/contractStatuses",
-      "menuPath": [
-        "moduleAdvanced",
-        "contractStatuses"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "documentCategories",
-      "kind": "list",
-      "path": "/app/moduleAdvanced/documentCategories",
-      "menuPath": [
-        "moduleAdvanced",
-        "documentCategories"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": "documentCategory",
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "documentRelations",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/documentRelations",
-      "menuPath": [
-        "moduleAdvanced",
-        "documentRelations"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "filesAndFolders",
-      "kind": "group",
-      "path": "/app/moduleAdvanced/filesAndFolders",
-      "menuPath": [
-        "moduleAdvanced",
-        "filesAndFolders"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 1,
-      "landsOn": null
-    },
-    {
-      "id": "folderContent",
-      "kind": "page",
-      "path": "/app/moduleAdvanced/filesAndFolders/folderContent",
-      "menuPath": [
-        "moduleAdvanced",
-        "filesAndFolders",
-        "folderContent"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "noMenu": true,
-      "entity": null,
-      "redirectTo": null,
-      "default": null,
-      "depth": 2,
       "landsOn": null
     },
     {
@@ -7612,6 +7673,42 @@
       "paramName": "id"
     },
     {
+      "id": "ownerStatementRun",
+      "parent": "ownerStatementRuns",
+      "menuPath": [
+        "ownersMenu",
+        "ownerStatementRuns",
+        "ownerStatementRun"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "revenueManager",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "sepaPayoutBatch",
+      "parent": "sepaPayoutBatches",
+      "menuPath": [
+        "ownersMenu",
+        "sepaPayoutBatches",
+        "sepaPayoutBatch"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "revenueManager",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
       "id": "invoice",
       "parent": "invoices",
       "menuPath": [
@@ -7660,6 +7757,25 @@
         "propertyManager",
         "accountant",
         "bookingAgent",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "eInvoiceSubmission",
+      "parent": "eInvoiceSubmissions",
+      "menuPath": [
+        "finance",
+        "eInvoiceSubmissions",
+        "eInvoiceSubmission"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "propertyManager",
+        "accountant",
+        "revenueManager",
         "user"
       ],
       "defaultTab": "info",
@@ -8165,64 +8281,6 @@
       "paramName": "id"
     },
     {
-      "id": "ownerStatementRun",
-      "parent": "ownerStatementRuns",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "ownerStatementRuns",
-        "ownerStatementRun"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "defaultTab": "info",
-      "paramName": "id"
-    },
-    {
-      "id": "sepaPayoutBatch",
-      "parent": "sepaPayoutBatches",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "sepaPayoutBatches",
-        "sepaPayoutBatch"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "defaultTab": "info",
-      "paramName": "id"
-    },
-    {
-      "id": "eInvoiceSubmission",
-      "parent": "eInvoiceSubmissions",
-      "menuPath": [
-        "ourFeatures",
-        "ourOwners",
-        "eInvoiceSubmissions",
-        "eInvoiceSubmission"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "propertyManager",
-        "accountant",
-        "revenueManager",
-        "user"
-      ],
-      "defaultTab": "info",
-      "paramName": "id"
-    },
-    {
       "id": "vendor",
       "parent": "vendors",
       "menuPath": [
@@ -8343,6 +8401,84 @@
       "paramName": "id"
     },
     {
+      "id": "document",
+      "parent": "documents",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documents",
+        "document"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "defaultTab": "content",
+      "paramName": "id"
+    },
+    {
+      "id": "documentExpectation",
+      "parent": "documentExpectations",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentExpectations",
+        "documentExpectation"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "documentErrorReport",
+      "parent": "documentErrorReports",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentErrorReports",
+        "documentErrorReport"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "revenueManager",
+        "bookingAgent",
+        "accountant",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "documentCategory",
+      "parent": "documentCategories",
+      "menuPath": [
+        "ourFeatures",
+        "documentManagement",
+        "documentCategories",
+        "documentCategory"
+      ],
+      "roles": [
+        "admin",
+        "manager",
+        "accountant",
+        "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
       "id": "brand",
       "parent": "brands",
       "menuPath": [
@@ -8391,26 +8527,6 @@
         "accountant"
       ],
       "defaultTab": "info",
-      "paramName": "id"
-    },
-    {
-      "id": "document",
-      "parent": "documents",
-      "menuPath": [
-        "ourFeatures",
-        "ourSettings",
-        "documents",
-        "document"
-      ],
-      "roles": [
-        "admin",
-        "manager",
-        "revenueManager",
-        "bookingAgent",
-        "accountant",
-        "user"
-      ],
-      "defaultTab": "content",
       "paramName": "id"
     },
     {
@@ -8782,7 +8898,7 @@
         "userEvent"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
       "defaultTab": "info",
       "paramName": "id"
@@ -8796,7 +8912,7 @@
         "userEventRollup"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
       "defaultTab": "info",
       "paramName": "id"
@@ -8810,7 +8926,7 @@
         "userSession"
       ],
       "roles": [
-        "admin"
+        "superAdmin"
       ],
       "defaultTab": "info",
       "paramName": "id"
@@ -9189,20 +9305,6 @@
         "moduleAdvanced",
         "invoiceRules",
         "invoiceRule"
-      ],
-      "roles": [
-        "superAdmin"
-      ],
-      "defaultTab": "info",
-      "paramName": "id"
-    },
-    {
-      "id": "documentCategory",
-      "parent": "documentCategories",
-      "menuPath": [
-        "moduleAdvanced",
-        "documentCategories",
-        "documentCategory"
       ],
       "roles": [
         "superAdmin"
