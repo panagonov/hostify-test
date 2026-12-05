@@ -5,8 +5,14 @@ import {probePage, expectPresentable} from '../helpers/probe';
 import {checkCreateForm, checkGridColumns, checkGridLayout, checkItemTabs} from '../helpers/checks';
 import {ApiHelper} from '../helpers/api';
 import {activeTenant, usersPassword} from '../helpers/env';
-import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER} from '../fixtures/users';
+import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER, isSupportStaff} from '../fixtures/users';
 import {rememberCreated, writeState} from '../helpers/state';
+
+/** The listing scope field of the user form — "Scope" until 1.0.25, "Listing scope mode" on 1.0.26 (calm look 2026-11-24; QA-462/464). */
+const SCOPE = 'Listing scope mode';
+/** The owner's portal fields of 1.0.6–1.0.28 (shown for a Listing Owner); since 1.0.29 (the Owner Portal retired) shown for no role. */
+const OWNER = 'Owner';
+const PORTAL = 'Portal access status';
 
 /**
  * 100 — Settings › Users: the people of the QA account, one per role, through the Users form.
@@ -21,7 +27,9 @@ import {rememberCreated, writeState} from '../helpers/state';
  * without a header after the actions), "Resend invitation" is a button among the actions of the invited person's row
  * and of no active person's row — it is NEVER pressed (the only invitation is the one the platform sends on creation,
  * to a `.test` address); the item page of a user opens with its tabs. The users are the suite's own (`QA …`), so later
- * specs sign in as any role (`signInAs('housekeeper')`).
+ * specs sign in as any role (`signInAs('housekeeper')`). The Create form shows no owner role and no owner's portal fields (Owner, Portal access status — retired in 1.0.29) and
+ * Listing scope mode for a person of the account (1.0.6, scenario 25, Cancel); an e-mail that differs only in capitals from a person's
+ * is refused (1.0.11 / QA-52, scenario 27 — accepted, it is deleted at once and the check fails).
  * Creates: user ×7 (when missing). Needs: 003 green.
  */
 const SPEC = '100';
@@ -132,10 +140,111 @@ test.describe('100 settings › users', () => {
         await checkItemTabs(grid, grid.row(activeTenant().userEmail(ROLES[0].email)), testInfo);
     });
 
-    test('the account holds exactly the administrator, the six people and the invited one', async ({adminApi}) => {
+    // QA-533 (1.0.29, seen by QA): the Name sort was case-sensitive — „admin (staff)“ (a lower-case name) stood after every
+    // „QA …“; fixed in hydra-user 1.13.1 (the name sorted by its lower-case value). The check back in 100 (the QA person,
+    // 2026-12-01): both directions in the order a person reads, capital letters aside; the account's support person
+    // „admin (staff)“ is the lower-case name that makes the check prove something
+    test('sorting by Name ignores capital letters: a lower-case name stands in alphabetical order among the others', async ({page, signInAs}, testInfo) => {
+        await signInAs('admin');
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/settings/users');
+        await grid.waitLoaded();
+        await grid.clearFilters();
+        const byLowerCase = (a: string, b: string) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0);
+        for (const direction of ['ascend', 'descend'] as const) {
+            await grid.sortBy('name', direction);
+            await grid.waitForSpinners();
+            // without the avatar's initials the cell draws before the name („A“ + „admin (staff)“)
+            const names = (await grid.cellLabels('name')).filter(Boolean);
+            const lower = names.filter(n => /^\p{Ll}/u.test(n));
+            testInfo.annotations.push({type: `Name, ${direction}`, description: `${names.length} имена, ${lower.length} с малка буква`});
+            expect(lower.length, 'a name that starts with a lower-case letter is in the grid (the support person „admin (staff)“)').toBeGreaterThan(0);
+            const expected = [...names].sort((a, b) => byLowerCase(a, b) * (direction === 'ascend' ? 1 : -1));
+            expect(names, `Name ${direction}: the order a person reads — capital letters do not matter`).toEqual(expected);
+        }
+    });
+
+    // scenario 25 (1.0.6): the owner's portal fields only for a Listing Owner, Scope only for a person of the account — Cancel
+    test('the Create form shows Owner portal only for a Property Owner and Scope for a person of the account', async ({page, signInAs, adminApi}) => {
+        await signInAs('admin');
+        const before = await adminApi.count(ENTITY);
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/settings/users');
+        await grid.waitLoaded();
+        const form = await grid.openCreate('Create user');
+        try {
+            await form.pickSearch('Role', 'Housekeeper', /^Housekeeper$/);
+            await expect.soft(form.formItem(PORTAL), 'Housekeeper: no Portal access status').toBeHidden();
+            await expect.soft(form.formItem(SCOPE), 'Housekeeper (a person of the account): Listing scope mode is shown').toBeVisible();
+            await expect.soft(form.formItem(OWNER), 'Housekeeper: no Owner field').toBeHidden();
+            // 1.0.29: the Owner Portal is retired — an owner is a company of its own; the role „Listing Owner“ and its fields
+            // Owner + Portal access status are gone (look 2026-11-26). The role list is searched for an owner role: none.
+            const role = form.formItem('Role').locator('input').first();
+            await role.click();
+            await role.fill('Housekeeper');
+            await expect(form.option(/^Housekeeper$/), 'the Role search answers').toBeVisible({timeout: 20_000});
+            await role.fill('Owner');
+            await expect(form.option(/^Housekeeper$/), 'the Role search filters by "Owner"').toBeHidden({timeout: 20_000});
+            await expect.soft(form.option(/Owner/i), 'no owner role on 1.0.29 (the Owner Portal is retired)').toHaveCount(0);
+            await form.pickSearch('Role', 'Admin', /^Admin$/);
+            await expect.soft(form.formItem(PORTAL), 'Admin: no Portal access status').toBeHidden();
+            await expect.soft(form.formItem(OWNER), 'Admin: no Owner field').toBeHidden();
+        } finally {
+            await form.cancel();
+        }
+        expect(await adminApi.count(ENTITY), 'nothing was saved').toBe(before);
+    });
+
+    // scenario 27 (1.0.11, QA-52): an e-mail that differs only in capitals from a person of the account is refused.
+    // If the form ACCEPTS it, the new person is deleted at once; if that deletion fails, the report says who and when and
+    // the run stops there (the QA person, 2026-11-23: never retried).
+    test('an e-mail that differs only in capital letters from an existing one is refused', async ({page, signInAs, adminApi}, testInfo) => {
+        await signInAs('admin');
+        const existing = activeTenant().userEmail(ROLES.find(r => r.role === 'manager')!.email);
+        const variant = existing.replace(/^qa\.manager/, 'QA.Manager');
+        expect(variant, 'the variant differs in capitals only').not.toBe(existing);
+        const idsBefore = new Set((await adminApi.search<any>(ENTITY, {size: 100})).map(u => u.id));
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/settings/users');
+        await grid.waitLoaded();
+        const form = await grid.openCreate('Create user');
+        await form.fill('name', 'QA Case Check');
+        await form.fill('email', variant);
+        await form.pickSearch('Role', 'Housekeeper', /^Housekeeper$/);
+        await form.formItem('Password').locator('input').first().fill(usersPassword());
+        await form.save();
+        const closed = await expect(form.root).toBeHidden({timeout: 15_000}).then(() => true, () => false);
+        if (!closed) {
+            // the refusal is a server notice at the top right ("User already exists", 1.0.26) that covers the form's
+            // Cancel (QA-486, 2026-11-25): written down, closed, then Cancel
+            const notice = (await grid.notification().allInnerTexts()).join(' · ').replace(/\s+/g, ' ');
+            testInfo.annotations.push({type: 'the refusal', description: notice || 'no notice'});
+            await grid.dismissNotifications();
+            await form.cancel();
+        } else {
+            // accepted: the finding — the person is deleted at once
+            const created = (await adminApi.search<any>(ENTITY, {size: 100})).filter(u => !idsBefore.has(u.id));
+            for (const u of created) {
+                const at = new Date().toISOString();
+                const gone = await adminApi.remove(ENTITY, u.id);
+                if (!gone.ok) {
+                    testInfo.annotations.push({type: 'СПРИ', description: `Приет имейл ${u.email} (id ${u.id}, създаден ${at}); изтриването не мина: ${gone.message || ''}. Не се опитва повторно.`});
+                    throw new Error(`STOP: the person ${u.email} (id ${u.id}) was created at ${at} with an e-mail that differs only in capitals, and could not be deleted (${gone.message || 'no message'}). Not retried — remove it by hand.`);
+                }
+            }
+        }
+        expect(closed, `the form refuses ${variant}: ${existing} exists already (differs only in capitals)`).toBe(false);
+        expect((await adminApi.search<any>(ENTITY, {size: 100})).filter(u => !idsBefore.has(u.id)).length, 'no new person stays').toBe(0);
+    });
+
+    test('the account holds exactly the administrator, the six people and the invited one', async ({adminApi}, testInfo) => {
         const users = await adminApi.search<any>(ENTITY, {size: 100});
         const emails = users.map(u => u.email);
         const account = activeTenant();
+        // a support person of a staff session (Platform Admin, 1.0.29) is the account's own: counted apart, never named
+        const staff = emails.filter(e => isSupportStaff(e, account.id));
+        if (staff.length) testInfo.annotations.push({type: 'служител на поддръжката', description: `${staff.length} в Settings › Users (staff сесия от Platform Admin) — отчетени отделно`});
+        expect(emails.filter(e => !String(e || '').endsWith('@hostify-qa.test') && !isSupportStaff(e, account.id)).length, 'people of another account (their number only)').toBe(0);
         for (const user of [...ROLES, QA_INVITED_USER]) expect(emails, `${account.userEmail(user.email)} is in the account`).toContain(account.userEmail(user.email));
         expect(users.filter(u => String(u.email || '').endsWith('@hostify-qa.test')).length, 'people of the QA account').toBe(ROLES.length + 2);
     });

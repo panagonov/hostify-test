@@ -317,14 +317,49 @@ export class GridPage extends BasePage {
     async openFirstView() {
         const tabs = this.viewTabs.getByRole('tab');
         if (await tabs.count() === 0) return;
-        await tabs.first().click();
+        const name = ((await tabs.first().innerText()) || '').trim();
+        await this.pickView(tabs.first(), name);
+    }
+
+    /**
+     * Opens a view of the grid by its tab's name (group 7) and waits for its rows. A grid with many views (Reviews: 14)
+     * keeps the tabs that do not fit in antd's overflow menu („…“) and moves the bar with a transform — such a tab is in the
+     * DOM but not on screen (520, 2026-12-02): it is picked from the menu. Then it MUST be the selected tab — a click that did
+     * not switch the view fails here, not as a wrong view read later.
+     */
+    async openView(name: string | RegExp) {
+        await this.pickView(this.viewTabs.getByRole('tab', {name}).first(), name);
+    }
+
+    private async pickView(tab: Locator, name: string | RegExp) {
+        const onBar = await tab.evaluate(el => {
+            const wrap = el.closest('.ant-tabs-nav-wrap');
+            if (!wrap) return true;
+            const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+            return r.width > 0 && r.left >= w.left - 1 && r.right <= w.right + 1;
+        });
+        if (onBar) await tab.click();
+        else {
+            await this.viewTabs.locator('.ant-tabs-nav-more').first().click();
+            await this.page.locator('.ant-tabs-dropdown:visible .ant-tabs-dropdown-menu-item').filter({hasText: name}).first().click();
+        }
+        await expect(tab, `the view „${name}“ is the selected one`).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
         await this.waitLoaded();
     }
 
-    /** Opens a view of the grid by its tab's name (group 7) and waits for its rows. */
-    async openView(name: string | RegExp) {
-        await this.viewTabs.getByRole('tab', {name}).first().click();
-        await this.waitLoaded();
+    /** Filters a column whose filter is a LIST of values (Reviews › Channel: no text input) by one of them, then Search. */
+    async filterByOption(key: string, option: string | RegExp) {
+        await this.filterTrigger(key).click();
+        const dropdown = this.filterDropdown;
+        await expect(dropdown).toBeVisible({timeout: 15_000});
+        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-select-item-option').filter({hasText: option}).first();
+        await expect(item, `the filter of "${key}" offers „${option}“`).toBeVisible({timeout: 10_000});
+        await item.click();
+        const waiting = this.waitForSearch();
+        await dropdown.locator('.hydra-filter-container__apply').click();
+        await waiting;
+        await expect(dropdown).toBeHidden({timeout: 10_000});
+        await this.waitForSpinners();
     }
 
     /** The grid's view tabs (Default, Active … — an editable antd tab bar), no data-test yet (Gaps: `grid-views`). */
