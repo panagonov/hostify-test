@@ -58,6 +58,11 @@ export class UpdateCalendar extends BasePage {
         const re = new RegExp(`^\\s*${text.replace(/[()]/g, m => '\\' + m)}\\s*$`);
         return this.root.locator('label.ant-radio-button-wrapper, label.ant-radio-wrapper').filter({hasText: re}).first();
     }
+    /** The dialog closed without a change (its × — nothing is saved; QA-542). */
+    async close() {
+        await this.root.getByRole('button', {name: /^\s*(Close|Cancel)\s*$/}).first().click();
+        await expect(this.root, 'Update Calendar closes').toBeHidden({timeout: 15_000});
+    }
     get periodStart(): Locator { return this.root.getByRole('textbox', {name: /^Period$/}); }
     get periodEnd(): Locator { return this.root.getByRole('textbox', {name: /^End date$/}); }
     get blockReason(): Locator { return this.root.getByRole('combobox', {name: /Block reason/}).first(); }

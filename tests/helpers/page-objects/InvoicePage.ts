@@ -29,6 +29,36 @@ export class InvoicePage extends BasePage {
     lineField(label: RegExp): Locator {
         return this.line.locator('.ant-form-item').filter({has: this.page.locator('label', {hasText: label})}).locator('input').first();
     }
+    /** Items' „Add line“ (the fix note of QA-564: `[data-test="section-itemsList"] [data-test="grid-create"]`). */
+    get addLineButton(): Locator { return this.locator('section-itemsList').locator('[data-test="grid-create"]').first(); }
+    /** The Issuer — required since the fix of QA-564 (seen 2026-12-05, 1.0.52); no data-test seen yet: its combobox's name. */
+    get issuer(): Locator { return this.page.getByRole('combobox', {name: /Issuer/}).first(); }
+    /**
+     * The Issuer „QA Issuer“ — a permanent company the developer creates in the QA account (feedback/2026-12-05-1-0-52-a-
+     * permanent-issuer-company-qa-issuer.md); the suite only PICKS it, never creates, edits or removes an issuer company (the
+     * QA person, 2026-12-05). Until it exists the check fails here with „чака фирма-издател“.
+     */
+    async pickIssuer(name = 'QA Issuer'): Promise<string> {
+        await this.issuer.click();
+        await this.page.keyboard.type(name, {delay: 40});
+        const option = this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        await expect(option, `the issuer „${name}“ — чака фирма-издател (feedback/2026-12-05-1-0-52-a-permanent-issuer-company-qa-issuer.md)`).toBeVisible({timeout: 20_000});
+        const text = (await option.innerText()).trim();
+        await option.click();
+        return text;
+    }
+    /**
+     * The „Add line“ drawer, ready for a line: since the fix of QA-558 (seen 2026-12-05, 1.0.52) „Create a new invoice“ no
+     * longer opens it by itself — it is opened with „Add line“; before, it came by itself (twice). Returns how many drawers
+     * stood open BEFORE the button was needed (0, 1, or the bug's 2).
+     */
+    async openLine(): Promise<number> {
+        await this.settle();
+        const before = await this.lineDrawers.count();
+        if (!before) await this.addLineButton.click();
+        await expect(this.lineDrawers.first(), 'the „Add line“ drawer').toBeVisible({timeout: 15_000});
+        return before;
+    }
     get lineSave(): Locator { return this.line.locator('[data-test="form-save-close"]'); }
     get lineError(): Locator { return this.line.locator('.ant-form-item-explain-error').first(); }
 
@@ -46,6 +76,14 @@ export class InvoicePage extends BasePage {
             if (await confirm.waitFor({state: 'visible', timeout: 2_000}).then(() => true, () => false)) await confirm.click();
             await expect(this.lineDrawers, 'an „Add line“ drawer closes').toHaveCount(before - 1, {timeout: 10_000});
         }
+    }
+
+    /** The page left with its Cancel, nothing saved (a changed form asks „discard?“ — confirmed). */
+    async discard() {
+        await this.cancel.click();
+        const confirm = this.page.locator('.ant-popover:visible .ant-btn-primary, .ant-modal-confirm:visible .ant-btn-primary').first();
+        if (await confirm.waitFor({state: 'visible', timeout: 3_000}).then(() => true, () => false)) await confirm.click();
+        await expect(this.title, 'the page „Create invoice“ is left').toBeHidden({timeout: 15_000});
     }
 
     /** The client: typed into `toCompany` and picked from its list (the guests of the account). */

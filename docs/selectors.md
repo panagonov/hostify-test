@@ -81,6 +81,14 @@ that ships the attribute is deployed.
 | the task's record page title (Tasks › a task, `/operations/tasks/<id>/info`: an `h4.ant-typography` „T-000020 · <title>“, no `item-title`) (2026-12-01, 1.0.47) | `item-title` | `h4.ant-typography` (`ItemPage.title`) | the task's item page (its own title component) |
 | the amount box of a money field (Cost of a task, Estimated cost of an issue, Cost of a task expense, Default cost of a template) and the number box of an auto task rule's time offset (2026-12-01, 1.0.47) | `<field>-amount`, `offsetValue` | the form item by its label (`FormDrawer.fillByLabel`); the offset's box next to `offsetUnit` | `components/form/formField` → the money field; the auto task rule's form |
 
+## Gaps — found 2026-12-05 (version 1.0.52, groups 7–8 and the bugs filed by hand), not yet in the engine
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| Pricing dependency's „Markup %“ (Settings › Calendar service › Pricing dependencies, the create form: its `.ant-form-item` has no `[data-test]`; the other fields have `targetListing`, `sourceListing`, `createdFrom`, `listingLink`) | `markupPercent` | the field by its label (`FormDrawer.fillByLabel('Markup %')`) | the number field of `pricingDependency` |
+| the grid toolbar's „Export ▾“ (Reservations and every grid: the button's name is „export Export down“) | `grid-export` | `GridPage.openExport` — the button by its name | the grid toolbar |
+| the invoice's Issuer (Finance › Invoices › Create invoice: the combobox „* Issuer“; `fromCompany` is on its form item, not seen on the combobox) | `fromCompany` on the select | `InvoicePage.issuer` — the combobox by its name | the invoice form |
+
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
 

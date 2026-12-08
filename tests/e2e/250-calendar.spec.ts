@@ -71,4 +71,30 @@ test.describe('250 calendar', () => {
             reportLeftovers(testInfo, await seed.cleanup());
         }
     });
+
+    // QA-542 (seen by the QA person 2026-11-27, its own check since 2026-12-05): „Update Calendar“ SOMETIMES opened with the
+    // start of the Period empty (and Save disabled without a word). Three selections of two free nights; each dialog must show
+    // both ends of its period; closed without a change.
+    test('Update Calendar opens with the period of the selected nights filled', async ({page, signInAs, adminApi}, testInfo) => {
+        const seed = new Seed(adminApi, SPEC);
+        const name = `QA G1 Calendar Period Listing ${RUN_TAG}`;
+        try {
+            const listing = await seed.listing(name, {price: 100});
+            await signInAs('admin');
+            const cal = new MultiCalendar(page);
+            await cal.open();
+            await cal.search(name);
+            for (const [from, to] of [[14, 15], [17, 18], [20, 21]]) {
+                await cal.select(listing.id, isoDateIn(from), isoDateIn(to));
+                const uc = await cal.more();
+                const shown = `${await uc.periodStart.inputValue()} – ${await uc.periodEnd.inputValue()}`;
+                testInfo.annotations.push({type: `Period ${isoDateIn(from)}…${isoDateIn(to)}`, description: shown});
+                await expect.soft(uc.periodStart, `the period of ${isoDateIn(from)}…${isoDateIn(to)} has its start`).not.toHaveValue('');
+                await expect.soft(uc.periodEnd, `the period of ${isoDateIn(from)}…${isoDateIn(to)} has its end`).not.toHaveValue('');
+                await uc.close();
+            }
+        } finally {
+            reportLeftovers(testInfo, await seed.cleanup());
+        }
+    });
 });

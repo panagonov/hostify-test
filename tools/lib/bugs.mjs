@@ -81,7 +81,9 @@ export const isRunBound = b => b.state === 'declined' && (b.meta.cause === 'run'
  */
 export const find = (root, signature) => {
     const id = idOf(signature);
-    return list(root).find(b => (b.meta.id === id || b.meta.sigId === id) && !isRunBound(b)) || null;
+    const all = list(root).filter(b => (b.meta.id === id || b.meta.sigId === id) && !isRunBound(b));
+    // a live bug first: a declined duplicate (QA-665 of QA-543) shares the signature of the bug it duplicates
+    return all.find(b => b.state !== 'declined') || all[0] || null;
 };
 
 // ── the bug numbers ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -134,7 +136,13 @@ export const record = (root, {version, spec, description, test, signature: raw, 
     // the signature is stored masked (writeMasked) — it is compared and hashed masked too, or a token in it splits the bug
     const signature = maskSecrets(raw);
     ensureNumbers(root);
-    const existing = find(root, signature);
+    const check = test.split(' › ').slice(-1)[0];
+    // a bug waiting for a new fix that this check fails again is the SAME bug, also when its stored id no longer is the hash
+    // of today's signature (a signature rewritten by hand, 2026-12-05): „видян отново“ there, and today's hash kept in
+    // `sigId` so the next run finds it directly (the QA person, 2026-12-08 — QA-665 was filed as a duplicate of QA-543)
+    const waiting = list(root, ['needs-new-fix']).find(b => b.meta.spec === spec && b.meta.test === check) || null;
+    const existing = find(root, signature) || waiting;
+    if (existing && existing === waiting && !existing.meta.sigId && existing.meta.id !== idOf(signature)) setMeta(existing.path, {sigId: idOf(signature)});
     const stamp = now();
     if (existing) {
         appendHistory(existing.path, `${stamp} — видян отново в пуска ${runId} (версия ${version}, акаунт „${tenant}“), папка \`${runFolder}\``);
@@ -146,7 +154,6 @@ export const record = (root, {version, spec, description, test, signature: raw, 
     const taken = list(root).some(b => b.meta.id === sigId);
     const id = taken ? idOf(`${signature}|${version}|${runId}`) : sigId;
     const label = `${NUMBER_PREFIX}${Math.max(0, ...list(root).map(b => numberValue(b.meta.bug) || 0)) + 1}`;
-    const check = test.split(' › ').slice(-1)[0];
     const file = `${version}--${spec}--${slug(check)}--${id}.md`;
     const meta = {id, bug: label, status: 'new', version, spec, description, test: check, signature, tenant, found: runId, foundFolder: runFolder, seenIn: [runId], lastSeen: runId, lastSeenVersion: version, created: stamp, ...(taken ? {sigId} : {})};
     // the file lives in bugs/<state>/ — two levels under the root; the screenshots stay in the run's folder
@@ -197,3 +204,11 @@ export const passesOn = (bug, version) => {
 
 /** The spec numbers of the bugs waiting for verification, with their files. */
 export const waitingVerification = root => list(root, ['for-verification']);
+
+/**
+ * A bug filed BY HAND — seen by the QA person's eye or in a look, its signature „by QA: …“ / „by eye: …“ (QA-540–545,
+ * 558, 559, 565, 505): no check of its spec ever had its `test:` name, so no run can verify it. The runner says
+ * „проверява се на ръка“ and lists it with the bugs that have no spec (QA-534…538) for the morning (the QA person,
+ * 2026-12-05) — until a red check of its own (/qa-teach) gives it a real `test:` and signature.
+ */
+export const byHand = bug => /(^|\|)by (QA|eye):/.test(String(bug?.meta?.signature || ''));

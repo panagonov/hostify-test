@@ -33,6 +33,27 @@ export class BasePage {
         return this.page.locator('[data-test="page-not-found"], .ant-result-404').first();
     }
 
+    /**
+     * The title of the page in the top bar („Reservations / Reservations“ and its subtitle — no data-test: the visible text
+     * at the top of the content, right of the menus; QA-505: the 404 of another person's Telemetry was titled
+     * „Settings / Users“). The texts are joined in their order on screen.
+     */
+    async headerText(): Promise<string> {
+        return this.page.evaluate(() => {
+            const side = Math.max(0, ...Array.from(document.querySelectorAll('.ant-layout-sider, nav, aside')).map(e => e.getBoundingClientRect()).filter(r => r.height > 300 && r.left < 400).map(r => r.right));
+            const texts: {x: number; y: number; t: string}[] = [];
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                const t = (n.textContent || '').trim();
+                const el = n.parentElement;
+                if (!t || !el) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width && r.height && r.top >= 0 && r.bottom <= 70 && r.left >= side && r.left < side + 600) texts.push({x: r.left, y: r.top, t});
+            }
+            return texts.sort((a, b) => a.y - b.y || a.x - b.x).map(x => x.t).join(' ');
+        });
+    }
+
     locator(dataTest: string): Locator {
         return this.page.locator(`[data-test="${dataTest}"]`);
     }

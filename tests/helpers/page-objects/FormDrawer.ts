@@ -113,6 +113,43 @@ export class FormDrawer extends BasePage {
         return found;
     }
 
+    /**
+     * Whether a relation select OFFERS an option once the term is typed (QA-543: the alteration form and a direct
+     * reservation). The list is read only after it answered — an option or its „No data“ — and settled, so a slow answer
+     * is never read as „not offered“. Nothing is picked; the dropdown is closed.
+     */
+    async offers(dataTest: string, term: string, text: string | RegExp): Promise<boolean> {
+        await this.closedDropdowns();
+        await this.control(dataTest).click();
+        await this.page.keyboard.type(term, {delay: 40});
+        const list = this.page.locator('.ant-select-dropdown:visible').last();
+        const option = list.locator('.ant-select-item-option').filter({hasText: text}).first();
+        await expect(option.or(list.locator('.ant-empty, .ant-select-item-empty').first()), `the list of ${dataTest} answers „${term}“`).toBeVisible({timeout: 20_000});
+        await expect(list.locator('.ant-spin-spinning'), `the list of ${dataTest} has loaded`).toHaveCount(0, {timeout: 20_000});
+        await this.page.waitForTimeout(1_500); // a search select may show „No data“ for a moment before its answer
+        const found = await option.isVisible();
+        await this.page.keyboard.press('Escape');
+        return found;
+    }
+
+    /** A date typed as TEXT and the box left with Tab, the calendar not used (QA-540: „27.11.2026“ with dots). Returns what
+     *  the box shows then and whether a message stands under the field. */
+    async typeDateText(dataTest: string, text: string, label: string): Promise<{value: string; message: boolean}> {
+        const control = this.control(dataTest);
+        const input = (await control.evaluate(e => e.tagName)) === 'INPUT' ? control : control.locator('input').first();
+        await input.click();
+        await this.page.keyboard.type(text, {delay: 40});
+        await this.page.keyboard.press('Tab');
+        await expect(this.page.locator('.ant-picker-dropdown:visible'), `the calendar of ${dataTest} closes`).toHaveCount(0, {timeout: 10_000});
+        const message = await this.errorOf(label).first().waitFor({state: 'visible', timeout: 3_000}).then(() => true, () => false);
+        return {value: await input.inputValue(), message};
+    }
+
+    /** The value a field shows, by its label (a number field without data-test: Rate (%) — QA-541). */
+    async valueByLabel(label: string): Promise<string> {
+        return this.formItem(label).locator('input, textarea').first().inputValue();
+    }
+
     /** A select: opens it and picks its FIRST option; returns the option's text. */
     async pickFirst(dataTest: string, option?: RegExp, term?: string): Promise<string> {
         await this.closedDropdowns();

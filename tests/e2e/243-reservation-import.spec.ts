@@ -149,4 +149,27 @@ test.describe('243 reservations › excel import', () => {
         }
         if (first) throw first;
     });
+
+    // QA-544 (seen by the QA person 2026-11-27, its own check since 2026-12-05): Reservations › Export ▾ › XLSX › Generate
+    // answered POST /api/template 404 and gave no file. The export only READS the reservations into a file (the look of
+    // 2026-12-05: „Export settings“ — File name, Create hyperlinks, Generate); `/template` keeps no record of the account.
+    test('Export › XLSX › Generate gives an .xlsx file', async ({page, signInAs}, testInfo) => {
+        await signInAs('admin');
+        const grid = new GridPage(page, 'reservation');
+        await grid.goto('/reservationsMenu/reservations');
+        await grid.waitLoaded();
+        const answers: string[] = [];
+        page.on('response', r => { if (/\/api\/template(\?|$)/.test(r.url())) answers.push(`${r.request().method()} ${r.status()}`); });
+        await grid.openExport(/^\s*XLSX\s*$/);
+        await grid.exportFileName.fill(`qa-export-${RUN_TAG}`);
+        const download = page.waitForEvent('download', {timeout: 90_000});
+        await grid.exportGenerate.click();
+        const file = await download;
+        const saved = testInfo.outputPath(file.suggestedFilename());
+        await file.saveAs(saved);
+        testInfo.annotations.push({type: 'Export XLSX', description: `${file.suggestedFilename()} — ${fs.statSync(saved).size} байта; /template: ${answers.join(', ') || 'не е питан'}`});
+        expect(file.suggestedFilename(), 'the file is an .xlsx').toMatch(/\.xlsx$/i);
+        expect(fs.statSync(saved).size, 'the file is not empty').toBeGreaterThan(0);
+        expect(answers.filter(a => /\s[45]\d\d$/.test(a)), 'POST /api/template is not refused').toEqual([]);
+    });
 });

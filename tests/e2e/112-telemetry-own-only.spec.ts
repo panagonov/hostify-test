@@ -94,4 +94,16 @@ test.describe('112 telemetry › own only', () => {
             });
         });
     }
+
+    // QA-505 (filed by hand 2026-11-25, its own check since 2026-12-05): the router's 404 of another person's Telemetry kept the
+    // title of the page it stands in — „Settings / Users“ — over „Error 404“
+    test('the refused Telemetry page (404) is not titled „Settings / Users“', async ({page, signInAs, adminApi}, testInfo) => {
+        await signInAs('bookingAgent');
+        await page.goto(`/app/settings/users/${adminApi.user.id}/telemetry`);
+        const base = new BasePage(page);
+        await expect(base.notFound, 'the administrator\'s Telemetry by its address shows "Page not found"').toBeVisible({timeout: 30_000});
+        const title = await base.headerText();
+        testInfo.annotations.push({type: 'заглавие', description: title || '(празно)'});
+        expect(title, 'the 404 is not titled „Settings / Users“').not.toMatch(/Settings\s*\/\s*Users/);
+    });
 });

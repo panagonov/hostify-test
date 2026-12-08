@@ -23,7 +23,12 @@ export class ReportPage extends BasePage {
 
     /** Waits until the dashboard's widgets show `text` (their figures come seconds after the page). */
     async waitForWidget(text: RegExp, timeout = 60_000) {
-        await expect(this.page.locator('.hydra-dashboard-widget, .hydra-kpi-card').filter({hasText: text}).first(), `the widget ${text}`).toBeVisible({timeout});
+        const widget = this.page.locator('.hydra-dashboard-widget, .hydra-kpi-card').filter({hasText: text}).first();
+        await expect(widget, `the widget ${text}`).toBeVisible({timeout});
+        // its FIGURE, not the title over a loading skeleton (402 on 1.0.48 read the card before its value — a test defect,
+        // the QA person 2026-12-04): a number (or „No data“) right after the title, and no skeleton left in the card
+        await expect(widget, `the widget ${text} shows its figure`).toHaveText(new RegExp(`${text.source}\\s*(€?\\s*[\\d.,]*\\d|No data)`, text.flags), {timeout});
+        await expect(widget.locator('.ant-skeleton'), `the widget ${text} has no loading skeleton`).toHaveCount(0, {timeout});
     }
 
     /** The widgets of a dashboard: their texts (title and figure), as a person reads them. */

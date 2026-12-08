@@ -55,6 +55,20 @@ test.describe('206 pricing › lodging taxes', () => {
         expect((await adminApi.search<any>(ENTITY, {searchTerm: `${NAME} wrong`, size: 10})).filter(r => r.name === `${NAME} wrong`), 'no rule with a reversed period was saved').toHaveLength(0);
     });
 
+    // QA-540 (seen by the QA person 2026-11-27, its own check since 2026-12-05): a date typed with dots was dropped silently —
+    // the box empty, no message. Kept (in any form) or explained by a message under the field: both pass. Nothing is saved.
+    test('a date typed with dots (27.11.2026) is kept or explained — never dropped silently', async ({page, signInAs}, testInfo) => {
+        await signInAs('admin');
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/pricing/taxRules');
+        await grid.waitLoaded();
+        const form = await grid.openCreate('Create tax rule');
+        const typed = await form.typeDateText('validFrom', '27.11.2026', 'Valid from');
+        testInfo.annotations.push({type: 'Valid from „27.11.2026“', description: `полето: „${typed.value}“; съобщение: ${typed.message ? 'да' : 'не'}`});
+        expect(typed.value !== '' || typed.message, `„27.11.2026“ in Valid from: kept („${typed.value}“) or a message under the field`).toBe(true);
+        await form.cancel();
+    });
+
     test('a rule goes through its form: refused empty, created, read back, edited, removed', async ({page, signInAs, adminApi}, testInfo) => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['pricing', 'taxRules'], url: /\/app\/pricing\/taxRules/,

@@ -1,6 +1,7 @@
 import {test, expect} from '../helpers/fixtures';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import {InvoicePage} from '../helpers/page-objects/InvoicePage';
+import {refuseWrites} from '../helpers/look';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
 import {rememberCreated} from '../helpers/state';
@@ -55,8 +56,9 @@ test.describe('320 finance › invoices', () => {
             await test.step('Create invoice: Draft by default; the „Add line“ drawer refuses an empty item, computes 2 × 50 = 100', async () => {
                 await grid.createButton.click();
                 await expect(inv.title, 'the page „Create invoice“').toHaveText(/Create invoice/, {timeout: 20_000});
-                await expect(inv.lineDrawers.first(), 'the „Add line“ drawer opens with the form').toBeVisible({timeout: 15_000});
-                testInfo.annotations.push({type: '„Add line“ при отваряне', description: `${await inv.lineDrawers.count()} панел(а) един върху друг`});
+                // since the fix of QA-558 the drawer is opened with „Add line“, no longer by itself (QA-596 — the test, 2026-12-05)
+                const byItself = await inv.openLine();
+                testInfo.annotations.push({type: '„Add line“ при отваряне', description: `${byItself} панел(а) сами; после ${await inv.lineDrawers.count()}`});
                 await expect(inv.status, 'Status is Draft by default').toContainText('Draft');
                 await inv.lineSave.click();
                 await expect(inv.lineError, 'an empty item is refused').toBeVisible({timeout: 10_000});
@@ -75,6 +77,10 @@ test.describe('320 finance › invoices', () => {
             await test.step('without a client the save is refused; with our guest it is saved as a Draft', async () => {
                 await inv.save.click();
                 await expect(inv.refusal, 'no client — refused').toBeVisible({timeout: 15_000});
+                // the Issuer is required since the fix of QA-564: the permanent company „QA Issuer“ the developer creates (the
+                // suite never creates one — the QA person, 2026-12-05); red „чака фирма-издател“ until it exists. Picked BEFORE the
+                // client, because a change of one party empties the other (trials 2026-12-05)
+                testInfo.annotations.push({type: 'Issuer', description: await inv.pickIssuer()});
                 await inv.pickClient(guest.name);
                 await inv.save.click();
                 await expect(inv.title, 'the form closes after the save').toBeHidden({timeout: 30_000});
@@ -138,5 +144,38 @@ test.describe('320 finance › invoices', () => {
             else testInfo.annotations.push({type: 'почистване', description: String((e as Error)?.message || e).slice(0, 500)});
         }
         if (first) throw first;
+    });
+
+    // QA-558 and QA-559 (seen by the QA person 2026-11-30, their own check since 2026-12-05): „Create a new invoice“ opened the
+    // „Add line“ drawer TWICE, one over the other, and a new invoice was in US dollars ($) in an account in euro. One line of
+    // 1 × 50 is added and the page is left with Cancel — nothing is saved (refuseWrites lists any write).
+    test('a new invoice opens one „Add line“ drawer and is in euro (€)', async ({page, signInAs}, testInfo) => {
+        const refused = await refuseWrites(page);
+        await signInAs('admin');
+        const grid = new GridPage(page, 'invoice');
+        const inv = new InvoicePage(page);
+        await grid.goto('/finance/invoices');
+        await grid.waitLoaded();
+        await grid.createButton.click();
+        await expect(inv.title, 'the page „Create invoice“').toHaveText(/Create invoice/, {timeout: 20_000});
+        // never two drawers one over the other: by itself at most one; opened with „Add line“ exactly one
+        const byItself = await inv.openLine();
+        const drawers = await inv.lineDrawers.count();
+        testInfo.annotations.push({type: '„Add line“ при отваряне', description: `${byItself} панел(а) сами; после ${drawers}`});
+        expect.soft(byItself, 'at most one „Add line“ drawer opens by itself').toBeLessThanOrEqual(1);
+        expect.soft(drawers, 'exactly one „Add line“ drawer').toBe(1);
+        await inv.lineName.fill(`${LINE} euro`);
+        await inv.lineField(/^Quantity$/).fill('1');
+        await inv.lineField(/^Catalogue unit price excl\. VAT$/).fill('50');
+        await inv.lineField(/^VAT %$/).click();
+        await inv.lineSave.click();
+        await inv.closeLines();
+        await expect(inv.items, 'the line in Items').toContainText(`${LINE} euro`);
+        const items = (await inv.items.innerText()).replace(/\s+/g, ' ');
+        testInfo.annotations.push({type: 'Items', description: items.slice(0, 300)});
+        expect.soft(items, 'the line is in euro (€)').toContain('€');
+        expect.soft(items, 'no US dollar ($)').not.toContain('$');
+        await inv.discard();
+        expect(refused, 'nothing is written').toEqual([]);
     });
 });

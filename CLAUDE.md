@@ -249,6 +249,11 @@ The suite now covers every menu, form and function a person of the QA account ca
 - **Edit and delete through the form**, not only create.
 - **Rights**: which roles create, which only look, which do not see.
 - **Exact values**: the data are ours, so the numbers are checked too (3 nights × 100 € = 300 €).
+- **A number that is not the expected one is understood first (the QA person, 2026-12-07).** When a trial gives another
+  number, first find out WHY — read the records through the API, the documentation, ask the developer (`feedback/`) — and
+  only then write the expectation. A test is never changed only to become green: not another fee item, another amount or
+  an expectation of 0 picked because it passes. A check that proves nothing (a 0 € a broken record gives as well) is not
+  a check.
 
 ## ⚠ Traces: never in git, never published (the QA person, 2026-11-23)
 
@@ -267,6 +272,11 @@ the runner write every report, issue, bug and `bugs/index.html` through `maskSec
 a JWT or a `.env` secret becomes `***`. **Before every commit** the staged files are searched (`node tools/qa.mjs secrets`,
 the hook `.githooks/pre-commit` — `git config core.hooksPath .githooks` once per checkout — and `qa:publish`): one found →
 STOP, nothing is committed. Tokens already in git history stay (all expired; history is never rewritten).
+
+**Temporary files of trials are deleted right after use (the QA person, 2026-12-07).** What a trial or a look leaves in the
+agent's scratchpad — the trials' output folders, the traces unpacked to read a failure (they hold the passwords and the
+tokens), screenshots, scratch copies of the tree, logs — is deleted as soon as it has been read; only the trial scripts
+and the short written result of the trials stay. Never leave an unpacked trace behind.
 
 ## ⚠ The chain rules (never bend them)
 

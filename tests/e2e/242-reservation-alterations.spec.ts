@@ -69,4 +69,28 @@ test.describe('242 reservations › alterations', () => {
             reportLeftovers(testInfo, await seed.cleanup());
         }
     });
+
+    // QA-543 (seen by the QA person 2026-11-27, its own check since 2026-12-05): the form offers DIRECT reservations, and only
+    // the server refuses them (-666 „only for channel reservations“). Our direct reservation must not be offered; nothing is
+    // picked or saved.
+    test('the alteration form does not offer a DIRECT reservation', async ({page, signInAs, adminApi}, testInfo) => {
+        const seed = new Seed(adminApi, SPEC);
+        try {
+            const listing = await seed.listing(`QA G1 Alteration Offer Listing ${RUN_TAG}`, {price: 100});
+            const guest = await seed.guest('QA G1 Alteration Offer', `Guest ${RUN_TAG}`, `qa.g1.altoffer.${RUN_TAG}@hostify-qa.test`.toLowerCase());
+            await seed.reservation({listing, guest, inDays: 80, nights: 2});
+            await signInAs('admin');
+            const grid = new GridPage(page, ENTITY);
+            await grid.goto('/reservationsMenu/reservationAlterations');
+            await grid.waitLoaded();
+            const form = await grid.openCreate('Create reservation alteration');
+            // a reservation is listed as „<guest> — <confirmation code>“ (1.0.36)
+            const offered = await form.offers('reservation', guest.name, new RegExp(guest.name));
+            testInfo.annotations.push({type: 'пряка резервация във формата', description: offered ? 'предлага се' : 'не се предлага'});
+            expect(offered, `the direct reservation of „${guest.name}“ is not offered`).toBe(false);
+            await form.cancel();
+        } finally {
+            reportLeftovers(testInfo, await seed.cleanup());
+        }
+    });
 });

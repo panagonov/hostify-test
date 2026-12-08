@@ -44,6 +44,42 @@ test.describe('200 settings › vat rates', () => {
         expect((await adminApi.search<any>(ENTITY, {searchTerm: `${NAME} wrong`, size: 10})).filter(r => r.name === `${NAME} wrong`), 'no impossible rate was saved').toHaveLength(0);
     });
 
+    // QA-541 (seen by the QA person 2026-11-27, its own check since 2026-12-05): after the server refused a Save, the form was
+    // emptied — everything typed lost. A VAT rate is a setting of the account: one the server SAVES with −5 % is removed at once
+    // through the API and said (a refused removal is a STOP).
+    test('after the server refuses a Save, the form keeps what was typed', async ({page, signInAs, adminApi, qaConsole}, testInfo) => {
+        await signInAs('admin');
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/settings/vatRates');
+        await grid.waitLoaded();
+        const name = `${NAME} kept`;
+        const release = qaConsole.expectRefusal('POST', /\/api\/vatRate(\?|$)/, 400);
+        try {
+            const form = await grid.openCreate('Create vat rate');
+            await form.fill('name', name);
+            await form.fillByLabel('Rate (%)', '-5');
+            await form.pickFirst('rateType');
+            await form.pickFirst('status');
+            await form.save();
+            const refused = await form.refusal.waitFor({state: 'visible', timeout: 15_000}).then(() => true, () => false);
+            if (!refused) {
+                const saved = (await adminApi.search<any>(ENTITY, {searchTerm: name, size: 10})).filter(r => r.name === name);
+                for (const r of saved) {
+                    const gone = await adminApi.remove(ENTITY, r.id);
+                    if (!gone.ok) throw new Error(`STOP — the VAT rate „${name}“ (${r.id}) saved with −5 % was not removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                }
+                testInfo.annotations.push({type: 'записан', description: `VAT „${name}“ с −5 % е записан от сървъра (${saved.map(r => r.id).join(', ') || 'не се намери'}) — изтрит веднага през API`});
+                throw new Error(`a VAT rate of −5 % was saved by the server (removed at once through the API)`);
+            }
+            await form.dismissNotifications();
+            expect.soft(await form.valueOf('name'), 'Name keeps what was typed').toBe(name);
+            expect.soft(await form.valueByLabel('Rate (%)'), 'Rate (%) keeps what was typed').toMatch(/^-5([.,]0+)?$/);
+            await form.cancel();
+        } finally {
+            release();
+        }
+    });
+
     test('a VAT rate goes through its form: refused empty, created, read back, edited, removed', async ({page, signInAs, adminApi}, testInfo) => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['settings', 'vatRates'], url: /\/app\/settings\/vatRates/,

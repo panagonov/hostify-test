@@ -84,6 +84,13 @@ export class LoginPage extends BasePage {
     async skipDemoWelcome() {
         const dialog = this.demoWelcome;
         if (await dialog.isVisible({timeout: 3000}).catch(() => false)) {
+            if (LoginPage.watched.has(this.page)) {
+                // a second sign-in on the same page: its handler (watchDemoWelcome) dismisses the dialog before any action or
+                // auto-waiting assertion — a click of our own would race it and wait for a button already gone (520, the
+                // manager after the administrator, trials 2026-12-05)
+                await expect(dialog).toBeHidden({timeout: 15_000});
+                return;
+            }
             await dialog.locator('button').filter({hasText: /^\s*(Skip|OK)\s*$/}).first().click();
             await expect(dialog).toBeHidden({timeout: 15_000});
         }

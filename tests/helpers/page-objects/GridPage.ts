@@ -54,6 +54,26 @@ export class GridPage extends BasePage {
         return this.page.locator('input[data-test="grid-search"], [data-test="grid-search"] input').or(this.page.locator('.filterTags input')).or(this.page.getByPlaceholder(/search/i)).first();
     }
 
+    /** The names of the grid's view tabs, in order — every tab, also those antd keeps in its overflow menu (group 8: the
+     *  fee templates repeat Costs ×3, Extras ×2, Fees ×2, Taxes ×2 — the look of 2026-12-05). */
+    async viewNames(): Promise<string[]> {
+        await expect(this.viewTabs, 'the view tabs').toBeVisible({timeout: 30_000});
+        return this.viewTabs.getByRole('tab').evaluateAll(ts => ts.map(t => (t.textContent || '').trim()).filter(Boolean));
+    }
+
+    /** The toolbar's „Export ▾“ (no data-test — Gaps: `grid-export`) and one of its formats (CSV | PDF | XLSX; QA-544). */
+    async openExport(format: RegExp) {
+        await this.page.getByRole('button', {name: /^\s*(export\s+)?Export(\s+down)?\s*$/i}).first().click(); // „export Export down“: the icons' names
+        const item = this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item').filter({hasText: format}).first();
+        await expect(item, `Export offers ${format}`).toBeVisible({timeout: 10_000});
+        await item.click();
+        await expect(this.exportDialog, 'the dialog „Export settings“').toBeVisible({timeout: 15_000});
+    }
+    /** „Export settings“: File name, Create hyperlinks, Cancel / Generate (look 2026-12-05). */
+    get exportDialog(): Locator { return this.page.locator('.ant-modal').filter({hasText: /Export settings/}).last(); }
+    get exportFileName(): Locator { return this.exportDialog.locator('input[type="text"], input:not([type])').first(); }
+    get exportGenerate(): Locator { return this.exportDialog.getByRole('button', {name: /^\s*Generate\s*$/}); }
+
     get createButton(): Locator {
         return this.page.locator('[data-test="grid-create"]').or(this.page.locator('.cc-grid-toolbar button').filter({has: this.page.locator('.anticon-plus-circle')})).or(this.page.getByRole('button', {name: /^Create\b/})).first();
     }
@@ -352,7 +372,11 @@ export class GridPage extends BasePage {
         await this.filterTrigger(key).click();
         const dropdown = this.filterDropdown;
         await expect(dropdown).toBeVisible({timeout: 15_000});
-        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-select-item-option').filter({hasText: option}).first();
+        // the values are read from the server after the dropdown opens: a `.hydra-filter-list` inside an antd spin („No data“
+        // when the account has none — the look of 2026-12-04); the list is read only once the spin has stopped
+        await expect(dropdown.locator('.ant-spin-spinning'), `the filter of "${key}" has loaded its values`).toHaveCount(0, {timeout: 30_000});
+        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-select-item-option').filter({hasText: option})
+            .or(dropdown.locator('.hydra-filter-list').getByText(option)).first();
         await expect(item, `the filter of "${key}" offers „${option}“`).toBeVisible({timeout: 10_000});
         await item.click();
         const waiting = this.waitForSearch();

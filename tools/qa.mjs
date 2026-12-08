@@ -124,7 +124,35 @@ const networkFailure = (check) => {
     return m ? m[0].trim() : '';
 };
 
+/**
+ * A question to the server is asked up to 3 times, 10 s and 30 s apart, before the runner gives up — the version before it
+ * says 'unknown', the settings before the comparison is skipped (the QA person, 2026-12-05: at 19:20 on 2026-12-04 one
+ * dropped connection sent the whole third part of the night to `reports/issues/unknown/`, marked every known issue „нов“
+ * and left 7 waiting bugs of 102 unchecked). `answered(result)` says whether a try answered; a throw is a failed try, and
+ * the last throw is rethrown after the third.
+ */
+const RETRY_PAUSES_MS = [10_000, 30_000];
+const withRetries = async (what, ask, answered = () => true) => {
+    for (let i = 0; ; i++) {
+        let result, error;
+        try { result = await ask(); } catch (e) { error = e; }
+        if (!error && answered(result)) return result;
+        if (i >= RETRY_PAUSES_MS.length) { if (error) throw error; return result; }
+        console.log(`   … ${what}: опит ${i + 1} от ${RETRY_PAUSES_MS.length + 1} не мина${error ? ` (${error?.message || error})` : ''} — нов опит след ${RETRY_PAUSES_MS[i] / 1000} s`);
+        await new Promise(r => setTimeout(r, RETRY_PAUSES_MS[i]));
+    }
+};
+
 const fetchVersion = async ({save = true} = {}) => {
+    const result = await withRetries('версията на приложението', askVersionOnce, r => r.version !== 'unknown');
+    if (!save) return result;
+    fs.mkdirSync(QA_DIR, {recursive: true});
+    fs.writeFileSync(path.join(QA_DIR, 'version.json'), JSON.stringify(result, null, 2));
+    return result;
+};
+
+/** One try of fetchVersion: 'unknown' (with `error`) when the server does not answer. */
+const askVersionOnce = async () => {
     const env = readEnv();
     const base = (env.QA_API_URL || `${(env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
     const result = {version: 'unknown', releases: [], checkedAt: new Date().toISOString(), baseUrl: base};
@@ -143,9 +171,6 @@ const fetchVersion = async ({save = true} = {}) => {
     } catch (e) {
         result.error = e?.message || String(e);
     }
-    if (!save) return result;
-    fs.mkdirSync(QA_DIR, {recursive: true});
-    fs.writeFileSync(path.join(QA_DIR, 'version.json'), JSON.stringify(result, null, 2));
     return result;
 };
 
@@ -170,15 +195,17 @@ const versionProbe = () => {
         return body?.version ? String(body.version) : 'unknown';
     };
     const ask = () => fetch(`${base}/version/changelog`, {headers: {Authorization: `Bearer ${token}`}, signal: AbortSignal.timeout(ASK_MS)});
-    return async () => {
+    const once = async () => {
         try {
             if (!token) { const v = await signIn(); if (!token) return v; }
             let res = await ask();
             if (res.status === 401 || res.status === 403) { await signIn(); res = await ask(); }
             const log = await res.json();
             return log?.data?.version ? String(log.data.version) : 'unknown';
-        } catch { return 'unknown'; }
+        } catch { token = null; return 'unknown'; }
     };
+    // 3 tries, 10 s and 30 s apart, before 'unknown' (withRetries; the QA person, 2026-12-05)
+    return () => withRetries('версията преди / след спека', once, v => v !== 'unknown');
 };
 
 /** The versions a run saw (its start, every spec before and after, its end) — two or more: a mixed run. */
@@ -241,10 +268,16 @@ const knownVersions = () => {
 };
 
 /** What makes two issues "the same" between runs of ONE version: the spec, the check, the first line of the error, the API answers. */
+/** The cause line of a signature: „Rejected to value: [Error: …“ trimmed, digits → #, at most 160 characters. */
+const causeOf = line => line.trim().replace(/\d{2,}/g, '#').slice(0, 160);
 const signatureOf = (file, t) => {
     const first = (t.error || '').split('\n').find(l => l.trim()) || '';
+    // + the line that NAMES the cause when the first one is generic — `expect(…).resolves`: every role of 102 failed with the
+    // same first line, so a new cause („submenu node "documents"“, „monthShort._11“) was attached to old bugs of another cause
+    // (QA-405 declined, QA-584–586; the QA person, 2026-12-05)
+    const cause = (t.error || '').split('\n').find(l => /^\s*Rejected to value:/.test(l)) || '';
     const api = (t.console || []).filter(c => c.kind === 'api.status' || c.kind === 'api.failure').map(c => `${c.text.split('\n')[0]} ${(c.url || '').replace(/https?:\/\/[^/]+/, '')}`).sort().join(';');
-    return `${file}|${t.title}|${first.replace(/\d{2,}/g, '#').slice(0, 160)}|${api}`;
+    return `${file}|${t.title}|${first.replace(/\d{2,}/g, '#').slice(0, 160)}${cause ? ` ⟂ ${causeOf(cause)}` : ''}|${api}`;
 };
 
 /** release-notes.md of a version, written once: its release and every release after the previous known version. */
@@ -315,8 +348,10 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     const pick = prefixes => files.filter(f => prefixes.some(p => f.startsWith(p)));
     const waiting = bugs.waitingVerification(ROOT);
     const specOf = b => files.find(f => f.startsWith(`${b.meta.spec}.spec`));
-    const verify = [...new Set(waiting.map(specOf).filter(Boolean))];
-    const noSpec = waiting.filter(b => !specOf(b));
+    // a bug filed by hand has no check of its own: it is checked by hand, never by a spec of the night (2026-12-05)
+    const auto = waiting.filter(b => !bugs.byHand(b));
+    const verify = [...new Set(auto.map(specOf).filter(Boolean))];
+    const noSpec = waiting.filter(b => bugs.byHand(b) || !specOf(b));
     const day = [...new Set([...night.changedSpecs(ROOT, files), ...pick(also && also !== true ? String(also).split(',').map(x => x.trim()).filter(Boolean) : [])])];
     const base = pick(night.NIGHT_BASE.filter(b => b !== '002-' || mode !== 'continue'));
     // 110 always with 111 (night.NIGHT_WITH; the QA person, 2026-12-03)
@@ -332,8 +367,8 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     const fits = need <= left;
     const names = list => list.map(numberOf).join(', ') || 'няма';
     console.log(`Нощта (редът от 2026-12-01)${deadline ? `, до ${night.hhmm(deadline)} (--until ${until})` : ', без краен час (--until none)'}:`);
-    console.log(`  1) бъговете за проверка: ${waiting.length} бъг(а) в ${verify.length} спек(а) — ${names(verify)}`);
-    if (noSpec.length) console.log(`     без спек (проверка на ръка): ${noSpec.map(b => b.meta.bug || b.file).join(', ')}`);
+    console.log(`  1) бъговете за проверка: ${waiting.length - noSpec.length} бъг(а) в ${verify.length} спек(а) — ${names(verify)}`);
+    if (noSpec.length) console.log(`     проверяват се на ръка (записани на ръка или без спек): ${noSpec.map(b => `${b.meta.bug || b.file}${b.meta.waitsFor ? ` (чака ${b.meta.waitsFor})` : ''}`).join(', ')}`);
     console.log(`  2) новите и променените спекове от деня: ${names(day)}`);
     console.log(`     основата им: ${names(base)}`);
     if (passes === 2) console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
@@ -513,6 +548,7 @@ const run = async () => {
     const onlyAsked = onlyList.length > 0;
     const notAdded = [];
     for (const bug of waiting) {
+        if (bugs.byHand(bug)) continue; // checked by hand — its spec is not run for it (2026-12-05)
         const specFile = specFiles().find(f => f.startsWith(bug.meta.spec + '.spec'));
         if (!specFile) continue;
         if (onlyAsked) { if (!files.includes(specFile) && !notAdded.includes(specFile)) notAdded.push(specFile); continue; }
@@ -564,11 +600,11 @@ const run = async () => {
     if (!settingsTenant) settingsError = 'акаунтът още няма id (нов акаунт) — копие в началото не е направено';
     else {
         try {
-            settingsBefore = await settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsTenant});
+            settingsBefore = await withRetries('настройките на акаунта (копие в началото)', () => settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsTenant}));
             settingsGuard.keepBefore(QA_DIR, settingsBefore);
             console.log(`Настройките на акаунта (Account, Reporting, Formulas: ${settingsBefore.formulas.length}) — копие в .qa/settings-before.json; сравняват се в края.`);
         } catch (e) {
-            settingsError = `копието в началото не можа да се прочете (${e?.message || e})`;
+            settingsError = `копието в началото не можа да се прочете и след 3 опита (${e?.message || e}) — сравнението пропуснато`;
             console.log(`⚠ Настройките на акаунта: ${settingsError} — в края няма да бъдат сравнени.`);
         }
     }
@@ -666,6 +702,11 @@ const run = async () => {
         const failedSignatures = new Set(verdict.failed.map(t => asStored(signatureOf(file, t))));
         if (verdict.tests.length) {
             for (const bug of bugs.waitingVerification(ROOT).filter(b => b.meta.spec === name)) {
+                if (bugs.byHand(bug)) {
+                    // filed by hand: no check of the spec bears its name — not „липсва в пуска“, a check by hand (2026-12-05)
+                    console.log(`   … ${bug.meta.bug || ''}: ${bug.meta.waitsFor ? `чака ${bug.meta.waitsFor}` : 'проверява се на ръка'} (записан на ръка, без своя проверка); остава в bugs/for-verification/`);
+                    continue;
+                }
                 const stamp = issuesStamp(new Date());
                 // the bug's own check decides: it must have RUN and passed; skipped, missing or failed for another reason proves nothing
                 const check = verdict.tests.find(t => asStored(t.title.split(' › ').slice(-1)[0]) === asStored(bug.meta.test));
@@ -775,7 +816,7 @@ const run = async () => {
         if (!settingsBefore) section = settingsGuard.settingsSection({error: settingsError});
         else {
             try {
-                const after = await settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsBefore.tenantId});
+                const after = await withRetries('настройките на акаунта (четене в края)', () => settingsGuard.readSettings({base: apiBase, who: settingsWho, tenantId: settingsBefore.tenantId}));
                 const diffs = settingsGuard.compareSettings(settingsBefore, after);
                 section = settingsGuard.settingsSection({diffs, before: settingsBefore, after});
                 if (diffs.length) {
@@ -783,13 +824,27 @@ const run = async () => {
                     console.log(`\n✋ СТОП — настройките на акаунта не са като в началото на пуска (${diffs.length} поле/полета): ${diffs.map(d => `${d.field}: ${d.was} → ${d.now}`).join('; ')}. Нищо не е върнато — QA решава.`);
                 } else console.log('\nНастройките на акаунта (Account, Reporting, Formulas) са както в началото на пуска.');
             } catch (e) {
-                section = settingsGuard.settingsSection({error: `четенето в края не мина (${e?.message || e})`});
+                section = settingsGuard.settingsSection({error: `четенето в края не мина и след 3 опита (${e?.message || e}) — сравнението пропуснато`});
                 console.log(`\n⚠ Настройките на акаунта не можаха да се прочетат в края: ${e?.message || e} — провери ги на ръка.`);
             }
         }
         fs.mkdirSync(runDir, {recursive: true});
         fs.appendFileSync(path.join(runDir, 'README.md'), section);
         if (fs.existsSync(issuesDir) || /СТОП/.test(section)) { fs.mkdirSync(issuesDir, {recursive: true}); fs.appendFileSync(path.join(issuesDir, 'README.md'), section); }
+    }
+    // the morning's list: the bugs waiting for verification that only a person can check — filed by hand (no check of their
+    // own) or without a spec (QA-534…538) (the QA person, 2026-12-05)
+    {
+        const byHand = bugs.waitingVerification(ROOT).filter(b => bugs.byHand(b) || !specFiles().some(f => f.startsWith(`${b.meta.spec}.spec`)));
+        if (byHand.length) {
+            const section = ['', `## Проверка на ръка — сутрешният списък (${byHand.length})`, '',
+                'Чакат проверка, но нито един спек не ги проверява: записани на ръка (без своя проверка) или без спек. Проверяват се на ръка; остават в `bugs/for-verification/`.', '',
+                ...byHand.map(b => `- ${b.meta.bug || b.file} · ${b.meta.spec || '—'} — ${String(b.meta.test || '').slice(0, 160)}${b.meta.waitsFor ? ` — **чака ${b.meta.waitsFor}**` : ''}`), ''].join('\n');
+            fs.mkdirSync(runDir, {recursive: true});
+            fs.appendFileSync(path.join(runDir, 'README.md'), section);
+            if (fs.existsSync(issuesDir)) fs.appendFileSync(path.join(issuesDir, 'README.md'), section);
+            console.log(`\nПроверка на ръка (сутрешният списък): ${byHand.map(b => `${b.meta.bug || b.file}${b.meta.waitsFor ? ` (чака ${b.meta.waitsFor})` : ''}`).join(', ')}`);
+        }
     }
     if (hardStop) clearTimeout(hardStop);
     if (deadline || isNight) {
