@@ -28,7 +28,7 @@ test.describe('201 settings › vat settings', () => {
         try {
             await formJourney(page, signInAs, adminApi, testInfo, {
                 spec: SPEC, entity: ENTITY, menu: ['settings', 'vatRateSettings'], url: /\/app\/settings\/vatRateSettings/,
-                path: '/settings/vatRateSettings', createTitle: 'Create vat rate setting', editTitle: /vat rate setting|QA VAT override/i,
+                path: '/settings/vatRateSettings', createTitle: /^Create vat rate setting$/i, editTitle: /vat rate setting|QA VAT override/i,
                 required: ['vatRate'], name: NAME,
                 fill: async form => {
                     const chosen = await form.pickFirst('vatRate');
