@@ -11,7 +11,10 @@ import type {Page, Request} from '@playwright/test';
 //   here, it failed 8 looks of the night of 2026-12-01 (QA-598…608, declined „грешка в теста“, the QA person 2026-12-02)
 // + the menu's reads on every Settings page (the look of 2026-12-01, group 7): the mailbox status, the AI's unanswered
 //   count and the AI usage summary — `inboxThread/mailboxStatus`, `inboxAiRun/unanswered`, `aiUsage/summary`
-const READS_BY_POST = /^\/(user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats)|automationApp\/state|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
+// + 1.0.57 the AI credit (look of 2026-12-08, v1.0.62): every page asks `assistant/credit` ({blocked}), Settings › AI usage reads
+//   `aiCredit/mine` (the balance) and `aiWork/list` — reads; refused, they failed every look's console
+// + Document categories › Schema view reads a category's schema: `document/loadDocumentSchema` (1.0.63)
+const READS_BY_POST = /^\/(document\/loadDocumentSchema|assistant\/credit|aiCredit\/mine|aiWork\/list|user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats)|automationApp\/state|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
 /** The menu's counter of a section marked as read when its page opens — exactly `PUT /notification {"index":"<section>"}`. */
 const COUNTER_READ = (method: string, path: string, body: string | null) => method === 'PUT' && path === '/notification' && /^\{"index":"\w+"\}$/.test((body || '').replace(/\s/g, ''));
 

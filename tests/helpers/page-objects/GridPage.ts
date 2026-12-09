@@ -375,7 +375,7 @@ export class GridPage extends BasePage {
         // the values are read from the server after the dropdown opens: a `.hydra-filter-list` inside an antd spin („No data“
         // when the account has none — the look of 2026-12-04); the list is read only once the spin has stopped
         await expect(dropdown.locator('.ant-spin-spinning'), `the filter of "${key}" has loaded its values`).toHaveCount(0, {timeout: 30_000});
-        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-select-item-option').filter({hasText: option})
+        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-item-option').filter({hasText: option})
             .or(dropdown.locator('.hydra-filter-list').getByText(option)).first();
         await expect(item, `the filter of "${key}" offers „${option}“`).toBeVisible({timeout: 10_000});
         await item.click();
@@ -384,6 +384,57 @@ export class GridPage extends BasePage {
         await waiting;
         await expect(dropdown).toBeHidden({timeout: 10_000});
         await this.waitForSpinners();
+    }
+
+    /** The values a column's LIST filter offers (radio / checkbox / menu items), read with their counts ([] for „No data“); the dropdown closed again. */
+    async filterOptions(key: string): Promise<string[]> {
+        await this.filterTrigger(key).click();
+        const dropdown = this.filterDropdown;
+        await expect(dropdown).toBeVisible({timeout: 15_000});
+        const items = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-item-option');
+        // the values or „No data“ — not the spin: on an empty list (Index, 1.0.62) the spin never stops
+        // an empty list („No data“) is an answer too: [] (Document custom fields › Index on 1.0.62)
+        await expect(items.first().or(dropdown.locator('.ant-empty')).first(), `the filter of "${key}" lists values or „No data“`).toBeVisible({timeout: 15_000});
+        const texts = (await items.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+        await this.page.keyboard.press('Escape');
+        await expect(dropdown).toBeHidden({timeout: 10_000});
+        return texts;
+    }
+
+    /**
+     * Picks one value of a LIST filter and presses its Search; returns whether the grid asked the server again (a search
+     * request within 15 s) — the caller judges it (Document categories › Is contract on 1.0.62/63: sometimes no request).
+     * The dropdown is closed with Escape when it stays open.
+     */
+    async applyFilterOption(key: string, option: string | RegExp): Promise<boolean> {
+        await this.filterTrigger(key).click();
+        const dropdown = this.filterDropdown;
+        await expect(dropdown).toBeVisible({timeout: 15_000});
+        const item = dropdown.locator('.ant-dropdown-menu-item, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-item-option').filter({hasText: option}).first();
+        await expect(item, `the filter of "${key}" offers „${option}“`).toBeVisible({timeout: 15_000});
+        await item.click();
+        const asked = this.page.waitForRequest(req => req.url().includes(`/api/${this.entity}/search`), {timeout: 15_000}).then(() => true, () => false);
+        await dropdown.locator('.hydra-filter-container__apply').click();
+        const sent = await asked;
+        if (await dropdown.isVisible()) await this.page.keyboard.press('Escape');
+        await this.waitForSpinners();
+        return sent;
+    }
+
+    /**
+     * „Customize view“ — the panel „Configure your data view“ listing EVERY column of the view (the grid itself draws only
+     * the columns in sight: Documents has 1543 — the look of 2026-12-08). Read, closed with Escape, nothing saved.
+     * GAP: no data-test on the button or the panel (docs/selectors.md → Gaps: `grid-customize-view`).
+     */
+    async customizeViewText(): Promise<string> {
+        await this.page.getByRole('button', {name: /Customize view/}).first().click();
+        const panel = this.page.locator('.ant-drawer-content-wrapper:visible, .ant-drawer-section:visible, .ant-modal-content:visible')
+            .filter({hasText: /Configure your data view/}).last();
+        await expect(panel, 'the panel „Customize view“').toBeVisible({timeout: 20_000});
+        const text = await panel.innerText();
+        await this.page.keyboard.press('Escape');
+        await expect(panel, 'the panel „Customize view“ closed (nothing saved)').toBeHidden({timeout: 10_000});
+        return text;
     }
 
     /** The grid's view tabs (Default, Active … — an editable antd tab bar), no data-test yet (Gaps: `grid-views`). */
@@ -397,6 +448,17 @@ export class GridPage extends BasePage {
     }
 
     /** An item of the row's actions menu ("Edit", "Remove" …, 1.0.31: the "menu" button at the end of the row). */
+    /** The items of a row's menu (read, the menu closed again with Escape). */
+    async rowMenuItems(row: Locator): Promise<string[]> {
+        await this.rowMenu(row).click();
+        const items = this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item');
+        await expect(items.first(), 'the row menu opens').toBeVisible({timeout: 15_000});
+        const texts = (await items.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        await this.page.keyboard.press('Escape');
+        await expect(items.first()).toBeHidden({timeout: 10_000});
+        return texts;
+    }
+
     async rowAction(row: Locator, action: string | RegExp) {
         // some grids (Inbox › E-mail templates, 1.0.36) show „edit“ / „delete“ as buttons on the row instead of a menu
         const direct = typeof action !== 'string' && /Edit/.test(action.source) ? /^\s*edit\s*$/i : typeof action !== 'string' && /Remove/.test(action.source) ? /^\s*delete\s*$/i : null;

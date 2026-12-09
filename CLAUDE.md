@@ -40,6 +40,10 @@ commands. The runner takes the spec files ONE BY ONE in number order and the age
   is what the developers' agent in the Hostify project analyses and fixes — the agent here never fixes the
   application, it reports (a 404 or a 403 behind a page is a finding, not something to explain away).
 
+**Waiting for the person's decision is not a reason to stop (the QA person, 2026-12-08).** While a question waits for her
+answer, the agent goes on with other work that does not depend on it (another spec, a look, a note, a helper) and says
+what it took up; the work that waits for the answer is left untouched until she replies.
+
 After the run the agent tells the person, in Bulgarian: which specs passed, which have issues and where the
 folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes it to the developers.
 
@@ -235,6 +239,12 @@ The suite now covers every menu, form and function a person of the QA account ca
   the run's report; nothing is written back automatically.
   (The trial of 500 on 2026-12-02 emptied the account e-mail — not a required field, saved empty — and its `finally`
   through the form never ran: both restored by hand.)
+- **Is a record the account's or the platform's? Only by READING (the QA person, 2026-12-08).** Whether an entity is shared by
+  the platform (no account) is checked only by reading an EXISTING record through the API: a record of the account carries
+  `tid` = the account (e.g. a brand `tid: ["f2b3ad65-…"]`); one without `tid` (fixed ids such as `draft`, `management_agreement`)
+  is the platform's. When it cannot be told by reading, the QA person is asked FIRST — no trial record is created to find out.
+  (On 2026-12-08 a trial „QA Model probe 1208“ was created in Settings › Data shape to see the Records page: it had no `tid`;
+  removed at once — 703 stops until the developer answers.)
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)

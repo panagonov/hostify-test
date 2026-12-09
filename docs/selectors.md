@@ -98,3 +98,6 @@ the page object, run the affected specs.
 - `data-test` goes directly on the antd component (the engine's `docs/client/antd-v6.md` says where it lands:
   `Input` → the `<input>`, `Select` → the wrapper, `Switch` → the button, `Modal` → a zero-size root).
 - A repeated element (toolbar, form footer, row menu, tab) gets ONE name used everywhere, not one per page.
+| the grid toolbar's „Customize view“ and its panel „Configure your data view“ (Documents: the grid draws only the columns in sight of 1543 — a field's column is read in the panel; 2026-12-08, 1.0.62) | `grid-customize-view` (button), `grid-customize-view-panel` | `GridPage.customizeViewText` — the button by its name, the panel by its title | the grid toolbar |
+| a column's LIST filter of radios (Document categories › Is contract: `.ant-radio-wrapper` items, labels `yesNo._0` / `yesNo._1` untranslated on 1.0.62) | `filter-option-<value>` | `GridPage.filterOptions` / `filterByOption` — the radio wrapper by its text | the column filter dropdown |
+| Document categories › „Schema view“ toggle and the panel „Document schema“; Expected documents › the matrix panel „Expected documents by month“ (1.0.63) | `documents-schema-toggle`, `documents-schema`, `expectation-matrix` | `DocumentsPages` — by their texts | Other features › Documents |
