@@ -233,7 +233,7 @@ export class FormDrawer extends BasePage {
         await this.closedDropdowns().catch(async () => this.page.keyboard.press('Escape'));
         await this.root.getByRole('textbox', {name: /Subject/}).last().fill(o.subject);
         await this.root.getByRole('textbox', {name: /^\W*Text$/}).last().fill(o.text);
-        await this.root.getByRole('textbox', {name: /Html body/}).last().fill(o.html);
+        await this.root.getByRole('textbox', {name: /Html body/i}).last().fill(o.html);   // "Html body", "HTML body" since 2026-12-09
     }
 
     /** The value a text control shows. */

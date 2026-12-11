@@ -29,7 +29,7 @@ test.describe('200 settings › vat rates', () => {
         for (const rate of ['-5', '150']) {
             // the server's refusal is the check itself (1.0.35: 400, -496 „The rate does not match its type“)
             const release = qaConsole.expectRefusal('POST', /\/api\/vatRate(\?|$)/, 400);
-            const form = await grid.openCreate('Create vat rate');
+            const form = await grid.openCreate(/^Create vat rate$/i);
             await form.fill('name', `${NAME} wrong`);
             await form.fillByLabel('Rate (%)', rate);
             await form.pickFirst('rateType');
@@ -83,7 +83,7 @@ test.describe('200 settings › vat rates', () => {
     test('a VAT rate goes through its form: refused empty, created, read back, edited, removed', async ({page, signInAs, adminApi}, testInfo) => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['settings', 'vatRates'], url: /\/app\/settings\/vatRates/,
-            path: '/settings/vatRates', createTitle: 'Create vat rate', editTitle: /vat rate|QA VAT 9/i,
+            path: '/settings/vatRates', createTitle: /^Create vat rate$/i, editTitle: /vat rate|QA VAT 9/i,
             required: ['name', 'rateType', 'status'], name: NAME,
             fill: async form => {
                 await form.fill('name', NAME);

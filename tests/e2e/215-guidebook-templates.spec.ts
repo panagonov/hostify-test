@@ -9,7 +9,8 @@ import {qaName} from '../fixtures/test-data';
  *
  * Proves: the page opens through the menu; an empty form is refused (Name and Template type required); „QA Guidebook“ is
  * saved with a template type, All listings OFF (it reaches no listing), Active ON — the API gives back the same; the
- * row's Edit sets Language „en“ and the API shows it; the row's Remove deletes it. Nothing is sent to a guest.
+ * row's Edit chooses the Language „English“ (a choice by the language's own name since hydra-guest-guide 1.20.0 — it was
+ * two free letters) and the API shows `en`; the row's Remove deletes it. Nothing is sent to a guest.
  * Creates: guidebookTemplate ×1 (removed at the end). Needs: 003 green.
  */
 const SPEC = '215';
@@ -37,7 +38,7 @@ test.describe('215 listings › guidebook templates', () => {
                 expect(Boolean(r.allListings), 'All listings stays OFF').toBe(false);
                 expect(r.active, 'Active').toBe(true);
             },
-            edit: async form => form.fill('language', 'en'),
+            edit: async form => form.pickSelect('language', 'English'),
             edited: r => expect(r.language, 'the edited Language').toBe('en')
         });
     });

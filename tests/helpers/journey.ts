@@ -23,7 +23,9 @@ export interface FormJourney {
     menu: [group: string, ...items: string[]];
     url: RegExp;
     path: string;
-    createTitle: string;
+    /** The form's title when it creates a record (a RegExp matches it case-insensitively: "Create vat rate" became
+     *  "Create VAT rate" in client texts of 2026-12-09, and the suite runs against the releases before and after). */
+    createTitle: string | RegExp;
     /** The form's title when it edits a record (a RegExp: the drawer is found by it). */
     editTitle: RegExp;
     required: string[];

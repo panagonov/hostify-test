@@ -24,7 +24,7 @@ test.describe('214 listings › faqs', () => {
     test('a question goes through its form: refused empty, created, read back, edited, removed', async ({page, signInAs, adminApi}, testInfo) => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['listingsMenu', 'listingFaqs'], url: /\/app\/listingsMenu\/listingFaqs/,
-            path: '/listingsMenu/listingFaqs', createTitle: 'Create listing faq', editTitle: /listing faq|Is parking free/i,
+            path: '/listingsMenu/listingFaqs', createTitle: /^Create listing faq$/i, editTitle: /listing faq|Is parking free/i,
             required: ['question'], name: NAME, nameField: 'question',
             fill: async form => {
                 await form.fill('question', NAME);
