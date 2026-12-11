@@ -326,7 +326,10 @@ export async function probePage(page: Page, testInfo: TestInfo, surface: string,
     const findings: Finding[] = [];
     if (raw.connectionError) findings.push({severity: 'blocker', tag: 'connection-error', message: 'the "connection error" dialog is open'});
     if (raw.loginModal && !options.expectLogin) findings.push({severity: 'blocker', tag: 'login-modal', message: 'the login form covers the page: no session'});
-    for (const r of raw.results) if (r.status && /error|404|403|500|warning/.test(r.status)) findings.push({severity: 'blocker', tag: `result-${r.status}`, message: r.title || `ant-result ${r.status}`});
+    for (const r of raw.results) if (r.status && /error|404|403|500|warning/.test(r.status)) {
+        const bug = toleratedBy(`result-${r.status}`, page.url(), r.title || '');
+        findings.push(bug ? {severity: 'tolerated', tag: bug, message: `ant-result ${r.status}: ${r.title}`} : {severity: 'blocker', tag: `result-${r.status}`, message: r.title || `ant-result ${r.status}`});
+    }
     for (const n of raw.notifications) findings.push({severity: 'error', tag: 'error-notification', message: n});
     for (const m of raw.messages) findings.push({severity: 'error', tag: 'error-message', message: m});
     for (const k of raw.rawKeys) {

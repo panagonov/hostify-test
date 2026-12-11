@@ -110,6 +110,13 @@ go under **`reports/issues/<version>/<YYYY-MM-DD HH:mm>/`**.
   checked for being fixed. The notes are the map of where to look; their section „Поправени бъгове според
   версията“ lists the `QA-<n>` the release says it fixes (its `fix(QA-<n>)` commits and note lines) — their specs
   run first, and a number there that is not in `bugs/for-verification/` is said to the person.
+- **Release notes BEFORE the failures (the QA person, 2026-12-09).** After a run on a new version (or with releases since the
+  last read) the agent reads `reports/issues/<version>/release-notes.md` FIRST — every release since the last tested one — and
+  only then analyses the failures: a page moved, renamed or removed on purpose (1.0.56: Usage became the super administrator's,
+  the second „Owners“ went away) is a test or inventory cause, not a bug. (On 2026-12-08 the notes were not read first: a
+  question about Usage went to the developer although the notes answered it, and a blank failure screenshot was taken for the
+  app's page.) A failure screenshot is read with the test's steps: it shows the test's `page` at the moment of the failure,
+  which may not be the page that failed.
 - A run against an unknown version (the API could not be asked) files under `reports/issues/unknown/` and says so.
 - **A version released DURING a run** (the QA person, 2026-11-30 — 1.0.43 came out at 13:10 in the middle of one): the
   runner asks the version before and after EVERY spec and writes it in the console, the spec's md and its bugs. A check

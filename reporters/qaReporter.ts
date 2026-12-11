@@ -19,6 +19,8 @@ interface TestRecord {
     expectedStatus: string
     durationMs: number
     error?: string
+    /** the other errors of the check (expect.soft: result.errors after the first — the QA person, 2026-12-09); the signature stays on `error` */
+    softErrors?: string[]
     console: {kind: string; text: string; url?: string; status?: number; page?: string}[]
     findings: {severity: string; tag: string; message: string; at?: string; surface: string}[]
     attachments: string[]
@@ -106,6 +108,7 @@ class QaReporter implements Reporter {
             number: numberOf(test.location.file), file: path.relative(ROOT, test.location.file), title: test.titlePath().slice(2).join(' › '),
             status: result.status, expectedStatus: test.expectedStatus, durationMs: result.duration,
             error: result.error ? plain(`${result.error.message || ''}`).split('\n').slice(0, 12).join('\n') : undefined,
+            softErrors: result.errors.length > 1 ? result.errors.slice(1).map(e => plain(`${e.message || ''}`).split('\n').slice(0, 12).join('\n')).slice(0, 20) : undefined,
             console: [], findings: [], attachments: [], steps: stepTitles(result.steps), spec: specHeader(test.location.file)
         };
         const prefix = `${record.number || '000'}_${safe(test.title)}`;
@@ -174,6 +177,7 @@ class QaReporter implements Reporter {
             // what went wrong — the error, the page's own errors (API, console), the probe's blockers and errors
             lines.push('**What went wrong**', '');
             if (t.error) lines.push('```', t.error, '```');
+            if (t.softErrors?.length) lines.push('', `**The other ${t.softErrors.length} error(s) of the same check (soft)**`, '', ...t.softErrors.flatMap(e => ['```', e, '```']));
             const reported = t.console.filter(c => c.kind !== 'console.warning' && c.kind !== 'tolerated' && c.kind !== 'injected');
             for (const c of reported.slice(0, 10)) lines.push(`- ${c.kind === 'api.status' ? 'the server answered' : c.kind === 'api.failure' ? 'the server refused' : c.kind}: ${c.text.split('\n')[0].slice(0, 200)}${c.url ? ` — \`${c.url.replace(s.baseUrl, '')}\`` : ''}`);
             for (const f of t.findings.filter(f => f.severity === 'blocker' || f.severity === 'error').slice(0, 10)) lines.push(`- on the screen (${f.surface}): ${f.message}${f.at ? ` @ ${f.at}` : ''}`);

@@ -67,6 +67,18 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
             /^https:\/\/aws-hostify-public\.s3\.eu-central-1\.amazonaws\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i.test(url)
             && ((kind === 'request.failed' && text.trim() === 'net::ERR_BLOCKED_BY_ORB') || kind === 'broken-image')
     },
+    // 1.0.63: Settings › Offices › Create office — the address field (`hydraPlugins/hydraLocation/formField`) does not load: the
+    // form shows the ant-result „Component not found“ and the client logs that it cannot find the module. ONLY on the offices
+    // page, ONLY that exact title and the console line that begins with the exact text below, from the app's own bundle (the
+    // stack after it changes with every build). The QA person, 2026-12-09: 701 runs with --tolerate QA-674 so the office's
+    // whole journey is checked; anything else of the form stays red.
+    'QA-674': {
+        what: 'полето за адрес на офиса не се зарежда („Component not found“, hydraLocation/formField)',
+        matches: (kind, url, text) => /^https:\/\/hostify\.bioseek\.eu\/app\/ourFeatures\/ourSettings\/offices([/?#].*)?$/.test(url)
+            ? kind === 'result-error' && text.trim() === 'Component not found'
+            : kind === 'console.error' && text.startsWith(QA_674_TEXT)
+                && /^https:\/\/hostify\.bioseek\.eu\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$/.test(url)
+    },
     // 1.0.31: Guests › Create guest — an e-mail without a domain is refused by the form, and the client logs the refusal
     // as a console error. Tolerated ONLY inside the step that types the wrong e-mail (spec 230, `tolerateDuring`) and only
     // this exact text from the app's own bundle (the QA person, 2026-11-26); anywhere else it stays red.
@@ -99,6 +111,9 @@ const COMPANIONS: Record<string, RegExp> = {
 /** QA-577: the console line of the Google sign-in frame, word for word (1.0.47). */
 const QA_577_TEXT = `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`;
 
+/** QA-674: the start of the console line of the offices' address field, word for word (1.0.63). */
+const QA_674_TEXT = `{name: Object, path: hydraPlugins/hydraLocation/formField, error: Error: Cannot find module './hydraPlugins/hydraLocation/formField/Object'`;
+
 export const COMPANION_MS = 5_000;
 
 const active = (process.env.QA_TOLERATE || '').split(',').map(s => s.trim()).filter(s => KNOWN[s]);
@@ -114,6 +129,9 @@ export const toleratedBy = (kind: string, url: string, text = ''): string | null
  */
 export const toleratedAnswer = (res: {url(): string; status(): number; request(): {method(): string}}): string | null =>
     toleratedBy('api.status', res.url(), `${res.request().method()} ${res.status()}`);
+
+/** Whether this run tolerates the bug (`--tolerate`): for a check that is itself the bug's symptom (701: QA-674). */
+export const tolerating = (bug: string): boolean => active.includes(bug);
 
 export const TOLERABLE =Object.fromEntries(Object.entries(KNOWN).map(([bug, k]) => [bug, k.what]));
 

@@ -904,6 +904,7 @@ const safeName = s => s.replace(/[^\w.-]+/g, '_').slice(0, 60);
 const bugBody = (t, baseUrl, file) => {
     const lines = ['**Какво се обърка**', ''];
     if (t.error) lines.push('```', t.error, '```');
+    if (t.softErrors?.length) lines.push('', `**Още ${t.softErrors.length} грешк(и) в същата проверка (меки)**`, '', ...t.softErrors.flatMap(e => ['```', e, '```']));
     const reported = (t.console || []).filter(c => c.kind !== 'console.warning' && c.kind !== 'tolerated' && c.kind !== 'injected');
     for (const c of reported.slice(0, 10))
         lines.push(`- ${c.kind === 'api.status' ? 'сървърът отговори' : c.kind === 'api.failure' ? 'сървърът отказа' : c.kind === 'pageerror' ? 'грешка в страницата' : c.kind === 'request.failed' ? 'неуспешна заявка' : 'конзола'}: ${c.text.split('\n')[0].slice(0, 200)}${c.url ? ` — \`${c.url.replace(baseUrl, '')}\`` : ''}`);
@@ -937,6 +938,7 @@ const writeIssues = (issuesDir, runDir, runId, file, name, description, verdict,
         lines.push(`## Казус ${n}: ${t.title.split(' › ').slice(-1)[0]}`, '', t.knownSince ? `_Известен от пуска ${t.knownSince} (същата версия) — не е отстранен._` : '_Нов в този пуск._', '');
         lines.push('**Какво се обърка**', '');
         if (t.error) lines.push('```', t.error, '```');
+        if (t.softErrors?.length) lines.push('', `**Още ${t.softErrors.length} грешк(и) в същата проверка (меки)**`, '', ...t.softErrors.flatMap(e => ['```', e, '```']));
         const reported = (t.console || []).filter(c => c.kind !== 'console.warning' && c.kind !== 'tolerated' && c.kind !== 'injected');
         for (const c of reported.slice(0, 10))
             lines.push(`- ${c.kind === 'api.status' ? 'сървърът отговори' : c.kind === 'api.failure' ? 'сървърът отказа' : c.kind === 'pageerror' ? 'грешка в страницата' : c.kind === 'request.failed' ? 'неуспешна заявка' : 'конзола'}: ${c.text.split('\n')[0].slice(0, 200)}${c.url ? ` — \`${c.url.replace(verdict.baseUrl, '')}\`` : ''}`);

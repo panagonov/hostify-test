@@ -305,4 +305,43 @@ export async function idOfSaved(api: ApiHelper, entity: string, name: string, fi
     return hit.id;
 }
 
+/** The columns whose every shown value is Yes or No (a filterable Yes / No column), from the rows on the page. */
+export async function yesNoColumns(grid: GridPage): Promise<string[]> {
+    const keys: string[] = [];
+    for (const c of await grid.columns()) {
+        if (!c.filterable) continue;
+        const cells = (await grid.cellTexts(c.key)).filter(Boolean);
+        if (cells.length && cells.every(v => v === 'Yes' || v === 'No')) keys.push(c.key);
+    }
+    return keys;
+}
+
+/**
+ * A Yes / No column's filter speaks Yes / No (not a translation key) and its Yes leaves only Yes rows; cleared after. The
+ * generic filter of checkGridColumns takes the FIRST option when „Yes“ is not offered (1.0.62/63: `yesNo._0` / `yesNo._1`) —
+ * its failure then says „No left after Yes“ instead of the cause. Soft. (600 keeps its own copy, written first, until it is
+ * re-trialled with this one.)
+ */
+export async function checkYesNoFilter(grid: GridPage, testInfo: TestInfo, pageId: string, key: string): Promise<void> {
+    await test.step(`${pageId}: the filter „${key}“ offers Yes and No, and Yes leaves only Yes`, async () => {
+        const options = await grid.filterOptions(key);
+        testInfo.annotations.push({type: `${pageId} › ${key} — филтър`, description: options.join('; ') || 'No data'});
+        expect.soft(options.map(o => o.replace(/\s*\(\d+\)$/, '')).sort(), `${pageId}: the filter „${key}“ speaks Yes / No (not a translation key)`).toEqual(['No', 'Yes']);
+        const yes = options.some(o => /^Yes\b/.test(o)) ? /^Yes\b/ : options.some(o => /yesNo\._1/.test(o)) ? /yesNo\._1/ : null;
+        if (!yes) {
+            testInfo.annotations.push({type: `${pageId} › ${key}`, description: 'филтърът няма стойност „Да“ — филтриране по „Да“ не се проверява'});
+            return;
+        }
+        try {
+            const sent = await grid.applyFilterOption(key, yes);
+            expect.soft(sent, `${pageId}: the filter „${key} = Yes“ asks the server (a search request)`).toBe(true);
+            const left = await grid.cellTexts(key);
+            expect.soft(left.length, `${pageId}: rows left after „${key} = Yes“`).toBeGreaterThan(0);
+            expect.soft(left.filter(c => c !== 'Yes'), `${pageId}: after „${key} = Yes“ only Yes rows are left`).toEqual([]);
+        } finally {
+            await grid.clearFilters();
+        }
+    });
+}
+
 export type {Page};

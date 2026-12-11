@@ -1,7 +1,7 @@
 import {test, expect} from '../helpers/fixtures';
 import {BasePage} from '../helpers/page-objects/BasePage';
 import {probePage, type ProbeResult} from '../helpers/probe';
-import {pageForRole, signOut} from '../helpers/roles';
+import {pageForRole, signOut, settleBeforeLeaving} from '../helpers/roles';
 import {Seed, reportLeftovers} from '../helpers/seed';
 import {RUN_TAG} from '../fixtures/test-data';
 
@@ -82,11 +82,14 @@ test.describe('333 tasks › the task where it should be seen', () => {
             await test.step('My tasks of the assignee shows it; the booking agent has no My tasks', async () => {
                 await signOut(page);
                 await signInAs('housekeeper');
+                // the housekeeper's home (/operations/tasks) loads its workflow runs late; leaving at once cut them (QA-689, a test cause)
+                await settleBeforeLeaving(page);
                 await base.goto('/operations/myTasks');
                 // My tasks opens on „Today“; the task is tomorrow's
                 await page.getByText(/^\s*Tomorrow\s*$/).first().click();
                 presentable(await probePage(page, testInfo, 'myTasks-housekeeper'));
                 expect.soft(await seenIn('My tasks на QA Housekeeper (Tomorrow)'), 'the task in My tasks of its assignee').toBe(true);
+                await settleBeforeLeaving(page);
                 await signOut(page);
                 await signInAs('bookingAgent');
                 expect.soft((await pageForRole(page, '/operations/myTasks', 'task')).opens, 'the booking agent has no My tasks').toBe(false);

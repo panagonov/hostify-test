@@ -15,6 +15,34 @@ export class InboxPage extends BasePage {
     get send(): Locator { return this.locator('composer-send'); }
     get sendVia(): Locator { return this.locator('composer-send-via'); }
     get noteTab(): Locator { return this.locator('composer-tab-note'); }
+    get replyTab(): Locator { return this.locator('composer-tab-reply'); }
+    get composer(): Locator { return this.locator('inbox-composer'); }
+    get guestContact(): Locator { return this.locator('inbox-guest-contact'); }
+    /** „Hand back to AI“ (1.0.6x) — NEVER pressed: it gives the conversation to the AI assistant. Read only. */
+    get aiHandback(): Locator { return this.locator('inbox-ai-handback'); }
+    get aiState(): Locator { return this.locator('inbox-ai-state'); }
+    /** A message of the conversation (`inbox-message`), by its text. */
+    message(text: string | RegExp): Locator { return this.locator('inbox-message').filter({hasText: text}); }
+    /**
+     * The ways a reply can be sent (`composer-send-via`: Channel / Email / SMS — the look of 2026-12-09, v1.0.63), READ from its
+     * open menu: the text, whether the way is disabled (and why — „Connect a mailbox (Gmail or Microsoft 365) in App Center“)
+     * and whether it is the chosen one (its check mark); the menu is closed again with Escape. NOTHING is picked — the suite
+     * never sends by SMS or a channel, and e-mail needs a mailbox the QA account does not have (801, the QA person 2026-12-09).
+     * GAP: the menu items carry no data-test — their role and text are the fallback (docs/selectors.md).
+     */
+    async sendViaOptions(): Promise<{name: string; disabled: boolean; chosen: boolean; text: string}[]> {
+        await this.sendVia.click();
+        const items = this.page.locator('.ant-dropdown:visible [role=menuitem]');
+        await expect(items.first(), 'the ways to send').toBeVisible({timeout: 15_000});
+        const read = await items.evaluateAll(els => els.map(e => ({
+            text: (e.textContent || '').replace(/\s+/g, ' ').trim(),
+            disabled: e.getAttribute('aria-disabled') === 'true' || /disabled/.test(e.className.toString()),
+            chosen: !!e.querySelector('.anticon-check, [aria-label="check"]')
+        })));
+        await this.page.keyboard.press('Escape');
+        await expect(items.first(), 'the menu of the ways closes').toBeHidden({timeout: 10_000});
+        return read.map(r => ({...r, name: (r.text.match(/^(Channel|E-?mail|SMS|WhatsApp)/i)?.[1] || r.text).replace(/^E-mail$/i, 'Email')}));
+    }
     get savedReplies(): Locator { return this.locator('composer-saved-replies'); }
     get star(): Locator { return this.locator('inbox-star'); }
     get assignee(): Locator { return this.locator('inbox-assignee'); }

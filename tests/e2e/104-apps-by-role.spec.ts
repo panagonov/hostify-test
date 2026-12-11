@@ -2,6 +2,7 @@ import {test, expect} from '../helpers/fixtures';
 import {ChannelPages} from '../helpers/page-objects/ChannelPages';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {menuPagesFor} from '../helpers/navigation';
+import {settleBeforeLeaving} from '../helpers/roles';
 
 /**
  * 104 — Apps by role (1.0.11): every person of the account uses the installed plugins; only the administrator and the
@@ -71,6 +72,8 @@ test.describe('104 apps by role', () => {
     test('housekeeper: the pages of Apps say "Page not found"', async ({page, signInAs}) => {
         test.setTimeout(180_000);
         await signInAs('housekeeper');
+        // the housekeeper's home (/operations/tasks) sends its reads late; leaving at once cut them (QA-682, a test cause)
+        await settleBeforeLeaving(page);
         const apps = new ChannelPages(page);
         for (const id of ['appCenter', ...APPS]) {
             await test.step(`${id} by its address`, async () => {

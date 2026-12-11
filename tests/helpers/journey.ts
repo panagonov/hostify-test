@@ -72,6 +72,10 @@ export async function formJourney(page: import('@playwright/test').Page, signInA
         await grid.search(j.name);
         await expect(grid.row(j.name), `"${j.name}" is in the grid`).toBeVisible({timeout: 30_000});
         const record = await api.read(j.entity, id);
+        // whose record it is — read, never judged here: the account's carries its tid, the platform's has none (the QA person,
+        // 2026-12-09: listingBuilding / listingFaq / guidebookTemplate for QA-538 — feedback/2026-12-09-1-0-63-qa-538-whose-records.md)
+        const tid = Array.isArray((record as any)?.tid) ? (record as any).tid.map(String) : [];
+        testInfo.annotations.push({type: `tid на ${j.entity}`, description: tid.length ? `има: ${tid[0]}` : 'няма — общ за платформата?'});
         j.saved(record);
         if (j.created) await j.created(id, record);
     });

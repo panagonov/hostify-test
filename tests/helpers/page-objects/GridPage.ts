@@ -239,14 +239,23 @@ export class GridPage extends BasePage {
         await this.waitForSpinners();
     }
 
-    /** Clicks a day of the open calendar; pages the months until the day is in view (two years at most). */
+    /**
+     * Clicks a day of the open calendar; pages the months until the day is in view — by the year (« ») while it is a year
+     * or more away, then by the month. The range calendar shows two months: the left one hides its „next“ buttons and the
+     * right one its „prev“ (visibility: hidden) — the VISIBLE button is pressed (800, trial of 2026-12-09: the hidden
+     * „Next month“ of the left month waited out its time on a Daily view date months ahead).
+     */
     async pickDay(day: Date) {
         const title = GridPage.isoDay(day);
         const cell = this.calendar.locator(`td.ant-picker-cell-in-view[title="${title}"]`).first();
-        for (let i = 0; i < 24 && !(await cell.isVisible()); i++) {
-            const shown = await this.calendar.locator('td.ant-picker-cell-in-view[title]').first().getAttribute('title');
-            const back = !!shown && title < shown;
-            await this.calendar.locator(back ? '.ant-picker-header-prev-btn' : '.ant-picker-header-next-btn').first().click();
+        const monthOf = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
+        for (let i = 0; i < 40 && !(await cell.isVisible()); i++) {
+            const shown = (await this.calendar.locator('td.ant-picker-cell-in-view[title]').first().getAttribute('title')) || title;
+            const away = monthOf(title) - monthOf(shown);
+            const button = away < 0
+                ? (away <= -12 ? '.ant-picker-header-super-prev-btn' : '.ant-picker-header-prev-btn')
+                : (away >= 13 ? '.ant-picker-header-super-next-btn' : '.ant-picker-header-next-btn');
+            await this.calendar.locator(button).filter({visible: true}).first().click();
         }
         await expect(cell, `the day ${title} in the calendar`).toBeVisible({timeout: 5000});
         await cell.click();
