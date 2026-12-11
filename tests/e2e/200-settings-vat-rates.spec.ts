@@ -55,7 +55,7 @@ test.describe('200 settings › vat rates', () => {
         const name = `${NAME} kept`;
         const release = qaConsole.expectRefusal('POST', /\/api\/vatRate(\?|$)/, 400);
         try {
-            const form = await grid.openCreate('Create vat rate');
+            const form = await grid.openCreate(/^Create vat rate$/i);
             await form.fill('name', name);
             await form.fillByLabel('Rate (%)', '-5');
             await form.pickFirst('rateType');
