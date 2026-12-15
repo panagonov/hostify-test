@@ -1,21 +1,20 @@
 import {test, expect} from '../helpers/fixtures';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import {probePage, expectPresentable} from '../helpers/probe';
-import {checkCreateForm} from '../helpers/checks';
 import {pageForRole, signOut} from '../helpers/roles';
 import {Seed, reportLeftovers} from '../helpers/seed';
 import {seedStay, factsOf, nightFacts, amount, PRICE, NIGHTS} from '../helpers/reporting';
 
 /**
  * 400 — Other features › Reporting › Nightly facts: one fact per night of our reservation, with its exact numbers.
- * @qa-description: Reporting › Nightly facts — нашата резервация от 3 нощи по 100 € дава 3 факта (по 1 нощ и 100 €); след отмяната — изчезват; таблицата и формата (само отказ на празна, Cancel); правата
+ * @qa-description: Reporting › Nightly facts — нашата резервация от 3 нощи по 100 € дава 3 факта (по 1 нощ и 100 €); след отмяната — изчезват; таблицата без Create (1.0.73); правата
  * @qa-level: regression
  *
  * Proves, on our listing (100 €, no fees), guest and Direct reservation of 3 nights (API — group 6, the QA person
  * 2026-12-01): the nightly facts of the reservation are computed (waited for up to 2 minutes) — exactly 3, one a night on
  * the nights of the stay, each „booked“, 1 booked night, gross revenue 100 € in euro, not cancelled; the grid shows them
- * (searched by our listing); the create form refuses an empty save and is closed with Cancel (a fact typed by hand would
- * distort the reports — never saved); the reservation cancelled (its guards) leaves no night fact of it. Rights: the manager
+ * (searched by our listing); the page offers NO Create (1.0.71 / 1.0.73: the platform super admin's; until 1.0.70 the create
+ * form was refused empty and closed with Cancel); the reservation cancelled (its guards) leaves no night fact of it. Rights: the manager
  * opens the page, the booking agent does not.
  * Creates: listing, guest, reservation (API; cancelled / archived / known leftovers). Needs: 003, 100.
  */
@@ -42,13 +41,15 @@ test.describe('400 reporting › nightly facts', () => {
             }
             await signInAs('admin');
             const grid = new GridPage(page, 'reservationNight');
-            await test.step('the grid shows our nights; the form refuses an empty save and is closed with Cancel', async () => {
+            await test.step('the grid shows our nights; it offers no Create (1.0.73)', async () => {
                 await grid.goto('/ourFeatures/ourReporting/reservationNights');
                 await grid.waitLoaded();
                 expectPresentable(await probePage(page, testInfo, 'reservationNights'));
                 await grid.search(stay.listing.nickname);
                 await expect.poll(async () => grid.rows.count(), {message: `our ${NIGHTS} nights in the grid`, timeout: 30_000}).toBeGreaterThanOrEqual(NIGHTS);
-                await checkCreateForm(grid, testInfo, /Create reservation night|reservation night/i, {expectRequired: ['listing', 'date', 'rowKind']});
+                // 1.0.71 / 1.0.73: „Reporting › Nightly facts … the page offers no create“ — the platform super admin's (the QA person,
+                // 2026-12-11); before, the create form was refused empty and closed with Cancel
+                await expect(grid.createButton, 'no Create for the account\'s administrator (1.0.71 / 1.0.73)').toBeHidden();
             });
             await test.step('the reservation cancelled: its night facts are gone', async () => {
                 await seed.cancel(stay.res.id);

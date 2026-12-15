@@ -138,6 +138,22 @@ export const isGoogleButtonLog = (url: string, method?: string): boolean =>
     /^https:\/\/accounts\.google\.com\/gsi\/log([?#]|$)/i.test(url)
     || (/^https:\/\/play\.google\.com\/log([?#]|$)/i.test(url) && (method === undefined || method.toUpperCase() === 'POST'));
 
+/** QA-577: the console line of the Google sign-in frame, word for word (1.0.47). A new wording is added HERE, for QA-577 alone. */
+export const QA_577_TEXT = `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`;
+const GOOGLE_FRAME_REPORT = /^https:\/\/csp\.withgoogle\.com\/csp\/frame-ancestors\/[0-9a-f]+$/i;
+
+/**
+ * QA-577, the Google button's frame (the QA person, 2026-12-11: „like the button's logs“): recorded „блокирана, очаквана“,
+ * never an error, in every run (not only under --tolerate) — ONLY
+ * - `line`: a console error whose text is EXACTLY `QA_577_TEXT` (its source the report's address below, or none — QA-614);
+ * - `report`: the browser's own report of it, a failed request to EXACTLY `https://csp.withgoogle.com/csp/frame-ancestors/<hex>`
+ *   blocked by the browser (`net::ERR_BLOCKED_BY_ORB`) — and only together with that exact line (console.ts pairs them within
+ *   COMPANION_MS). Anything else stays what it is; any other non-GET to Google stays a STOP (`isGoogleSignIn`).
+ */
+export const googleFrameReport = (kind: string, url: string, text: string): 'line' | 'report' | null =>
+    kind === 'console.error' && text.trim() === QA_577_TEXT && (url === '' || GOOGLE_FRAME_REPORT.test(url)) ? 'line'
+        : kind === 'request.failed' && GOOGLE_FRAME_REPORT.test(url) && text.trim() === 'net::ERR_BLOCKED_BY_ORB' ? 'report' : null;
+
 /** What a forbidden request is, or null: a channel / plugin action, a plan / payment / billing action, an automation
  *  app other than „Automated Tasks“ through the API, or anything of Google but its sign-in button (`fromApi`: the API helper; the browser never installs one). */
 export const forbiddenAction = (method: string, url: string, body?: unknown, fromApi = false): string | null =>

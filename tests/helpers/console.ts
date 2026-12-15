@@ -1,4 +1,4 @@
-import {isGoogleButtonLog} from './channel-guard';
+import {isGoogleButtonLog, googleFrameReport} from './channel-guard';
 import type {Page, TestInfo} from '@playwright/test';
 import {CONFIG} from './env';
 import {toleratedBy, companionOf, COMPANION_MS} from './tolerate';
@@ -57,6 +57,8 @@ export class ConsoleCollector {
     private expectedRefusals: {method: string; url: RegExp; status: number}[] = [];
     /** The moments a new version of the application was announced during the test — see markRelease(). */
     private releases: {at: number; note: string}[] = [];
+    /** when the exact QA-577 console line was seen (googleFrameReport) — its CSP report is expected only next to it */
+    private frameLines: number[] = [];
 
     constructor(private readonly page: Page) {
         const listen = (event: string, handler: (...args: any[]) => void) => {
@@ -177,6 +179,19 @@ export class ConsoleCollector {
         // the Google button's own log refused by the guard (fixtures.ts → channelGuard): expected, never blocking
         if (record.kind === 'request.failed' && record.url && isGoogleButtonLog(record.url) && /ERR_BLOCKED_BY_CLIENT/.test(record.text))
             record = {...record, kind: 'expected', text: `блокирана, очаквана — логът на бутона на Google: ${record.text}`};
+        // QA-577, the Google button's frame (channel-guard.ts → googleFrameReport): the exact console line, and the browser's
+        // blocked report to csp.withgoogle.com only next to that line — „блокирана, очаквана“, never blocking
+        const frame = googleFrameReport(record.kind, record.url || '', record.text);
+        if (frame === 'line') {
+            this.frameLines.push(Date.now());
+            record = {...record, kind: 'expected', text: `блокирана, очаквана — рамката на бутона на Google (QA-577): ${record.text}`};
+            for (const r of this.records)
+                if (r.kind === 'request.failed' && googleFrameReport(r.kind, r.url || '', r.text) === 'report' && Date.now() - Date.parse(r.at) <= COMPANION_MS) {
+                    r.kind = 'expected';
+                    r.text = `блокирана, очаквана — докладът CSP на рамката на Google (QA-577): ${r.text}`;
+                }
+        } else if (frame === 'report' && this.frameLines.some(t => Date.now() - t <= COMPANION_MS))
+            record = {...record, kind: 'expected', text: `блокирана, очаквана — докладът CSP на рамката на Google (QA-577): ${record.text}`};
         if (record.kind === 'api.status' && record.url && this.expectedRefusals.some(e => e.url.test(record.url!) && record.text === `${e.method} ${e.status}`))
             record = {...record, kind: 'expected', text: `очакван отказ: ${record.text}`};
         if (['api.status', 'api.failure', 'request.failed'].includes(record.kind) && record.url && this.injectedUrls.some(p => p.test(record.url!)))

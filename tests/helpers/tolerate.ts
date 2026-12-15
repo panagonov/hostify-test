@@ -7,6 +7,8 @@
  * tolerated record of their check belongs to another tolerated bug (variant „б“ — tools/qa.mjs → countsFor); the
  * tolerated bug itself never is. A bug leaves this list when it is fixed (its specs then run WITHOUT its tolerance).
  */
+import {QA_577_TEXT} from './channel-guard';
+
 const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: string, url: string, text: string) => boolean}> = {
     // the CHANNEL logos (`<site>.tsvetan-54a.workers.dev/logo.png`) blocked by the browser (ERR_BLOCKED_BY_ORB / a broken
     // image): on 2026-11-24 they answer 401 text/html. The PLUGIN logos (hostify-apps.bioseek.eu/plugins/…) were fixed
@@ -108,9 +110,6 @@ export async function tolerateDuring<T>(bug: string, fn: () => Promise<T>): Prom
 const COMPANIONS: Record<string, RegExp> = {
     'QA-450': /^\[(InboxMenuCount|AlertsMenuCount|demoData|hydraPartner)\][^\n]*TypeError: Failed to fetch/
 };
-/** QA-577: the console line of the Google sign-in frame, word for word (1.0.47). */
-const QA_577_TEXT = `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`;
-
 /** QA-674: the start of the console line of the offices' address field, word for word (1.0.63). */
 const QA_674_TEXT = `{name: Object, path: hydraPlugins/hydraLocation/formField, error: Error: Cannot find module './hydraPlugins/hydraLocation/formField/Object'`;
 

@@ -30,6 +30,8 @@ interface TestRecord {
     steps: string[]
     /** What the spec proves — its header comment. */
     spec?: string
+    /** The test's own notes (`testInfo.annotations`: e.g. „tid на <entity>“ — whose record it is; the QA person, 2026-12-09). */
+    notes?: {type: string; description?: string}[]
 }
 
 interface Summary {
@@ -109,7 +111,8 @@ class QaReporter implements Reporter {
             status: result.status, expectedStatus: test.expectedStatus, durationMs: result.duration,
             error: result.error ? plain(`${result.error.message || ''}`).split('\n').slice(0, 12).join('\n') : undefined,
             softErrors: result.errors.length > 1 ? result.errors.slice(1).map(e => plain(`${e.message || ''}`).split('\n').slice(0, 12).join('\n')).slice(0, 20) : undefined,
-            console: [], findings: [], attachments: [], steps: stepTitles(result.steps), spec: specHeader(test.location.file)
+            console: [], findings: [], attachments: [], steps: stepTitles(result.steps), spec: specHeader(test.location.file),
+            notes: result.annotations.length ? result.annotations.map(a => ({type: a.type, description: a.description})) : undefined
         };
         const prefix = `${record.number || '000'}_${safe(test.title)}`;
         for (const a of result.attachments) {
@@ -233,6 +236,13 @@ class QaReporter implements Reporter {
             lines.push(`### ${tag}: ${unique.size} unique texts on ${new Set(items.map(f => f.surface)).size} surfaces`, '');
             for (const u of sorted.slice(0, 60)) lines.push(`- ${u.message}${u.at ? ` @ ${u.at}` : ''} — ${u.surfaces.size} surface(s)${u.surfaces.size <= 3 ? `: ${[...u.surfaces].join(', ')}` : ''}`);
             if (sorted.length > 60) lines.push(`- … ${sorted.length - 60} more (summary.json)`);
+            lines.push('');
+        }
+        // the tests' own notes (whose record it is, what was chosen) — read in the morning (the QA person, 2026-12-09)
+        const noted = s.tests.filter(t => t.notes?.length);
+        if (noted.length) {
+            lines.push('## The tests\' notes', '');
+            for (const t of noted) for (const n of t.notes!) lines.push(`- ${t.number} ${t.title.split(' › ').slice(-1)[0]} — **${n.type}**${n.description ? `: ${n.description}` : ''}`);
             lines.push('');
         }
         lines.push('## Every test', '', '| № | Test | Status | s | Console | Findings |', '|---|---|---|---|---|---|');

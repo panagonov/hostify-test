@@ -4,6 +4,7 @@ import {GridPage} from '../helpers/page-objects/GridPage';
 import {FormDrawer} from '../helpers/page-objects/FormDrawer';
 import {Seed, reportLeftovers} from '../helpers/seed';
 import {qaName, RUN_TAG} from '../fixtures/test-data';
+import {refuseWrites} from '../helpers/look';
 
 /**
  * 503 — Settings › Custom fields + Data shape (group 7, approved 2026-12-01): one text field of the GUESTS, NEVER Required
@@ -120,5 +121,24 @@ test.describe('503 settings › custom fields', () => {
             else testInfo.annotations.push({type: 'почистване', description: String((e as Error)?.message || e).slice(0, 500)});
         }
         if (first) throw first;
+    });
+
+    // 1.0.71 (the QA person, 2026-12-11): „"Show as list column" decides whether a field of your own is a column of the listings
+    // and reservations lists … The field's form opens with its kind, in four sections.“ LOOK ONLY: the Create form of the view
+    // „Listings“ is opened, read and closed with Cancel. On 1.0.76 the control is not there (two sections) — red until the
+    // developer answers (feedback/2026-12-11-1-0-76-custom-field-show-as-list-column-missing.md).
+    test('a listings’ field (1.0.71): the Create form offers „Show as list column“ — looked at, closed with Cancel', async ({page, signInAs}, testInfo) => {
+        const refused = await refuseWrites(page);
+        await signInAs('admin');
+        const grid = new GridPage(page, ENTITY);
+        await grid.goto('/settings/customFields');
+        await grid.waitLoaded();
+        await grid.openView(/^Listings$/);
+        const form = await grid.openCreate('Create custom field');
+        const sections = await form.root.locator('[data-test^="section-"]').evaluateAll(els => els.map(e => (e.getAttribute('data-test') || '').slice(8)));
+        testInfo.annotations.push({type: 'секции на формата', description: sections.join(', ')});
+        await expect.soft(form.control('showAsListColumn'), '„Show as list column“ on the Create form of a listings’ field (1.0.71)').toBeVisible({timeout: 10_000});
+        await form.cancel();
+        expect(refused, 'nothing was written').toEqual([]);
     });
 });

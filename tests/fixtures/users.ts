@@ -4,7 +4,7 @@
  * share ONE known password (`QA_USERS_PASSWORD` of .env, the administrator's when unset). The administrator itself is
  * made by 002 (`QA_ADMIN_EMAIL`). E-mails end in `.test`: nothing is ever delivered.
  */
-export type QaRole = 'admin' | 'manager' | 'propertyManager' | 'revenueManager' | 'bookingAgent' | 'accountant' | 'teamSupervisor' | 'housekeeper';
+export type QaRole = 'admin' | 'manager' | 'propertyManager' | 'revenueManager' | 'bookingAgent' | 'accountant' | 'teamSupervisor' | 'housekeeper' | 'maintenanceTechnician';
 
 export interface QaUser {
     role: QaRole
@@ -24,7 +24,10 @@ export const QA_USERS: Record<Exclude<QaRole, 'admin'>, QaUser> = {
     bookingAgent: {role: 'bookingAgent', roleLabel: 'Booking Agent', name: 'QA Booking Agent', email: 'qa.booking.agent@hostify-qa.test'},
     accountant: {role: 'accountant', roleLabel: 'Accountant', name: 'QA Accountant', email: 'qa.accountant@hostify-qa.test'},
     teamSupervisor: {role: 'teamSupervisor', roleLabel: 'Team Supervisor', name: 'QA Team Supervisor', email: 'qa.team.supervisor@hostify-qa.test'},
-    housekeeper: {role: 'housekeeper', roleLabel: 'Housekeeper', name: 'QA Housekeeper', email: 'qa.housekeeper@hostify-qa.test'}
+    housekeeper: {role: 'housekeeper', roleLabel: 'Housekeeper', name: 'QA Housekeeper', email: 'qa.housekeeper@hostify-qa.test'},
+    // 1.0.69: „the housekeeper's experience with the task app, its own and its team's tasks, their issues and expenses, no money
+    // and no guest contacts; it reads the units' cleaning state but does not change it“ (the QA person, 2026-12-11: in 100 and 102)
+    maintenanceTechnician: {role: 'maintenanceTechnician', roleLabel: 'Maintenance technician', name: 'QA Maintenance Technician', email: 'qa.maintenance.technician@hostify-qa.test'}
 };
 
 /**

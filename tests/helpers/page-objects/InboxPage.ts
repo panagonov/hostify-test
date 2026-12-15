@@ -90,4 +90,9 @@ export class InboxPage extends BasePage {
     option(text: RegExp): Locator {
         return this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item, .ant-select-dropdown:visible .ant-select-item-option, .ant-popover:visible [role=menuitem], .ant-popover:visible li, .ant-popover:visible button').filter({hasText: text}).first();
     }
+
+    /** Settings › Messaging › Undo send (1.0.74: 30 s by default when the account never chose a value) — looked at, never changed. */
+    get undoSend(): Locator {
+        return this.page.locator('[data-test="messaging-undo-send"]').first();
+    }
 }

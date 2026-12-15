@@ -76,6 +76,7 @@ const calendarServiceMenu = async (page: import('@playwright/test').Page): Promi
 test.describe('800 calendar service — the fifteen pages, look only', () => {
     test.setTimeout(1_500_000);
 
+    // the sorting and filtering per column are the three tests after this one (point В, 2026-12-11)
     test('administrator: Calendar Service holds the fifteen pages; each opens, is presentable, its columns, views and total (= the API count) are there; nothing is written', async ({page, signInAs, adminApi}, testInfo) => {
         const refused = await refuseWrites(page);
         await signInAs('admin');
@@ -109,18 +110,47 @@ test.describe('800 calendar service — the fifteen pages, look only', () => {
                 expect.soft(shown, `${p.id}: the grid's total is the API count of ${p.entity}`).toBe(counted);
                 // Create: its state only — never pressed (the question of 2026-12-08)
                 if (await grid.createButton.count() && await grid.createButton.isVisible()) creates.push(p.id);
-                if (GRID_CHECKED.includes(p.id)) {
-                    // the Yes / No columns (Occupies nights, Closed, Available …) by their own check: the generic one picks the
-                    // FIRST option when „Yes“ is not offered (trial 2026-12-09: „No“ left after „Yes“)
-                    const yesNo = await yesNoColumns(grid);
-                    await checkGridColumns(grid, testInfo, {skipFilter: yesNo});
-                    for (const key of yesNo) await checkYesNoFilter(grid, testInfo, p.id, key);
-                }
             });
         }
         testInfo.annotations.push({type: 'Create (не е натиснат)', description: `${creates.length} от ${ALL.length}: ${creates.join(', ')}`});
         expect(refused, 'nothing was written while the pages were looked at').toEqual([]);
     });
+
+    // The grid checks of the pages with rows, ONE TEST PER KIND (point В, the QA person, 2026-12-11): each kind is its own bug —
+    // the sort by character code (QA-693), the number filter that leaves out its upper bound (QA-690), the Yes / No filters
+    // speaking `yesNo._0` / `_1` (seen at QA-673) — so each has its own signature and one never hides another.
+    const gridOf = async (page: import('@playwright/test').Page, p: typeof PAGES[number]) => {
+        const grid = new GridPage(page, p.entity);
+        await grid.goto(`${BASE}/${p.id}`);
+        await expect(page).toHaveURL(new RegExp(`${BASE}/${p.id}(\\?|$)`));
+        await grid.waitLoaded();
+        await grid.clearFilters();
+        return grid;
+    };
+    const KINDS: {kind: 'sort' | 'filter' | 'yesNo'; title: string}[] = [
+        {kind: 'sort', title: 'administrator: every column of the Calendar Service pages with rows sorts in order, both ways; nothing is written'},
+        {kind: 'filter', title: 'administrator: every column filter of the Calendar Service pages with rows keeps the rows of its value (the number ranges included); nothing is written'},
+        {kind: 'yesNo', title: 'administrator: the Yes / No filters of the Calendar Service pages speak Yes / No and filter; nothing is written'},
+    ];
+    for (const {kind, title} of KINDS) {
+        test(title, async ({page, signInAs}, testInfo) => {
+            const refused = await refuseWrites(page);
+            await signInAs('admin');
+            for (const p of PAGES.filter(x => GRID_CHECKED.includes(x.id))) {
+                await test.step(`${p.id}: ${kind === 'sort' ? 'every column sorts' : kind === 'filter' ? 'every column filters' : 'the Yes / No filters'}`, async () => {
+                    const grid = await gridOf(page, p);
+                    // the Yes / No columns (Occupies nights, Closed, Available …) by their own check: the generic one picks the
+                    // FIRST option when „Yes“ is not offered (trial 2026-12-09: „No“ left after „Yes“)
+                    const yesNo = await yesNoColumns(grid);
+                    const keys = (await grid.columns()).map(c => c.key);
+                    if (kind === 'sort') await checkGridColumns(grid, testInfo, {skipFilter: keys});
+                    if (kind === 'filter') await checkGridColumns(grid, testInfo, {skipSort: keys, skipFilter: yesNo});
+                    if (kind === 'yesNo') for (const key of yesNo) await checkYesNoFilter(grid, testInfo, p.id, key);
+                });
+            }
+            expect(refused, 'nothing was written while the grids were sorted and filtered').toEqual([]);
+        });
+    }
 
     test('the records are the account\'s: every page\'s sample carries our tid', async ({adminApi}) => {
         // a derived record of another account would be a leak (the documents' categories, 2026-12-08) — read, never created

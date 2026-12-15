@@ -20,7 +20,7 @@ const PORTAL = 'Portal access status';
  *
  * Proves: the Users page opens for the administrator and is presentable; the Create user form behaves (fields, an
  * empty save refused); a user of every role that needs no listing (manager, revenue manager, booking agent, accountant,
- * team supervisor, housekeeper — the property manager is locked to "Selected listings" and comes with the listings, 2xx) exists — created through the form when missing, with the known password of .env
+ * team supervisor, housekeeper, maintenance technician (1.0.69, added 2026-12-11) — the property manager is locked to "Selected listings" and comes with the listings, 2xx) exists — created through the form when missing, with the known password of .env
  * (`QA_USERS_PASSWORD`, else the administrator's); each of them signs in through the API; an INVITED person
  * (`qa.invited@hostify-qa.test`, status "Invited", no password) exists — created through the form when missing; every
  * column of the grid sorts and filters; the grid keeps every action inside its actions column (1.0.10: no column

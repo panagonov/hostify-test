@@ -89,6 +89,12 @@ that ships the attribute is deployed.
 | the grid toolbar's „Export ▾“ (Reservations and every grid: the button's name is „export Export down“) | `grid-export` | `GridPage.openExport` — the button by its name | the grid toolbar |
 | the invoice's Issuer (Finance › Invoices › Create invoice: the combobox „* Issuer“; `fromCompany` is on its form item, not seen on the combobox) | `fromCompany` on the select | `InvoicePage.issuer` — the combobox by its name | the invoice form |
 
+## Gaps — found 2026-12-11 (version 1.0.76, the new things of 1.0.64–1.0.76), not yet in the engine
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| a grid row's selection checkbox and the header's selection menu („Select all“, „Edit selected“, „Export selected“ — Listings, 1.0.71) | `grid-row-select`, `grid-selection-menu` | `GridPage.rowTick` (`.ant-table-selection-column input[type="checkbox"]`), `GridPage.selectionMenu` (`.ant-table-thead .ant-table-selection-extra`) | Hydra grid (antd Table `rowSelection`) |
+
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
 

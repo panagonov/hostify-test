@@ -7,10 +7,11 @@ import {pageOpensFor, signOut} from '../helpers/roles';
 import {refuseWrites} from '../helpers/look';
 import {Seed, reportLeftovers} from '../helpers/seed';
 import {RUN_TAG} from '../fixtures/test-data';
+import {activeTenant} from '../helpers/env';
 
 /**
  * 801 — Inbox › Unified inbox: how a reply to OUR guest would go — LOOK ONLY (group 11; the QA person 2026-12-09).
- * @qa-description: Unified inbox — само гледане: как би тръгнал отговор до наш гост — Channel и Email изключени без пощенска кутия, SMS по подразбиране; нищо не се пише и Send никога не се натиска; E-mail log без ред; правата на ролите
+ * @qa-description: Unified inbox — само гледане: как би тръгнал отговор до наш гост — Channel и Email изключени без пощенска кутия, SMS по подразбиране; нищо не се пише и Send никога не се натиска; E-mail log без ред; Undo send 30 s по подразбиране (1.0.74); правата на ролите
  * @qa-level: regression
  *
  * The plan was ONE hand-written e-mail to our guest. The trial of 2026-12-09 (v1.0.63) showed it cannot be sent: the account has
@@ -110,6 +111,27 @@ test.describe('801 inbox › a reply to our guest, look only', () => {
             testInfo.annotations.push({type: 'почистване', description: String((cleanupError as Error)?.message || cleanupError).slice(0, 400)});
         }
         if (first) throw first;
+    });
+
+    // 1.0.74 (the QA person, 2026-12-11 — look only): „an account that never chose a value now waits 30 seconds before a team
+    // reply leaves“. The account's record is read (no `undoSendSeconds` = never chosen) and Settings › Messaging is looked at.
+    test('Undo send (1.0.74): an account that never chose a value shows 30 seconds in Settings › Messaging; looked at, never changed', async ({page, signInAs, adminApi}, testInfo) => {
+        const refused = await refuseWrites(page);
+        const id = activeTenant().id;
+        expect(id, 'the account\'s id is known (.qa/tenants.json)').toBeTruthy();
+        const account: any = await adminApi.read('tenant', id!);
+        const stored = account?.undoSendSeconds;
+        testInfo.annotations.push({type: 'Undo send в акаунта', description: stored === undefined || stored === null ? 'не е избирана (няма undoSendSeconds)' : `${stored} s`});
+        await signInAs('admin');
+        const base = new BasePage(page);
+        await base.goto('/settings/messagingSettings');
+        await base.settle(20_000);
+        const inbox = new InboxPage(page);
+        await expect(inbox.undoSend, 'Undo send is on the page').toBeVisible({timeout: 30_000});
+        if (stored === undefined || stored === null) await expect(inbox.undoSend, 'never chosen → 30 seconds (1.0.74)').toHaveText(/^\s*30 seconds\s*$/);
+        else await expect(inbox.undoSend, `the account's own value (${stored} s)`).toContainText(String(stored));
+        expectPresentable(await probePage(page, testInfo, 'messaging-settings'));
+        expect(refused, 'nothing was written').toEqual([]);
     });
 
     test('rights: the booking agent opens the Unified inbox (looks only); the accountant is refused it', async ({page, signInAs}) => {

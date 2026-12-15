@@ -280,6 +280,28 @@ const signatureOf = (file, t) => {
     return `${file}|${t.title}|${first.replace(/\d{2,}/g, '#').slice(0, 160)}${cause ? ` ⟂ ${causeOf(cause)}` : ''}|${api}`;
 };
 
+/**
+ * Point A (the QA person, 2026-12-11): a waiting bug judged by ITS OWN check when the test failed for another reason. The
+ * own check is `bug.meta.ownCheck` (set when the signature's first line is generic — QA-466–468) or the first line of the
+ * signature without „Error: “. The spec notes „стигната проверка: <message>“ right before that assertion
+ * (`tests/helpers/reached.ts`). Returns null (not reached — proves nothing), 'passed' (reached, its error is not among
+ * the test's errors) or 'failed' (reached, its error is there — first or soft).
+ */
+const REACHED = 'стигната проверка';
+const normalised = s => String(s ?? '').replace(/"/g, "'").replace(/\d{2,}/g, '#').trim().slice(0, 160);
+const ownCheckOf = bug => {
+    if (bug.meta.ownCheck) return String(bug.meta.ownCheck);
+    const first = String(bug.meta.signature || '').split('|')[2] || '';
+    return first.split(' ⟂ ')[0].replace(/^Error:\s*/, '');
+};
+const ownVerdict = (check, bug) => {
+    const own = normalised(ownCheckOf(bug));
+    if (!check || !own) return null;
+    if (!(check.notes || []).some(n => n.type === REACHED && normalised(n.description) === own)) return null;
+    const lines = [check.error, ...(check.softErrors || [])].map(e => normalised(String(e || '').split('\n').find(l => l.trim()) || '').replace(/^Error:\s*/, ''));
+    return lines.includes(own) ? 'failed' : 'passed';
+};
+
 /** release-notes.md of a version, written once: its release and every release after the previous known version. */
 const writeReleaseNotes = (versionDir, info, previousVersion) => {
     const file = path.join(versionDir, 'release-notes.md');
@@ -723,9 +745,15 @@ const run = async () => {
                     console.log(`   ✖ ${bug.meta.bug || ''}: поправката НЕ е потвърдена → bugs/needs-new-fix/${bug.file}`);
                 } else if (tolerated.length && check && (tolerated.includes(bug.meta.bug) || (toleratedCount(check) && !countsFor(check, bug.meta.bug, tolerated)))) {
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — ${tolerated.includes(bug.meta.bug) ? 'самият бъг е толериран в този пуск' : `в проверката има толерирани записи на самия бъг или на непознат: ${toleratedSummary(check)}`}; остава в bugs/for-verification/`);
-                } else if (!check || check.status !== check.expectedStatus) {
+                } else if (check && check.status !== check.expectedStatus && check.status !== 'skipped' && ownVerdict(check, bug) === 'failed') {
+                    // point A: its own step was reached and failed again (first or soft error) — the test's other failures do not matter
+                    bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — своята проверка („${ownCheckOf(bug)}“) е достигната в пуска ${runId} (версия ${vAfter}) и пада отново → за нов фикс`);
+                    console.log(`   ✖ ${bug.meta.bug || ''}: своята проверка е достигната и пада → bugs/needs-new-fix/${bug.file}`);
+                } else if (!check || check.status !== check.expectedStatus && (check.status === 'skipped' || ownVerdict(check, bug) !== 'passed')) {
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — проверката ${check ? (check.status === 'skipped' ? 'не се изпълни' : 'падна по друга причина') : 'липсва в пуска'}; остава в bugs/for-verification/`);
                 } else {
+                    // passed — the whole check, or (point A) its own step reached and clean while the test failed for another reason
+                    const ownOnly = check.status !== check.expectedStatus ? ` — своята проверка („${ownCheckOf(bug)}“) е достигната и минава; тестът падна по друга причина` : '';
                     // verified only after TWO runs of one version (the QA person, 2026-11-17) — the version THIS spec saw
                     // (2026-11-30): the first pass is a line
                     const earlier = [...bugs.passesOn(bug, vAfter)].filter(r => r !== runId);
@@ -733,11 +761,11 @@ const run = async () => {
                     const with450 = check && toleratedCount(check) ? ` — мина с толерирани ${toleratedSummary(check)}` : '';
                     if (with450) passedTolerated.push(`${bug.meta.bug || bug.file} — ${name} „${bug.meta.test}“${with450}`);
                     if (earlier.length) {
-                        bugs.move(ROOT, bug, 'verified', `${stamp} — проверено в пуска ${runId} (версия ${vAfter}): проверката минава — втори пуск на версията (преди: ${earlier.join(', ')})${with450}`);
-                        console.log(`   ✔ ${bug.meta.bug || ''}: поправката е потвърдена (втори пуск на ${vAfter})${with450} → bugs/verified/${bug.file}`);
+                        bugs.move(ROOT, bug, 'verified', `${stamp} — проверено в пуска ${runId} (версия ${vAfter}): проверката минава — втори пуск на версията (преди: ${earlier.join(', ')})${with450}${ownOnly}`);
+                        console.log(`   ✔ ${bug.meta.bug || ''}: поправката е потвърдена (втори пуск на ${vAfter})${with450}${ownOnly} → bugs/verified/${bug.file}`);
                     } else {
-                        bugs.note(bug, `${stamp} — минава в пуска ${runId} (версия ${vAfter}) — първи път на тази версия; verified след втори пуск на ${vAfter}${with450}`);
-                        console.log(`   ◐ ${bug.meta.bug || ''}: проверката минава — първи път на ${vAfter}${with450}; остава в bugs/for-verification/ до втори пуск`);
+                        bugs.note(bug, `${stamp} — минава в пуска ${runId} (версия ${vAfter}) — първи път на тази версия; verified след втори пуск на ${vAfter}${with450}${ownOnly}`);
+                        console.log(`   ◐ ${bug.meta.bug || ''}: проверката минава — първи път на ${vAfter}${with450}${ownOnly}; остава в bugs/for-verification/ до втори пуск`);
                     }
                 }
             }

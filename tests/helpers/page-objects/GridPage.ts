@@ -332,6 +332,22 @@ export class GridPage extends BasePage {
         await waiting;
     }
 
+    /** The checkbox that ticks a row (the grid's selection column) — ticking writes nothing. */
+    rowTick(row: Locator): Locator {
+        return row.locator('.ant-table-selection-column input[type="checkbox"], .ant-checkbox-input').first();
+    }
+
+    /** The selection menu of the header (antd `.ant-table-selection-extra`): its items, read and closed again (1.0.71: what a
+     *  ticked selection offers — Edit selected, Export selected …). A GAP: no data-test (docs/selectors.md). */
+    async selectionMenu(): Promise<string[]> {
+        await this.page.locator('.ant-table-thead .ant-table-selection-extra').first().click();
+        const items = this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item');
+        await expect(items.first(), 'the selection menu opens').toBeVisible({timeout: 10_000});
+        const texts = (await items.allInnerTexts()).map(t => t.trim());
+        await this.page.keyboard.press('Escape');
+        return texts;
+    }
+
     row(text: string | RegExp): Locator {
         return this.rows.filter({hasText: text}).first();
     }

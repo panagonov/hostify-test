@@ -231,7 +231,9 @@ The suite now covers every menu, form and function a person of the QA account ca
   person, 2026-12-01 evening); every other request to Google, any request to Google that is not a GET, and any write of the
   app's own Google sign-in is a STOP. The button's own logs — `accounts.google.com/gsi/log` and ONLY the exact
   `POST https://play.google.com/log` (sent by the loaded button itself, e.g. when the session's sign-in window opens; the QA
-  person, 2026-12-03) — are still blocked, but recorded „блокирана, очаквана“, never a STOP (`isGoogleButtonLog`). Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
+  person, 2026-12-03) — are still blocked, but recorded „блокирана, очаквана“, never a STOP (`isGoogleButtonLog`). The frame of the button (QA-577; the QA person, 2026-12-11) likewise: ONLY the console line of EXACTLY the QA-577 text and the
+  browser's blocked report to EXACTLY `https://csp.withgoogle.com/csp/frame-ancestors/<hex>` next to it are „блокирана, очаквана“
+  in every run (`googleFrameReport`); a new wording widens QA-577 for that wording alone; every other non-GET to Google stays a STOP. Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
 - **Apps › API keys and Apps › Webhook subscriptions: forbidden for now, look only (the QA person, 2026-12-03)** — an API key
   is access to the account from outside, a webhook sends the account's data out to an address. No key and no subscription is
   created, edited or tested („Send test“); the pages and their forms are only looked at (a form closed with Cancel). Webhook

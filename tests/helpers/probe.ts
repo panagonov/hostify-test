@@ -1,3 +1,4 @@
+import {expect} from '@playwright/test';
 import type {Page, TestInfo} from '@playwright/test';
 import {CONFIG} from './env';
 import {toleratedBy} from './tolerate';
@@ -369,3 +370,15 @@ export const expectPresentable = (result: ProbeResult): void => {
     const lines = failing.slice(0, 12).map(f => `- [${f.severity}/${f.tag}] ${f.message}${f.at ? ` @ ${f.at}` : ''}`);
     throw new Error(`${result.surface}: the screen is not presentable (${failing.length}):\n${lines.join('\n')}`);
 };
+
+/**
+ * The same judgement as a SOFT error (point Б, the QA person, 2026-12-11): the test goes on to the checks after it —
+ * 320's create-invoice screen must not stop the check of QA-564 behind it. The error's first line is the same as
+ * `expectPresentable`'s, so the bug it files keeps its signature.
+ */
+export const expectPresentableSoft = (result: ProbeResult): void => {
+    const failing = result.findings.filter(f => f.severity === 'blocker' || f.severity === 'error' || (CONFIG.strictVisual && f.severity === 'review'));
+    const lines = failing.slice(0, 12).map(f => `[${f.severity}/${f.tag}] ${f.message}${f.at ? ` @ ${f.at}` : ''}`);
+    expect.soft(lines, `${result.surface}: the screen is not presentable (${failing.length}):`).toEqual([]);
+};
+

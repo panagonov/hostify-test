@@ -52,9 +52,14 @@ export async function checkGridColumns(grid: GridPage, testInfo: TestInfo, optio
             // one WORD of the first row's value (the longest, 4+ letters): what a person types into a column filter —
             // a word as the search index splits it (indexWordsOf), the filter matching the start of a word
             const words = indexWordsOf(sample).filter(w => w.length >= 4);
-            const value = (words.sort((a, b) => b.length - a.length)[0] || sample.split(/\s+/)[0]).slice(0, 40);
+            // a value with no letters (an amount, a count) is filtered by its whole number („3 000.00 €“ → 3000), not by a word of it
+            // (its decimals kept — „100.00“ stays „100.00“, so the bugs filed by the word keep their signature; a date is no amount)
+            const decimals = (/[.,](\d{1,2})\D*$/.exec(sample.trim()) || ['', ''])[1].length;
+            const value = !/\p{L}/u.test(sample) && !/[\/:]|\d{4}-\d{2}-\d{2}/.test(sample) && Number.isFinite(numberOf(sample))
+                ? numberOf(sample).toFixed(decimals)
+                : (words.sort((a, b) => b.length - a.length)[0] || sample.split(/\s+/)[0]).slice(0, 40);
             await test.step(`filter the column "${label}" by "${value}" (its filter icon), then Clear all`, async () => {
-                const kind = await filterColumn(grid, column, value);
+                const kind = await filterColumn(grid, column, value, sample);
                 if (kind === 'date') {
                     await filterColumnByDay(grid, column, sample, notes);
                     return;
@@ -66,7 +71,9 @@ export async function checkGridColumns(grid: GridPage, testInfo: TestInfo, optio
                 try {
                     const left = await grid.cellTexts(column.key);
                     expect.soft(left.length, `rows after filtering "${label}" by "${value}" (a value of the first row)`).toBeGreaterThan(0);
-                    for (const cell of left) expect.soft(cell.toLowerCase(), `a row left after filtering "${label}" by "${value}"`).toContain(value.toLowerCase());
+                    // a number filter: the rows left hold the NUMBER of the first row („3 000.00 €“ = 3000), not its text
+                    if (kind === 'number') for (const cell of left) expect.soft(numberOf(cell), `a row left after filtering "${label}" by ${numberOf(sample)}`).toBe(numberOf(sample));
+                    else for (const cell of left) expect.soft(cell.toLowerCase(), `a row left after filtering "${label}" by "${value}"`).toContain(value.toLowerCase());
                 } finally {
                     // the filter lives in the user's saved view: a failed check must not leave it for the next spec
                     await grid.clearFilters();
@@ -135,7 +142,16 @@ async function filterColumnByDay(grid: GridPage, column: GridColumn, sample: str
 }
 
 /** Drives the column's filter dropdown by what it shows: a text / number input, a list of options, or nothing known. */
-async function filterColumn(grid: GridPage, column: GridColumn, value: string): Promise<'text' | 'number' | 'option' | 'date' | 'unknown'> {
+/** The number a cell shows — „3 000.00 €“, „€1,250.50“, „-12“ → 3000, 1250.5, -12 (separators of thousands dropped); NaN when none. */
+export const numberOf = (text: string): number => {
+    const t = String(text || '').replace(/[\s\u00a0\u202f]/g, '').replace(/[^\d.,-]/g, '');
+    if (!/\d/.test(t)) return NaN;
+    // the last . or , with 1–2 digits after it is the decimal point; every other separator is a thousands one
+    const m = /^(.*?)[.,](\d{1,2})$/.exec(t);
+    return Number(m ? `${m[1].replace(/[.,]/g, '')}.${m[2]}` : t.replace(/[.,]/g, ''));
+};
+
+async function filterColumn(grid: GridPage, column: GridColumn, value: string, sample = value): Promise<'text' | 'number' | 'option' | 'date' | 'unknown'> {
     const page = grid.page;
     await grid.header(column.key).locator('.ant-table-filter-trigger').click();
     const dropdown = page.locator('.ant-table-filter-dropdown:visible').last();
@@ -171,8 +187,9 @@ async function filterColumn(grid: GridPage, column: GridColumn, value: string): 
         else await options.first().click();
         await page.keyboard.press('Escape');
         kind = 'option';
-    } else if (await numberInputs.count() >= 1 && /^\d/.test(value)) {
-        const n = value.replace(/[^\d.-]/g, '');
+    } else if (await numberInputs.count() >= 1 && Number.isFinite(numberOf(sample))) {
+        // the whole number of the first row, not one word of it („3 000.00“ gave „000.00“ — 800, 2026-12-11)
+        const n = String(numberOf(sample));
         await numberInputs.first().fill(n);
         if (await numberInputs.count() >= 2) await numberInputs.nth(1).fill(n);
         kind = 'number';
@@ -205,7 +222,11 @@ export async function checkCreateForm(grid: GridPage, testInfo: TestInfo, title:
     const form = await grid.openCreate(title);
     const surface = options.surface || `form-${grid.entity}`;
     expectPresentable(await probePage(grid.page, testInfo, surface));
-    const tabs = await form.root.locator('[data-test^="tab-"]').evaluateAll(els => els.map(e => e.getAttribute('data-test') || '').map(t => t.slice(4)).filter(Boolean));
+    // the form's own tabs only: a translated field's language tabs (`tab-agreementText-es`, data-node-key "es") are inside a
+    // section and visible only when it is open — they are seen with it (215 / QA-653, analysed 2026-12-11)
+    const tabs = await form.root.locator('[data-test^="tab-"]').evaluateAll(els => els
+        .filter(e => { const key = e.getAttribute('data-node-key') || ''; return !(/^[a-z]{2}(-[A-Za-z]{2})?$/.test(key) && (e.getAttribute('data-test') || '').endsWith(`-${key}`)); })
+        .map(e => e.getAttribute('data-test') || '').map(t => t.slice(4)).filter(Boolean));
     for (const tab of tabs.slice(1)) {
         await form.openTab(tab);
         expectPresentable(await probePage(grid.page, testInfo, `${surface}-${tab}`));

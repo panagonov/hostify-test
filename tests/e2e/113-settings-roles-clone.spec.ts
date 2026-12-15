@@ -1,5 +1,6 @@
 import {test, expect} from '../helpers/fixtures';
 import {RolesPage} from '../helpers/page-objects/RolesPage';
+import {reached} from '../helpers/reached';
 import {rememberCreated, forgetCreated} from '../helpers/state';
 
 /**
@@ -41,6 +42,7 @@ test.describe('113 settings › roles › clone', () => {
                 await expect(roles.cloneDialog, 'the dialog closes after Clone').toBeHidden({timeout: 30_000});
                 const created = (await adminApi.search<any>(ENTITY, {size: 200})).filter(r => !idsBefore.has(r.id));
                 for (const r of created) rememberCreated(ENTITY, {id: r.id, name: r.name_en ?? r.name}, SPEC);
+                reached(testInfo, 'one new role, the copy');   // QA-491's own check (point A)
                 expect(created.length, 'one new role, the copy').toBe(1);
                 expect.soft(created.map(r => r.name_en ?? r.name), 'the copy carries the name typed in the dialog').toEqual([NAME]);
                 expect(await adminApi.count(ENTITY), 'the roles are one more').toBe(before + 1);

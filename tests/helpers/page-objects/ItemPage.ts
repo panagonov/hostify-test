@@ -129,6 +129,11 @@ export class ItemPage extends BasePage {
         return this.tabNames();
     }
 
+    /** A listing's Guest guide tab body (1.0.69; `data-test="guest-guide-tab"`, its „What the guest sees“ card `guest-guide-sees`). */
+    get guestGuide(): Locator {
+        return this.page.locator('[data-test="guest-guide-tab"]').first();
+    }
+
     get activePanel(): Locator {
         return this.page.locator('.ant-tabs-tabpane-active').first();
     }

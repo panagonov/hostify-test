@@ -11,7 +11,7 @@ import {refuseWrites} from '../helpers/look';
  *
  * Proves, for the administrator: each page opens by its address and is presentable; its buttons and switches are where
  * they were and their state (enabled / disabled, on / off) is written into the report; NOT ONE write leaves the browser.
- * Never pressed (the QA person, 2026-11-17 … 2026-12-01): Process rules › New / Generate with AI; Security › Save, the
+ * Never pressed (the QA person, 2026-11-17 … 2026-12-01): Process rules › New rule (1.0.76; before: New / Generate with AI); Security › Save, the
  * sign-in code, Sign out all users; Messaging › Save, Translate automatically (the AI), Connect a mailbox (an outside
  * service); Notifications › Save, any switch; Privacy (GDPR) › Save, the retention policy (it anonymises guests for good);
  * Booking Sites › Create (a public site); Demo data › Generate / Delete (only 002 wipes); AI assistant › anything (the
@@ -19,8 +19,10 @@ import {refuseWrites} from '../helpers/look';
  * otherwise. Rights: the manager reaches Messaging, Notifications is the administrator's.
  * Creates: nothing. Needs: 003, 100.
  */
-const PAGES: {key: string; path: string; buttons: string[]; never: string[]}[] = [
-    {key: 'processRules', path: '/settings/workflowDefinitions', buttons: ['workflow-ai-generate'], never: ['workflow-ai-generate', 'grid-create']},
+/** `absent`: controls a release took away — read, they must not be there (1.0.76: Process rules has ONE „New rule“, the old
+ *  Generate with AI and Create are gone; the QA person, 2026-12-11). */
+const PAGES: {key: string; path: string; buttons: string[]; never: string[]; absent?: string[]}[] = [
+    {key: 'processRules', path: '/settings/workflowDefinitions', buttons: ['workflow-new-rule'], never: ['workflow-new-rule', 'workflow-ai-generate', 'grid-create'], absent: ['workflow-ai-generate', 'grid-create']},
     {key: 'security', path: '/settings/securitySettings', buttons: ['security-save', 'account-2fa', 'account-logout-all', 'account-idle-minutes', 'account-session-hours'], never: ['security-save', 'account-2fa', 'account-logout-all']},
     {key: 'messaging', path: '/settings/messagingSettings', buttons: ['messaging-save', 'messaging-auto-translate', 'messaging-mailbox-app-center'], never: ['messaging-save', 'messaging-auto-translate', 'messaging-mailbox-app-center']},
     {key: 'notifications', path: '/settings/notificationSettings', buttons: ['notification-settings-save', 'notification-doubleBooking-inApp', 'notification-doubleBooking-email'], never: ['notification-settings-save']},
@@ -59,6 +61,7 @@ test.describe('510 settings — look only', () => {
                     states.push(`${b}: ${s}`);
                     expect.soft(s, `${p.key}: „${b}“ is on the page`).not.toBe('няма го');
                 }
+                for (const b of p.absent || []) expect.soft(await stateOf(page, b), `${p.key}: „${b}“ is gone`).toBe('няма го');
                 if (states.length) testInfo.annotations.push({type: `${p.key} — състояние`, description: states.join('; ')});
             });
         }

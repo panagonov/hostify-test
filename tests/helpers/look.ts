@@ -15,7 +15,8 @@ import type {Page, Request} from '@playwright/test';
 //   `aiCredit/mine` (the balance) and `aiWork/list` — reads; refused, they failed every look's console
 // + Document categories › Schema view reads a category's schema: `document/loadDocumentSchema` (1.0.63)
 // + the Unified inbox asks which ways a reply can go: `inboxThread/sendMethods` (the look of 2026-12-09, v1.0.63 — Channel / Email / SMS)
-const READS_BY_POST = /^\/(document\/loadDocumentSchema|assistant\/credit|aiCredit\/mine|aiWork\/list|user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus|sendMethods)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats)|automationApp\/state|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
+// appliance/guideOfPlace (1.0.69): the listing's Guest guide tab reads its guide by POST {"listing":{"id":…}} — captured blocked 2026-12-11
+const READS_BY_POST = /^\/(document\/loadDocumentSchema|assistant\/credit|aiCredit\/mine|aiWork\/list|user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus|sendMethods)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats)|automationApp\/state|appliance\/guideOfPlace|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
 /** The menu's counter of a section marked as read when its page opens — exactly `PUT /notification {"index":"<section>"}`. */
 const COUNTER_READ = (method: string, path: string, body: string | null) => method === 'PUT' && path === '/notification' && /^\{"index":"\w+"\}$/.test((body || '').replace(/\s/g, ''));
 
@@ -27,6 +28,13 @@ export async function refuseWrites(page: Page): Promise<string[]> {
         const p = r.url().split('/api')[1]?.split('?')[0] || '';
         if (r.method() === 'POST' && READS_BY_POST.test(p)) return route.fallback();
         if (COUNTER_READ(r.method(), p, r.postData())) return route.fallback();
+        // 1.0.76: the app asks the assistant's attachments by itself at every start — `POST /assistant/attachments` with an EMPTY
+        // body `{}` (like /assistant/credit); seen 2026-12-11 (captured blocked: body {}). Only the empty body passes — an
+        // attachment sent to the assistant is never a read (the AI: look, never act)
+        if (r.method() === 'POST' && p === '/assistant/attachments' && (r.postData() || '').replace(/\s/g, '') === '{}') return route.fallback();
+        // 1.0.69: the rental agreement template's form reads its placeholders — `POST /rentalAgreementTemplate/agreementPlaceholders`
+        // with an EMPTY body `{}` (captured blocked 2026-12-11); only the empty body passes
+        if (r.method() === 'POST' && p === '/rentalAgreementTemplate/agreementPlaceholders' && (r.postData() || '').replace(/\s/g, '') === '{}') return route.fallback();
         // the person's own grid / dashboard / pivot settings (any method) — not the account's data
         if (/^\/(gridDecorator|gridCustomField|sharedGridView|dashboardDecorator|pivotDecorator|userUiState)\b/i.test(p)) return route.fallback();
         refused.push(`${r.method()} ${p}`);

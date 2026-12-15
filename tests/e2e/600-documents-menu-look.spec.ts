@@ -48,7 +48,7 @@ const PAGES: {id: string; entity: string; grid: boolean; columns: RegExp[]; view
 ];
 const ALL = PAGES.map(p => p.id);
 const CONTRACT_PAGES = ['contracts', 'contractLifecycle', 'contractStatuses', 'documentCategories'];
-const ROLES: Record<Exclude<QaRole, 'admin' | 'propertyManager' | 'teamSupervisor' | 'housekeeper'>, string[]> = {
+const ROLES: Record<Exclude<QaRole, 'admin' | 'propertyManager' | 'teamSupervisor' | 'housekeeper' | 'maintenanceTechnician'>, string[]> = {
     manager: ALL,
     accountant: ALL,
     revenueManager: ALL.filter(id => !CONTRACT_PAGES.includes(id)),

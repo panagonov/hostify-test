@@ -2,7 +2,8 @@ import {test, expect} from '../helpers/fixtures';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import {InvoicePage} from '../helpers/page-objects/InvoicePage';
 import {refuseWrites} from '../helpers/look';
-import {probePage, expectPresentable} from '../helpers/probe';
+import {probePage, expectPresentable, expectPresentableSoft} from '../helpers/probe';
+import {reached} from '../helpers/reached';
 import {Seed, money, reportLeftovers} from '../helpers/seed';
 import {rememberCreated} from '../helpers/state';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
@@ -71,7 +72,8 @@ test.describe('320 finance › invoices', () => {
                 await inv.closeLines();
                 await expect(inv.items, 'the line in Items').toContainText(LINE);
                 await expect(inv.items, 'its amount').toContainText(/100[.,]00/);
-                expectPresentable(await probePage(page, testInfo, 'create-invoice'));
+                // soft (point Б, the QA person, 2026-12-11): the screen's findings must not stop the check of QA-564 below
+                expectPresentableSoft(await probePage(page, testInfo, 'create-invoice'));
             });
 
             await test.step('without a client the save is refused; with our guest it is saved as a Draft', async () => {
@@ -99,7 +101,9 @@ test.describe('320 finance › invoices', () => {
                 expect(d.status, 'a DRAFT').toBe('draft');
                 expect(d.toCompany?.name, 'the client').toBe(guest.name);
                 const lines = [...(d.items || []), ...(d.fullItemsList || [])];
-                expect.soft(lines.some(l => JSON.stringify(l).includes(LINE)), `the line „${LINE}“ is saved (1.0.42 look: items [] — the line is not sent)`).toBe(true);
+                const lineSaved = `the line „${LINE}“ is saved (1.0.42 look: items [] — the line is not sent)`;
+                reached(testInfo, lineSaved);   // QA-564's own check (point A)
+                expect.soft(lines.some(l => JSON.stringify(l).includes(LINE)), lineSaved).toBe(true);
                 // the prices are lists of {value, currency} (1.0.42)
                 expect.soft(money(Array.isArray(d.final_price) ? d.final_price[0] : d.final_price), 'the final price 2 × 50 = 100').toBe(100);
             });
