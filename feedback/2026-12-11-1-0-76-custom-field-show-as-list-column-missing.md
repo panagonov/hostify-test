@@ -1,7 +1,7 @@
 ---
 title: 1.0.76 — Settings › Custom fields: „Show as list column“ (1.0.71) is not on the Create form
 date: 2026-12-11
-status: new — a question to the developer (503 is red on it until the answer)
+status: fixed 2026-12-16 (build-engine 1.5.485, client/main 1.5.243, build-config 1.0.519 — QA-696): Create from Listings / Reservations / Guests starts with that record kind
 severity: medium
 ---
 

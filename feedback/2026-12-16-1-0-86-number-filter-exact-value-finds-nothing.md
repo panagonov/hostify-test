@@ -1,7 +1,7 @@
 ---
 title: QA-690 (висок): след поправката в 1.0.85 числовият филтър с точна стойност (2 = 2) не намира нищо
 date: 2026-12-16
-status: new            # new | covered by <spec> (<date>) | fixed <date> | not a defect — <reason>
+status: fixed 2026-12-16 (client/main 1.5.242, QA-690)   # new | covered by <spec> (<date>) | fixed <date> | not a defect — <reason>
 severity: high         # blocker | high | medium | low
 ---
 
