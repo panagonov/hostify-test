@@ -351,8 +351,9 @@ export class GridPage extends BasePage {
         // a tree toggle is not an action: antd's expand icon, and any button that opens / closes its row (`aria-expanded` —
         // the ▸ of Reporting › Listing performance's pivot rows, QA-569 on 1.0.46: a test defect)
         // the count link of Document categories („N documents“, a folder icon, 1.0.76) opens the category's documents — a value
-        // of the row, not an action (QA-694 declined „тест“, the QA person 2026-12-15). GAP: no data-test — icon + text.
-        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon):not([aria-expanded])')
+        // of the row, not an action (QA-694 declined „тест“, the QA person 2026-12-15). Every count field is such a link
+        // (Brands' „3 listings“ — QA-581 / QA-583): `data-test="count-field"` since client 1.5.247; before it, icon + text.
+        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon):not([aria-expanded]):not([data-test="count-field"])')
             .filter({hasNot: this.page.locator('.anticon-folder-open')})
             .or(row.locator('td:not(.actions) button:has(.anticon-folder-open)').filter({hasNotText: /^\s*\d+\s+documents?\s*$/i}));
     }

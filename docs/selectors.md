@@ -105,6 +105,12 @@ that ships the attribute is deployed.
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
 
+## Gaps — added in the engine on 2026-12-16 (client 1.5.247), NOT yet deployed (after 1.0.86)
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| a grid row's count link („3 listings“ of a brand, „48 documents“ of a document category) — a value, not an action (QA-694, QA-581 / QA-583) | `count-field` | the documents' folder icon + „N documents“ (`buttonsOutsideActions`) | `components/gridField/CountField.tsx` |
+
 ## Rules
 
 - A spec never writes a selector — it calls a page object.
