@@ -10,13 +10,14 @@ import {qaName, RUN_TAG} from '../fixtures/test-data';
  * @qa-description: Settings › Reservation sources — източник „QA …“ (Direct / Other, никакъв канал): отказ на празна и на комисионна извън 0–100, запис, четене през API, в списъка Source на нова резервация, редакция, изтриване; системните — само по състояние
  * @qa-level: regression
  *
- * Proves (the approved scenario): an empty form is refused (Name, Source type, Channel code — 1.0.47); a commission of 150
+ * Proves (the approved scenario): an empty form is refused (Name, Source type); Channel code is marked required only for a
+ * Channel source (QA-639: marked for every type until 1.0.86, so a Direct source could not be saved); a commission of 150
  * and of −5 is refused (accepted → a finding); „QA Source <run>“ saved and read back, not a system source; it is offered by
  * the Source list of a new reservation from the Calendar (the dialog closed with Cancel — nothing booked); the system
  * sources' Edit and Remove are read by their state (enabled / disabled — never pressed) and they are the same before and
  * after; the edit renames it; Remove deletes it.
- * Channel code: the form marks it required, but the server refuses a channel code for a source that is not a channel
- * („-335 Channel sources need a channel; other source types cannot have one“, 1.0.48) — so it is left empty.
+ * Channel code: the server refuses a channel code for a source that is not a channel („-335 Channel sources need a channel;
+ * other source types cannot have one“, 1.0.48) — so it is left empty for our Direct / Other source.
  * Creates: reservationSource ×1 (removed). Needs: 003.
  */
 const SPEC = '506';
@@ -35,12 +36,17 @@ test.describe('506 settings › reservation sources', () => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['settings', 'reservationSources'], url: /\/app\/settings\/reservationSources/,
             path: '/settings/reservationSources', createTitle: 'Create reservation source', editTitle: /reservation source|QA Source/i,
-            required: ['name', 'sourceType', 'channelCode'], name: NAME,
+            required: ['name', 'sourceType'], name: NAME,
             fill: async form => {
                 await form.fill('name', NAME);
+                // Channel code is required for a Channel source only (QA-639) — read on the mark, nothing saved as Channel
+                const channelMark = form.root.locator('.ant-form-item').filter({has: page.locator('[data-test="channelCode"]')}).first().locator('label.ant-form-item-required');
+                await form.pickSelect('sourceType', /^Channel$/);
+                await expect(channelMark, 'Channel code is required for a Channel source').toHaveCount(1);
                 await form.pickSelect('sourceType', SOURCE_TYPE);
+                await expect(channelMark, 'Channel code is not required for a Direct / Other source (QA-639)').toHaveCount(0);
                 // no channel code: the server refuses one for a source that is not a channel (1.0.48: „-335 Channel sources need a
-                // channel; other source types cannot have one“) — although the form marks the field required
+                // channel; other source types cannot have one“)
                 for (const wrong of ['150', '-5']) {
                     await form.fillByLabel('Default commission percent', wrong); // no data-test (a GAP)
                     await form.save();
