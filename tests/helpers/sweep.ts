@@ -50,7 +50,11 @@ export const AWAITING_INVENTORY_FOR_ROLES: Record<string, string> = {
     documentManagement: 'Documents (група; в inventory само за superAdmin)', filesAndFolders: 'Files and folders (само superAdmin в inventory)',
     contracts: 'Contracts (само superAdmin в inventory)', contractLifecycle: 'Contract lifecycle (само superAdmin в inventory)',
     contractStatuses: 'Contract statuses (само superAdmin в inventory)', documentCategories: 'Document categories (само superAdmin в inventory)',
-    documentRelations: 'Document relations (само superAdmin в inventory)'
+    documentRelations: 'Document relations (само superAdmin в inventory)',
+    // The inventory of 1.0.86 (2026-12-16) gives Recycle bin to the administrator alone — the manager cannot read the bin
+    // (QA-704). 1.0.86 still offers it to the manager; the client of the next release does not. 705 checks it; delete the
+    // entry once QA-704 is verified.
+    recycleBin: 'Recycle bin (QA-704: до клиент 1.5.241 менюто я дава и на мениджъра — проверява го 705)'
 };
 
 /** Nodes of the bar that are not pages of the menu — defined by the Sidebar, which never presses them. */
