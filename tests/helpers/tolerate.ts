@@ -8,6 +8,9 @@
  * tolerated bug itself never is. A bug leaves this list when it is fixed (its specs then run WITHOUT its tolerance).
  */
 import {QA_577_TEXT} from './channel-guard';
+import {CONFIG} from './env';
+/** The application's origin as a regex source (qa.config.json / .env — the QA person, 2026-12-16: one place for the address). */
+const APP = CONFIG.baseUrl.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: string, url: string, text: string) => boolean}> = {
     // the CHANNEL logos (`<site>.tsvetan-54a.workers.dev/logo.png`) blocked by the browser (ERR_BLOCKED_BY_ORB / a broken
@@ -26,13 +29,13 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
         what: 'грешката „EventEmitter error whn try to add result in event“ в конзолата',
         matches: (kind, url, text) => kind === 'console.error'
             && text.trim() === 'EventEmitter error whn try to add result in event'
-            && /^https:\/\/hostify\.bioseek\.eu\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$/.test(url)
+            && new RegExp(String.raw`^${APP}\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$`).test(url)
     },
     // QA-507 (confirmed, 1.0.29+): every page of Inbox asks POST /api/security/accounts (removed with the master / sub
     // accounts) and gets a 404. ONLY that exact answer; anything else of the page stays red. For the Inbox specs (group 3).
     'QA-507': {
         what: 'POST /api/security/accounts → 404 на страниците на Inbox',
-        matches: (kind, url, text) => kind === 'api.status' && /^https:\/\/hostify\.bioseek\.eu\/api\/security\/accounts$/.test(url) && text === 'POST 404'
+        matches: (kind, url, text) => kind === 'api.status' && new RegExp(String.raw`^${APP}\/api\/security\/accounts$`).test(url) && text === 'POST 404'
     },
     // 1.0.47: the sign-in page's „Sign in with Google“ frame — now and then the browser reports that accounts.google.com is
     // framed against Google's report-only `frame-ancestors 'self'`, and its report to csp.withgoogle.com is blocked (ORB).
@@ -50,7 +53,7 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
     'QA-580': {
         what: 'непреведеният ключ „monthShort._11“ в календарите (декември)',
         matches: (kind, url, text) => kind === 'raw-key' && text === 'monthShort._11'
-            && /^https:\/\/hostify\.bioseek\.eu\/app\//.test(url)
+            && new RegExp(String.raw`^${APP}\/app\/`).test(url)
     },
     // 1.0.47+: the task's record page (`/app/operations/tasks/<id>/info`, an id like „VvNlQaIB05zkctHJe1Wo“) has its tabs ABOVE the title and a grey page —
     // checkRecordLook's two facts, ONLY on that page and only these values (the QA person, 2026-12-04: 332 with
@@ -58,7 +61,7 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
     'QA-575': {
         what: 'страницата на задачата: табовете над заглавието и сив фон rgb(245, 245, 245)',
         matches: (kind, url, text) => kind === 'record-look'
-            && /^https:\/\/hostify\.bioseek\.eu\/app\/operations\/tasks\/[A-Za-z0-9_-]{8,40}\/info(\?.*)?$/i.test(url)
+            && new RegExp(String.raw`^${APP}\/app\/operations\/tasks\/[A-Za-z0-9_-]{8,40}\/info(\?.*)?$`, 'i').test(url)
             && (text === 'tabs above the title' || text === 'background rgb(245, 245, 245)')
     },
     // 1.0.47+: the checklist photos of a task (`POST /api/upload/image`, taskPhoto) answer 404 on S3 and the browser blocks
@@ -76,10 +79,10 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
     // whole journey is checked; anything else of the form stays red.
     'QA-674': {
         what: 'полето за адрес на офиса не се зарежда („Component not found“, hydraLocation/formField)',
-        matches: (kind, url, text) => /^https:\/\/hostify\.bioseek\.eu\/app\/ourFeatures\/ourSettings\/offices([/?#].*)?$/.test(url)
+        matches: (kind, url, text) => new RegExp(String.raw`^${APP}\/app\/ourFeatures\/ourSettings\/offices([/?#].*)?$`).test(url)
             ? kind === 'result-error' && text.trim() === 'Component not found'
             : kind === 'console.error' && text.startsWith(QA_674_TEXT)
-                && /^https:\/\/hostify\.bioseek\.eu\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$/.test(url)
+                && new RegExp(String.raw`^${APP}\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$`).test(url)
     },
     // 1.0.31: Guests › Create guest — an e-mail without a domain is refused by the form, and the client logs the refusal
     // as a console error. Tolerated ONLY inside the step that types the wrong e-mail (spec 230, `tolerateDuring`) and only
@@ -89,7 +92,7 @@ const KNOWN: Record<string, {what: string; stepOnly?: boolean; matches: (kind: s
         stepOnly: true,
         matches: (kind, url, text) => kind === 'console.error'
             && text.trim() === '{message: Input a valid email address, values: Object, errorFields: Array(1), outOfDate: false}'
-            && /^https:\/\/hostify\.bioseek\.eu\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$/.test(url)
+            && new RegExp(String.raw`^${APP}\/app\/static\/js\/main\.[0-9a-f]+\.js(\?[\d.]+)?$`).test(url)
     }
 };
 

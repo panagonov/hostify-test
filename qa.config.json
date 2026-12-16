@@ -1,0 +1,4 @@
+{
+  "//": "The ONE place of the application's address (the QA person, 2026-12-16: the application moved to next.hostify.com). .env's QA_BASE_URL / QA_API_URL win over it; tests/helpers/env.ts and tools/lib/appUrl.mjs read it.",
+  "baseUrl": "https://next.hostify.com"
+}

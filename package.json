@@ -2,7 +2,7 @@
   "name": "hostify-qa",
   "version": "0.1.0",
   "private": true,
-  "description": "Hostify production QA suite: numbered Playwright journeys against https://hostify.bioseek.eu/app/",
+  "description": "Hostify production QA suite: numbered Playwright journeys against https://next.hostify.com/app/",
   "scripts": {
     "qa:setup": "npm install && npx playwright install chromium",
     "qa:run": "node tools/qa.mjs run",

@@ -3,7 +3,7 @@
 Guidance for Claude Code in this repository. Rules and pointers only; the detail lives in `docs/`.
 
 This repository is ONE project of its own: the automated QA suite of Hostify, run against the production
-application **https://hostify.bioseek.eu/app/** by the QA person. It is not the Hostify code base — the QA
+application **https://next.hostify.com/app/** (until 2026-12-16: hostify.bioseek.eu; the address lives in ONE place — `qa.config.json`, .env may override it) by the QA person. It is not the Hostify code base — the QA
 person has access to this repository only. Nothing here is generated; everything is edited directly.
 **Answer the person ONLY in Bulgarian — no exceptions**, including the short messages between steps, the
 progress notes and the questions (the QA person, 2026-11-10: never Russian, never English to the person).
@@ -51,6 +51,11 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
 
 - **Day, until 18:00**: ONLY writing tests and short trials — as much as a test needs to work (`npx playwright test …`,
   headless). **No official run** (`qa.mjs run`) in the day.
+- **Trials ONE BY ONE (the QA person, 2026-12-16)** — never two trials (or a trial and a look that writes) at the same time in the
+  same account: they disturb each other (the grids' totals, the person's saved grid search, the „Demo data is ready“ dialog at
+  sign-in — the parallel trials of 2026-12-16 failed on exactly these). The next trial starts when the previous one has ended.
+- **A test that changes the person's own settings puts them back at its end (the QA person, 2026-12-16)** — a calendar's view
+  and day, a grid's search / filters / view, the Calendar's View switches (Prices …): read before, restored in `finally`.
 - **Night, from 18:30 until 01:00 by default** (the computer rests after it) — the official runs, headless,
   `caffeinate -i`, each of the first two TWICE:
   1) the specs of the bugs in `bugs/for-verification/` (the developer's fixes);
@@ -226,18 +231,26 @@ The suite now covers every menu, form and function a person of the QA account ca
   and the pivot's box „Describe what you want to see“: never (the AI).
 - **„Sign in with Google“ (1.0.46/47; the QA person, 2026-12-01)** — never pressed. The network guard
   (`tests/helpers/channel-guard.ts`, `isGoogleSignIn`) lets only the button load (`accounts.google.com/gsi/client`, `/style`,
-  `/button`, its font from `fonts.gstatic.com`), Google Fonts by GET and Google Maps by GET (`maps.googleapis.com` — the map,
+  `/button`, its font from `fonts.gstatic.com`, and — the QA person, 2026-12-16 — GET only of addresses starting with
+  `https://ssl.gstatic.com/_/gsi/`, the button's style and script), Google Fonts by GET and Google Maps by GET (`maps.googleapis.com` — the map,
   its tiles, the address search `/maps/api/place|geocode` — and `maps.gstatic.com`; the listing pages, the wizard 211; the QA
   person, 2026-12-01 evening); every other request to Google, any request to Google that is not a GET, and any write of the
   app's own Google sign-in is a STOP. The button's own logs — `accounts.google.com/gsi/log` and ONLY the exact
   `POST https://play.google.com/log` (sent by the loaded button itself, e.g. when the session's sign-in window opens; the QA
-  person, 2026-12-03) — are still blocked, but recorded „блокирана, очаквана“, never a STOP (`isGoogleButtonLog`). The frame of the button (QA-577; the QA person, 2026-12-11) likewise: ONLY the console line of EXACTLY the QA-577 text and the
+  person, 2026-12-03) — are still blocked, but recorded „блокирана, очаквана“, never a STOP (`isGoogleButtonLog`). Likewise ONLY the exact
+  `POST https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo` (the QA person,
+  2026-12-16 — the map of Listings › a listing › Info sends it by itself, 1.0.86): blocked, „блокирана, очаквана“, not a STOP; every
+  other non-GET to Google stays a STOP. The frame of the button (QA-577; the QA person, 2026-12-11) likewise: ONLY the console line of EXACTLY the QA-577 text and the
   browser's blocked report to EXACTLY `https://csp.withgoogle.com/csp/frame-ancestors/<hex>` next to it are „блокирана, очаквана“
   in every run (`googleFrameReport`); a new wording widens QA-577 for that wording alone; every other non-GET to Google stays a STOP. Tests sign in with the form (`data-test="login-button"`), never with `login-google`.
 - **Apps › API keys and Apps › Webhook subscriptions: forbidden for now, look only (the QA person, 2026-12-03)** — an API key
   is access to the account from outside, a webhook sends the account's data out to an address. No key and no subscription is
   created, edited or tested („Send test“); the pages and their forms are only looked at (a form closed with Cancel). Webhook
   deliveries: look only.
+- **Platform admin › Accounts › Remove (1.0.87: erases an account with everything it owns): NEVER (the QA person, 2026-12-16)** —
+  the guard refuses it EXPLICITLY (`tests/helpers/channel-guard.ts`, `isAccountRemoval`: a DELETE of an account and any request
+  whose path names an account's purge / erase / removal); a try is a STOP. The demo-data wipe of 002 (`/api/demoData/remove`) is
+  not an account's removal.
 - **Other features › Settings › Recycle bin (1.0.84; the QA person, 2026-12-15): look only** — never Restore, Delete permanently
   or Empty bin. Restore and Empty are GET requests in the client, so the guard refuses them whatever the method
   (`tests/helpers/channel-guard.ts`, `isRecycleBinAction`); reading the bin is allowed.
@@ -280,6 +293,16 @@ The suite now covers every menu, form and function a person of the QA account ca
   only then write the expectation. A test is never changed only to become green: not another fee item, another amount or
   an expectation of 0 picked because it passes. A check that proves nothing (a 0 € a broken record gives as well) is not
   a check.
+
+## ⚠ The goal: „full“ for EVERY function (the QA person, 2026-12-16)
+
+The target level of every function of the application is **full**: the form (an empty one refused, a record saved, read
+back through the API, edited, removed), the links to the other records, the rights per role, the exact values.
+**„Look only“ stays only where full is forbidden or blocked** — forbidden for now (the sections above), waiting for the
+developer (`feedback/`), no access (403) — and ALWAYS with its reason and what is needed for full (the QA person's
+permission, the developer's answer or fix). The specs that are „look only“ today are raised to full group by group, each
+group proposed first (functions, scenarios) and coded only after the QA person's „да“. The coverage report
+(`reports/coverage/`) measures the distance to this goal.
 
 ## ⚠ Traces: never in git, never published (the QA person, 2026-11-23)
 

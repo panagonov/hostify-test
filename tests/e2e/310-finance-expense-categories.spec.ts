@@ -26,7 +26,7 @@ test.describe('310 finance › expense categories', () => {
             path: '/finance/costCategories', createTitle: 'Create expense category', editTitle: /expense category|QA Cost/i,
             required: [], name: NAME, nameField: 'name_en', // Name (en) is marked required on its TAB („* Name (en)“), not on the field
             fill: async form => {
-                for (const tab of ['es', 'fr', 'pt', 'en']) await form.root.getByRole('tab', {name: new RegExp(`Name \\(${tab}\\)`)}).click();
+                for (const tab of ['es', 'fr', 'pt', 'en']) await form.languageTab('name', tab).click();
                 await form.fill('name_en', NAME);
                 await form.setSwitch('visibleToOwner', true);
                 await form.setSwitch('active', true);

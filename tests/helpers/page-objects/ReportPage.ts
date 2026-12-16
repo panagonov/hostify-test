@@ -11,9 +11,12 @@ export class ReportPage extends BasePage {
         super(page);
     }
 
-    /** A period button by its text („This month“, „Next 12 months (on the books)“) — a read. */
+    /**
+     * A period button by its text („This month“, „Next 12 months (on the books)“) — a read. 1.0.86: the periods are tabs
+     * (`role="tab"`) and each has a hidden `button[data-pill]` copy (measured for the „…“ overflow) — only the visible one.
+     */
     period(text: RegExp): Locator {
-        return this.page.locator('button, .ant-segmented-item').filter({hasText: text}).first();
+        return this.page.locator('[role="tab"], button, .ant-segmented-item').filter({hasText: text, visible: true}).first();
     }
 
     /** A button of the report's toolbar by its text („Excel“, „Export page CSV“). */

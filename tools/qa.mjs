@@ -53,6 +53,7 @@ import * as night from './lib/night.mjs';
 import * as traces from './lib/traces.mjs';
 import * as traceNet from './lib/traceNet.mjs';
 import * as settingsGuard from './lib/settingsGuard.mjs';
+import {apiUrlOf} from './lib/appUrl.mjs';
 import * as secrets from './lib/secrets.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -154,7 +155,7 @@ const fetchVersion = async ({save = true} = {}) => {
 /** One try of fetchVersion: 'unknown' (with `error`) when the server does not answer. */
 const askVersionOnce = async () => {
     const env = readEnv();
-    const base = (env.QA_API_URL || `${(env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
+    const base = apiUrlOf(env);
     const result = {version: 'unknown', releases: [], checkedAt: new Date().toISOString(), baseUrl: base};
     const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
     try {
@@ -186,7 +187,7 @@ const askVersionOnce = async () => {
  */
 const versionProbe = () => {
     const env = readEnv();
-    const base = (env.QA_API_URL || `${(env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
+    const base = apiUrlOf(env);
     const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
     let token = null;
     const signIn = async () => {
@@ -615,7 +616,7 @@ const run = async () => {
     const info = await fetchVersion();
     const askVersion = versionProbe();
     // ── a full copy of the account's settings (Account, Reporting, Formulas) — READ ONLY; compared at the end (2026-12-03) ──
-    const apiBase = (envFile.QA_API_URL || `${(envFile.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '')}/api`).replace(/\/+$/, '');
+    const apiBase = apiUrlOf(envFile);
     const settingsWho = {email: account.adminEmail || envFile.QA_ADMIN_EMAIL, password: envFile.QA_ADMIN_PASSWORD};
     const settingsTenant = tenants.active(ROOT)?.id || readJson(path.join(QA_DIR, 'state.json'), {})?.tenantId || null;
     let settingsBefore = null, settingsError = null;

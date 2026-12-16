@@ -37,7 +37,7 @@ test.describe('202 settings › fee items', () => {
                 path: `/settings/${item.page}`, createTitle: 'Create fee item', editTitle: new RegExp(`fee item|${item.name}`, 'i'),
                 required: ['feeItemType', 'chargeType', 'status'], name: item.name, nameField: 'name_en',
                 fill: async form => {
-                    for (const tab of ['es', 'fr', 'pt', 'en']) await form.root.getByRole('tab', {name: new RegExp(`Name \\(${tab}\\)`)}).click();
+                    for (const tab of ['es', 'fr', 'pt', 'en']) await form.languageTab('name', tab).click();
                     await form.fill('name_en', item.name);
                     testInfo.annotations.push({type: 'Type / Charge type', description: `${await form.pickFirst('feeItemType', item.type)} / ${await form.pickFirst('chargeType', item.charge)}`});
                     await form.pickFirst('status', /Active/i);

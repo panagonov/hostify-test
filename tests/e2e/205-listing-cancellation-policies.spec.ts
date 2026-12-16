@@ -45,7 +45,7 @@ test.describe('205 listings › cancellation policies', () => {
                 expect(JSON.stringify(r), 'the English guest description').toContain('free cancellation up to 7 days');
             },
             edit: async form => {
-                for (const tab of ['es', 'fr', 'pt', 'en']) await form.root.getByRole('tab', {name: new RegExp(`\\(${tab}\\)`)}).click();
+                for (const tab of ['es', 'fr', 'pt', 'en']) await form.languageTab('guestDescription', tab).click();
                 await form.fill('guestDescription_en', 'QA: free cancellation up to 14 days.');
             },
             edited: r => expect(JSON.stringify(r), 'the edited English description').toContain('free cancellation up to 14 days')

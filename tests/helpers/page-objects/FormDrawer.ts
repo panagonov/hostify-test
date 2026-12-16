@@ -37,7 +37,15 @@ export class FormDrawer extends BasePage {
         await this.page.waitForTimeout(200);
     }
 
-    /** A tab of the form by its text — the language tabs („* Definition (en)“) have no data-test (2026-12-01, KPI definitions). */
+    /**
+     * The language tab of a translated field: `data-test="tab-<field>-<language>"` (1.0.86 — the tabs read „English“, „Español“…;
+     * before 1.0.86 they read „Name (es)“ and had no data-test).
+     */
+    languageTab(field: string, language: string): Locator {
+        return this.tab(`${field}-${language}`);
+    }
+
+    /** A tab of the form by its text — the language tabs („* Definition (en)“) had no data-test before 1.0.86 (KPI definitions). */
     async openTabByText(text: RegExp) {
         await this.root.locator('.ant-tabs-tab').filter({hasText: text}).first().click();
         await this.page.waitForTimeout(200);

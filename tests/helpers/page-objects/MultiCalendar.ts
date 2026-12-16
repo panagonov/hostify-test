@@ -36,6 +36,86 @@ export class MultiCalendar extends BasePage {
         await expect(this.locator('mc-sel-more'), 'the selection bar').toBeVisible({timeout: 15_000});
     }
     get selectionNights(): Locator { return this.locator('mc-selection-nights'); }
+
+    /** The first day the grid shows (its first night cell's date; 251). */
+    async firstDay(): Promise<string> {
+        await this.page.waitForTimeout(800);
+        const cell = this.page.locator('td[data-test="mc-cell"]').first();
+        await expect(cell, 'a night in the grid').toBeVisible({timeout: 20_000});
+        return (await cell.getAttribute('data-date')) || '';
+    }
+
+    /** The View panel (`mc-display` → `mc-view-panel`, 1.0.86) and its switches: `mc-show-prices`, `mc-show-minstay`,
+     *  `mc-color-by-channel`, `mc-show-seasons` … — the person's own view. */
+    private async viewSwitch(dataTest: string): Promise<Locator> {
+        if (!(await this.locator('mc-view-panel').isVisible().catch(() => false))) await this.locator('mc-display').click();
+        await expect(this.locator('mc-view-panel'), 'the View panel').toBeVisible({timeout: 10_000});
+        return this.locator(dataTest);
+    }
+    async displayOption(dataTest: string): Promise<boolean> {
+        const on = (await (await this.viewSwitch(dataTest)).getAttribute('aria-checked')) === 'true';
+        await this.closeViewPanel();
+        return on;
+    }
+    async setDisplayOption(dataTest: string, on: boolean) {
+        const sw = await this.viewSwitch(dataTest);
+        if (((await sw.getAttribute('aria-checked')) === 'true') !== on) await sw.click();
+        await expect(sw, `${dataTest} ${on ? 'on' : 'off'}`).toHaveAttribute('aria-checked', String(on));
+        await this.closeViewPanel();
+    }
+    /** The panel closes with an animation: a click while it closes misses (trial 2026-12-16) — waited until it is gone. */
+    private async closeViewPanel() {
+        await this.page.keyboard.press('Escape');
+        await this.page.waitForTimeout(800);
+        // Escape does not always close the popover: a click outside it (the page title's corner) does
+        if (await this.locator('mc-view-panel').isVisible().catch(() => false)) await this.page.mouse.click(600, 30);
+        await expect(this.locator('mc-view-panel'), 'the View panel closes').toBeHidden({timeout: 10_000});
+    }
+
+    /** Filters › Tag (`mc-filters` → `mc-tag`). */
+    async filterTag(name: string) {
+        if (!(await this.locator('mc-tag').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        await this.locator('mc-tag').click();
+        const o = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        await expect(o, `the tag „${name}“`).toBeVisible({timeout: 15_000});
+        await o.click();
+        await this.page.keyboard.press('Escape');
+        await this.page.waitForTimeout(1500);
+    }
+    /** The tags the filter offers (only tags some listing carries — trial 2026-12-16); the dropdown closed again. */
+    async tagOptions(): Promise<string[]> {
+        if (!(await this.locator('mc-tag').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        await this.locator('mc-tag').click();
+        const list = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option');
+        await expect(list.first(), 'the tag filter offers tags').toBeVisible({timeout: 15_000});
+        const texts = (await list.allInnerTexts()).map(t => t.trim());
+        await this.page.keyboard.press('Escape');
+        return texts;
+    }
+    async clearTag() {
+        if (!(await this.locator('mc-tag').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        // a MULTIPLE select (1.0.86): Backspace in its input removes the last tag picked — until none is left
+        const input = this.locator('mc-tag').locator('input').first();
+        for (let k = 0; k < 5 && await this.locator('mc-tag').locator('.ant-select-selection-item, .ant-select-content-item:not(.ant-select-content-item-prefix):not(.ant-select-content-item-suffix)').count(); k++) {
+            await input.click();
+            await this.page.keyboard.press('Backspace');
+        }
+        await this.page.keyboard.press('Escape');
+        await expect(this.locator('mc-tag').locator('.ant-select-placeholder'), 'no tag left in the filter').toBeVisible({timeout: 10_000});
+        await this.page.waitForTimeout(1500);
+    }
+
+    /** The legend's names (`mc-legend-toggle` shows it; GAP: no data-test on its entries). */
+    async legendTexts(): Promise<string[]> {
+        await this.legendToggle();
+        const text = await this.root.innerText();
+        const m = text.match(/Legend([\s\S]*?)What the marks mean/);
+        return (m ? m[1] : '').split('\n').map(t => t.trim()).filter(Boolean);
+    }
+    async legendToggle() {
+        await this.locator('mc-legend-toggle').click();
+        await this.page.waitForTimeout(800);
+    }
     /** „More“ of the selection bar → the dialog „Update Calendar“. */
     async more(): Promise<UpdateCalendar> {
         await this.locator('mc-sel-more').click();
@@ -86,5 +166,12 @@ export class UpdateCalendar extends BasePage {
         return t;
     }
     get dailyPrice(): Locator { return this.root.getByPlaceholder('0.00').first(); }
+    /** „Min stay“ of the period (1.0.86: No change / Custom / Default and a number; 252; GAP: no data-test — its label and the
+     *  radio group and number that follow it). */
+    private get minStayLabel(): Locator { return this.root.getByText('Min stay', {exact: true}).first(); }
+    minStayChoice(text: 'No change' | 'Custom' | 'Default'): Locator {
+        return this.minStayLabel.locator(`xpath=following::label[contains(@class,"ant-radio")][normalize-space(.)="${text}"][1]`);
+    }
+    get minStay(): Locator { return this.minStayLabel.locator('xpath=following::input[@role="spinbutton"][1]'); }
     get save(): Locator { return this.root.getByRole('button', {name: /^\s*(save\s+|check\s+)?(Save|Apply|Update)\s*$/}).last(); }
 }

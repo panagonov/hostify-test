@@ -23,7 +23,9 @@ export class LoginPage extends BasePage {
         this.submitButton = this.locator('login-button');
         this.alert = this.locator('login-alert');
         // only looked at, NEVER pressed (CLAUDE.md → „Sign in with Google“)
-        this.googleButton = this.locator('login-google').locator('iframe');
+        // Google draws the button in its frame, or (since 2026-12-16) straight in the page — a `div role="button"` 360×40 with a
+        // 0×0 frame next to it (the look of 2026-12-16): whichever is VISIBLE is the loaded button
+        this.googleButton = this.locator('login-google').locator('iframe, [role="button"]').filter({visible: true}).first();
     }
 
     /** Whether the application shows „Sign in with Google“ (`GET /user/googleSignInConfig` gives a client id) — asked once. */
@@ -42,7 +44,8 @@ export class LoginPage extends BasePage {
     async waitForGoogleButton() {
         if (!(await this.googleIsConfigured())) return;
         await expect(this.googleButton, 'the „Sign in with Google“ button has loaded (it is never pressed)').toBeVisible({timeout: 20_000});
-        const frame = await (await this.googleButton.elementHandle())?.contentFrame();
+        // the frame (drawn or 0×0) has finished loading too — Google's script is then done mounting
+        const frame = await (await this.locator('login-google').locator('iframe').first().elementHandle({timeout: 5_000}).catch(() => null))?.contentFrame();
         if (frame) await frame.waitForLoadState('load', {timeout: 20_000});
     }
 

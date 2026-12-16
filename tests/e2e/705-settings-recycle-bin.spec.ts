@@ -1,4 +1,5 @@
 import {test, expect} from '../helpers/fixtures';
+import {CONFIG} from '../helpers/env';
 import {RecycleBinPage} from '../helpers/page-objects/RecycleBinPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {pageOpensFor, signOut} from '../helpers/roles';
@@ -27,8 +28,8 @@ test.describe('705 settings › recycle bin, look only', () => {
         const refused = await refuseWrites(page);
         // the guard refuses the bin's actions whatever their method (they are GET in the client) — nothing is sent
         for (const [method, path] of [['GET', '/recycleBin/emptyRecycleBin'], ['GET', '/recycleBin/restoreFromRecycleBin?id=x'], ['DELETE', '/recycleBin?id=x']])
-            expect(forbiddenAction(method, `https://hostify.bioseek.eu/api${path}`), `the guard refuses ${method} ${path}`).toBeTruthy();
-        expect(forbiddenAction('GET', 'https://hostify.bioseek.eu/api/recycleBin/search?page=1&size=10'), 'reading the bin is allowed').toBeNull();
+            expect(forbiddenAction(method, `${CONFIG.apiUrl}${path}`), `the guard refuses ${method} ${path}`).toBeTruthy();
+        expect(forbiddenAction('GET', `${CONFIG.apiUrl}/recycleBin/search?page=1&size=10`), 'reading the bin is allowed').toBeNull();
         const count = await adminApi.count('recycleBin');
         await signInAs('admin');
         const bin = new RecycleBinPage(page);

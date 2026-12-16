@@ -34,7 +34,8 @@ const CHANNEL_WRITES: RegExp[] = [
     /\/api\/partnerEnabled(\/|\?|$)/i,
     /\/api\/partnerOperation(\/|\?|$)/i,
     /\/api\/paymentProcessorAccount\/connect/i,
-    // a plugin's own host (the channel plugins, the plugin apps)
+    // a plugin's own host (the channel plugins, the plugin apps) — since 1.0.87 (next.hostify.com) every plugin is
+    // `https://next-<plugin>.server-0ec.workers.dev/` (the look of 2026-12-16: 60+ hosts, the pages read only GET /logo.*): writes refused
     /^https:\/\/[\w.-]+\.workers\.dev\//i,
     /^https:\/\/hostify-apps\.bioseek\.eu\//i
 ];
@@ -88,7 +89,9 @@ const GOOGLE_HOST = /^https?:\/\/([a-z0-9-]+\.)*(google\.com|googleapis\.com|gst
 // + Google Maps, GET only (the QA person, 2026-12-01 evening): the listing pages and the wizard (211) load the map, its tiles
 //   and search an address — maps.googleapis.com (the script, /maps/api/place, /maps/api/geocode, /maps/vt) and maps.gstatic.com;
 //   reads only. Any other request to Google, and any request that is not a GET, stays a STOP.
-const GOOGLE_BUTTON = /^https:\/\/(accounts\.google\.com\/gsi\/(client|style|button)([?#/]|$)|fonts\.gstatic\.com\/|fonts\.googleapis\.com\/|maps\.googleapis\.com\/|maps\.gstatic\.com\/)/i;
+// + the button's own style and script from `https://ssl.gstatic.com/_/gsi/…`, GET only (the QA person, 2026-12-16: Google moved
+//   them there — `…/_/gsi/_/ss/…credential_button_library`, `…/_/gsi/_/js/…credential_button_library`); nothing else of ssl.gstatic.com
+const GOOGLE_BUTTON = /^https:\/\/(accounts\.google\.com\/gsi\/(client|style|button)([?#/]|$)|ssl\.gstatic\.com\/_\/gsi\/|fonts\.gstatic\.com\/|fonts\.googleapis\.com\/|maps\.googleapis\.com\/|maps\.gstatic\.com\/)/i;
 const APP_GOOGLE_SIGN_IN = /\/api\/[^?]*google/i;
 export const isGoogleSignIn = (method: string, url: string): boolean =>
     (GOOGLE_HOST.test(url) && !(method.toUpperCase() === 'GET' && GOOGLE_BUTTON.test(url))) || (isWrite(method) && APP_GOOGLE_SIGN_IN.test(url));
@@ -142,12 +145,19 @@ export const isRecycleBinAction = (method: string, url: string): boolean =>
  * never a STOP and never an error (tests/helpers/fixtures.ts, console.ts):
  * - `accounts.google.com/gsi/log` (the trial of 401, 2026-12-01);
  * - ONLY `POST https://play.google.com/log` (the QA person, 2026-12-03: seen in 103, 111, 206 and 220 when the session's sign-in
- *   window opened). Any other request to play.google.com, and any other non-GET to Google, stays a STOP.
+ *   window opened). Any other request to play.google.com, and any other non-GET to Google, stays a STOP;
+ * - ONLY `POST https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo` (the QA
+ *   person, 2026-12-16: the map of Listings › a listing › Info sends it by itself when it is drawn, 1.0.86) — exactly that address;
+ *   any other non-GET to maps.googleapis.com stays a STOP.
  * `method` unknown (a console record of a failed request) → the URL alone decides; the guard has already judged the method.
  */
 export const isGoogleButtonLog = (url: string, method?: string): boolean =>
     /^https:\/\/accounts\.google\.com\/gsi\/log([?#]|$)/i.test(url)
-    || (/^https:\/\/play\.google\.com\/log([?#]|$)/i.test(url) && (method === undefined || method.toUpperCase() === 'POST'));
+    || (/^https:\/\/play\.google\.com\/log([?#]|$)/i.test(url) && (method === undefined || method.toUpperCase() === 'POST'))
+    || (url.split(/[?#]/)[0] === MAPS_VIEWPORT_INFO && (method === undefined || method.toUpperCase() === 'POST'));
+
+/** The one map request „блокирана, очаквана“ (the QA person, 2026-12-16) — compared EXACTLY, without its query. */
+export const MAPS_VIEWPORT_INFO = 'https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/GetViewportInfo';
 
 /** QA-577: the console line of the Google sign-in frame, word for word (1.0.47). A new wording is added HERE, for QA-577 alone. */
 export const QA_577_TEXT = `Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive: "frame-ancestors 'self'". The violation has been logged, but no further action has been taken.`;
@@ -167,6 +177,18 @@ export const googleFrameReport = (kind: string, url: string, text: string): 'lin
 
 /** What a forbidden request is, or null: a channel / plugin action, a plan / payment / billing action, an automation
  *  app other than „Automated Tasks“ through the API, or anything of Google but its sign-in button (`fromApi`: the API helper; the browser never installs one). */
+/**
+ * Platform admin › Accounts › Remove (1.0.87: „erases an account with everything it owns: people, records, files and what waits in
+ * the background“) — NEVER (the QA person, 2026-12-16: the guard refuses it EXPLICITLY, not only „no test presses it“; a try is a
+ * STOP): a DELETE of an account (`/api/tenant?id=` — the generic remove of a record), and any request whose path names a purge /
+ * erase / removal of an account (`/api/tenant…/purge…`, `/api/tenantPurge…`, …) whatever its method. The demo-data wipe of 002
+ * (`/api/demoData/remove`) is not an account's removal and is not touched by this rule.
+ */
+const ACCOUNT_REMOVE_PATH = /\/api\/(tenant|account)[\w-]*\/[\w-]*(purge|erase|remove|delete|destroy)\w*|\/api\/(tenant|account)[\w-]*(purge|erase|destroy)\w*/i;
+const ACCOUNT_RECORD = /\/api\/(tenant|account)\/?(\?|$)/i;
+export const isAccountRemoval = (method: string, url: string): boolean =>
+    ACCOUNT_REMOVE_PATH.test(url) || (method.toUpperCase() === 'DELETE' && ACCOUNT_RECORD.test(url));
+
 export const forbiddenAction = (method: string, url: string, body?: unknown, fromApi = false): string | null =>
     isChannelAction(method, url) ? 'channel / plugin action'
         : isBillingAction(method, url) ? 'plan / payment / billing action'
@@ -174,4 +196,5 @@ export const forbiddenAction = (method: string, url: string, body?: unknown, fro
                 : isGoogleSignIn(method, url) ? 'Google sign-in (only the button is loaded, never pressed)'
                     : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)'
                         : isReviewOut(method, url, body) ? 'review: a reply sent / published, or a review of a channel (internal only)'
-                            : isRecycleBinAction(method, url) ? 'recycle bin: restore / delete permanently / empty (look only)' : null;
+                            : isRecycleBinAction(method, url) ? 'recycle bin: restore / delete permanently / empty (look only)'
+                                : isAccountRemoval(method, url) ? 'Platform admin › Accounts › Remove: an account erased (never)' : null;

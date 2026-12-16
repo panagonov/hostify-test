@@ -22,7 +22,8 @@ import {qaName, RUN_TAG} from '../fixtures/test-data';
  * Average and Cleanliness issues (NOT covered: the host's reply and „Not answered“ — an internal review has canReply false;
  * a reply needs a channel's review and the channels are forbidden — the QA person, 2026-12-02),
  * and nothing went to a channel or out by e-mail (the guard: no `/review/(reply|publish|…)` and no other channel);
- * B edited to 4★ → in Okay, out of Average; Reviews › Reviews with the filter Internal shows both; Remove through the form
+ * B edited to 4★ → in Okay, out of Average; Reviews › Reviews with the filter Internal shows both; both are in our listing's
+ * own Reviews tab (2026-12-16); Remove through the form
  * → the API gives 0 of ours. Rights: the manager creates; the booking agent as Settings › Roles says (recorded); the
  * accountant does not see the reviews.
  * Creates: listing, guest, reservation ×2 (API; cancelled / known leftovers), review ×2 (removed). Needs: 003, 100.
@@ -176,6 +177,15 @@ test.describe('520 reviews › internal', () => {
                     await all.search(t);
                     await expect(all.row(t), `„${t}“ in Reviews with the filter Internal`).toBeVisible({timeout: 30_000});
                 }
+            });
+            // the link review → listing (the QA person, 2026-12-16: group „Listings and Calendar“): both are in OUR listing's
+            // own Reviews tab (`/listingsMenu/listings/<id>/reviews`, a grid of the listing's reviews)
+            await test.step('the listing\'s Reviews tab holds both', async () => {
+                const tab = new GridPage(page, ENTITY);
+                await tab.goto(`/listingsMenu/listings/${listing.id}/reviews`);
+                await tab.waitLoaded();
+                for (const t of [TITLE_A, TITLE_B])
+                    await expect(page.locator('tbody tr.ant-table-row').filter({hasText: t}).first(), `„${t}“ in the listing's Reviews tab`).toBeVisible({timeout: 30_000});
             });
             await test.step('rights: the manager creates, the booking agent as its role says, the accountant does not see them', async () => {
                 await signOut(page);

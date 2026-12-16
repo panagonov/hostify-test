@@ -23,7 +23,9 @@ const loadDotEnv = (file: string): void => {
 
 loadDotEnv(path.join(ROOT, '.env'));
 
-const baseUrl = (process.env.QA_BASE_URL || 'https://hostify.bioseek.eu').replace(/\/+$/, '');
+// the application's address: .env / the environment, else the ONE default of qa.config.json (the QA person, 2026-12-16)
+const DEFAULT_BASE_URL: string = JSON.parse(fs.readFileSync(path.join(ROOT, 'qa.config.json'), 'utf8')).baseUrl;
+const baseUrl = (process.env.QA_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, '');
 
 export const CONFIG = {
     baseUrl,

@@ -141,7 +141,13 @@ export class GridPage extends BasePage {
 
     /** The visible texts of one column, row by row. */
     async cellTexts(key: string): Promise<string[]> {
-        return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => (td.textContent || '').replace(/\s+/g, ' ').trim()));
+        // 1.0.86: a value set by a person carries its provenance — the person's avatar („QA“) inside `.cc-prov-cell` (Listings ›
+        // PMS Services: „Inactive“ + „QA“) — not part of the value: left out (look of 2026-12-16)
+        return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => {
+            const copy = td.cloneNode(true) as HTMLElement;
+            copy.querySelectorAll('.cc-prov-cell .ant-avatar').forEach(a => a.remove());
+            return (copy.textContent || '').replace(/\s+/g, ' ').trim();
+        }));
     }
 
     /** One cell of a row, by its column's key (`td.<key>`). */
