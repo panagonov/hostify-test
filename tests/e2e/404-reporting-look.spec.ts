@@ -35,7 +35,7 @@ test.describe('404 reporting › inbox reports, reviews, channel health (look)',
                 await report.settle(20_000);
                 expectPresentable(await probePage(page, testInfo, p.id));
                 for (const period of p.periods) {
-                    await report.period(period).click();
+                    await report.choosePeriod(period);
                     await report.settle(20_000);
                 }
                 if (p.periods.length) expectPresentable(await probePage(page, testInfo, `${p.id}-periods`, {shot: false}));

@@ -11,9 +11,30 @@ export class ReportPage extends BasePage {
         super(page);
     }
 
-    /** A period button by its text („This month“, „Next 12 months (on the books)“) — a read. */
+    /**
+     * A period button by its text („This month“, „Next 12 months (on the books)“) — the one ON SCREEN, a read. The
+     * dashboard draws every period a second time out of sight, before its row (`.hydra-dashboard-period-measure`, what it
+     * measures the row with — hydra-dashboard 1.10.1): the first button by text was that copy, and a click waited for it to
+     * show (QA-717 / QA-718, 1.0.86). From hydra-dashboard 1.12.4 the pressable one is `data-test="dashboard-period-<value>"`.
+     */
     period(text: RegExp): Locator {
-        return this.page.locator('button, .ant-segmented-item').filter({hasText: text}).first();
+        return this.page.locator('button:visible, .ant-segmented-item:visible').filter({hasText: text}).first();
+    }
+
+    /**
+     * Chooses a period: its pill, or — when the row is too narrow for it — the item of the „more“ menu at the row's end
+     * (`.hydra-dashboard-period-more`, „…“ or the active hidden period's name).
+     */
+    async choosePeriod(text: RegExp) {
+        const pill = this.period(text);
+        const more = this.page.locator('[data-test="dashboard-period-more"], .hydra-dashboard-period-more').filter({visible: true}).first();
+        await expect(pill.or(more), `the period ${text} or the „more“ menu`).toBeVisible({timeout: 30_000});
+        if (await pill.isVisible().catch(() => false)) {
+            await pill.click();
+            return;
+        }
+        await more.click();
+        await this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item').filter({hasText: text}).first().click();
     }
 
     /** A button of the report's toolbar by its text („Excel“, „Export page CSV“). */

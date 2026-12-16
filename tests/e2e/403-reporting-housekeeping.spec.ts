@@ -37,7 +37,7 @@ test.describe('403 reporting › housekeeping', () => {
             const report = new ReportPage(page);
             await report.goto('/reporting/reportingHousekeeping');
             await report.settle();
-            await report.period(/^\s*Tomorrow\s*$/).click();
+            await report.choosePeriod(/^\s*Tomorrow\s*$/);
             await report.settle();
             const row = page.getByRole('row').filter({hasText: listing.nickname}).first();
             await expect(row, 'our departure tomorrow').toBeVisible({timeout: 30_000});
