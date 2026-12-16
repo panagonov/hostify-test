@@ -73,7 +73,10 @@ const yesNoFilter = async (grid: GridPage, testInfo: import('@playwright/test').
     await test.step(`${pageId}: the filter „${key}“ offers Yes and No, and Yes leaves only Yes`, async () => {
         const options = await grid.filterOptions(key);
         testInfo.annotations.push({type: `${pageId} › ${key} — филтър`, description: options.join('; ') || 'No data'});
-        expect.soft(options.map(o => o.replace(/\s*\(\d+\)$/, '')).sort(), `${pageId}: the filter „${key}“ speaks Yes / No (not a translation key)`).toEqual(['No', 'Yes']);
+        // the filter lists the values the rows hold — Contract statuses › Active: every status is active, „Yes“ alone; Required:
+        // „No“ alone (QA-673) — so every value it offers is Yes or No, and it offers one at least
+        const labels = options.map(o => o.replace(/\s*\(\d+\)$/, ''));
+        expect.soft(labels.length ? labels.filter(l => l !== 'Yes' && l !== 'No') : ['(no value)'], `${pageId}: the filter „${key}“ speaks Yes / No (not a translation key)`).toEqual([]);
         // „Yes“ by its label, or by the key the untranslated list shows for it (yesNo._1 — 10 contracts of 10 „Yes“, the look of 2026-12-08);
         // a list without it (every row No — Contract statuses › Required) has no Yes to filter by
         const yes = options.some(o => /^Yes\b/.test(o)) ? /^Yes\b/ : options.some(o => /yesNo\._1/.test(o)) ? /yesNo\._1/ : null;
