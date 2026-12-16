@@ -72,7 +72,10 @@ test.describe('242 reservations › alterations', () => {
 
     // QA-543 (seen by the QA person 2026-11-27, its own check since 2026-12-05): the form offers DIRECT reservations, and only
     // the server refuses them (-666 „only for channel reservations“). Our direct reservation must not be offered; nothing is
-    // picked or saved.
+    // saved. The refusal is the origin's (the server: a guest request, a host request and a Booking.com check-out change
+    // only for a channel stay; an internal edit and an extension offer are for a direct stay too): Origin = Guest request
+    // first, as a person who meets the refusal chose it (1.0.52–1.0.86 this check read the list with no Origin — every
+    // reservation is offered then, by design; the check's own defect, QA-543).
     test('the alteration form does not offer a DIRECT reservation', async ({page, signInAs, adminApi}, testInfo) => {
         const seed = new Seed(adminApi, SPEC);
         try {
@@ -84,6 +87,7 @@ test.describe('242 reservations › alterations', () => {
             await grid.goto('/reservationsMenu/reservationAlterations');
             await grid.waitLoaded();
             const form = await grid.openCreate('Create reservation alteration');
+            await form.pickSelect('origin', /^Guest request$/);
             // a reservation is listed as „<guest> — <confirmation code>“ (1.0.36)
             const offered = await form.offers('reservation', guest.name, new RegExp(guest.name));
             testInfo.annotations.push({type: 'пряка резервация във формата', description: offered ? 'предлага се' : 'не се предлага'});

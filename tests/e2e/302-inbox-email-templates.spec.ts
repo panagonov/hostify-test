@@ -28,9 +28,9 @@ test.describe('302 inbox › e-mail templates', () => {
             required: ['event'], name: NAME, nameField: 'name_en',
             fill: async form => {
                 testInfo.annotations.push({type: 'Event', description: await form.pickFirst('event')});
-                for (const tab of ['es', 'fr', 'pt', 'en']) await form.root.getByRole('tab', {name: new RegExp(`Name \\(${tab}\\)`)}).click();
+                for (const lang of ['es', 'fr', 'pt', 'en']) await form.openTab(`name-${lang}`); // the language tabs say „Español“ … since 1.0.85 (QA-708)
                 await form.fill('name_en', NAME);
-                await form.root.getByRole('tab', {name: /Subject \(en\)/}).click();
+                await form.openTab('subject-en');
                 await form.fill('subject_en', 'QA subject');
                 await form.setSwitch('active', false);
                 await expect(form.control('active'), 'Active is OFF before the save').toHaveAttribute('aria-checked', 'false');
@@ -43,7 +43,7 @@ test.describe('302 inbox › e-mail templates', () => {
             },
             edit: async form => {
                 await expect(form.control('active'), 'Active is OFF in the edit form').toHaveAttribute('aria-checked', 'false');
-                await form.root.getByRole('tab', {name: /Subject \(en\)/}).click();
+                await form.openTab('subject-en');
                 await form.fill('subject_en', 'QA subject (edited)');
             },
             edited: r => {

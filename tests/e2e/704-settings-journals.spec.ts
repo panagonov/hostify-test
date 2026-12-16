@@ -37,7 +37,7 @@ test.describe('704 settings › journals, read only', () => {
             expect(rows.slice(0, 5).some(r => /QA Admin signed in/.test(r)), 'the newest rows hold „QA Admin signed in“').toBe(true);
         });
         for (const [key, entity, path] of [['Calendar Log', 'calUpdateLog', 'calUpdateLogs'], ['Change announcements', 'changeAnnouncement', 'changeAnnouncements']] as const) {
-            await test.step(`${key}: its total is the API’s count; Create is there, never pressed`, async () => {
+            await test.step(`${key}: its total is the API’s count; no Create for the account (the super administrator’s)`, async () => {
                 const count = await adminApi.count(entity);
                 const grid = new GridPage(page, entity);
                 await grid.goto(`${S}/${path}`);
@@ -45,7 +45,10 @@ test.describe('704 settings › journals, read only', () => {
                 await grid.clearFilters();
                 expectPresentable(await probePage(page, testInfo, `journal-${entity}`));
                 expect.soft(await grid.total(), `${key}: the total = the API’s count`).toBe(count);
-                testInfo.annotations.push({type: key, description: `${count} записа; Create: ${await grid.createButton.isEnabled() ? 'enabled' : 'disabled'} (не се натиска)`});
+                // a record of these journals is created by the super administrator alone (the model's create): the account's
+                // grid offers no Create since 1.0.79 (client 1.5.226, generator 233_superAdminCreate) — QA-722
+                await expect(grid.createButton, `${key}: no Create for the account administrator`).toHaveCount(0);
+                testInfo.annotations.push({type: key, description: `${count} записа; Create: не се предлага (на супер администратора)`});
             });
         }
         await test.step('Engine Health: the API’s pending announcements and open alerts; Rebuild is there, never pressed', async () => {
