@@ -1,7 +1,7 @@
 ---
 title: 1.0.52: „Sign in“ се губи, ако се натисне, докато бутонът „Sign in with Google“ се зарежда (QA-641)
 date: 2026-12-04
-status: new            # new | covered by <spec> (<date>) | fixed <date> | not a defect — <reason>
+status: fixed 2026-12-16 (hydra-user 1.18.3 — the dialog reserves the place of the "or" line and the Google button; QA-641)
 severity: low          # blocker | high | medium | low
 ---
 
