@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T17:16:20.983Z",
+  "generatedAt": "2026-12-16T10:38:29.708Z",
   "source": "client/src/hydraExtension/config/pagesDecorator.ts",
   "roles": [
     "accountant",
@@ -16,10 +16,10 @@
     "user"
   ],
   "counts": {
-    "pages": 314,
-    "menuPages": 228,
+    "pages": 319,
+    "menuPages": 231,
     "groups": 37,
-    "items": 187
+    "items": 191
   },
   "pages": [
     {
@@ -405,6 +405,44 @@
       "landsOn": null
     },
     {
+      "id": "aiCredits",
+      "kind": "list",
+      "path": "/app/platformSettings/platformBilling/aiCredits",
+      "menuPath": [
+        "platformSettings",
+        "platformBilling",
+        "aiCredits"
+      ],
+      "roles": [
+        "superAdmin"
+      ],
+      "noMenu": false,
+      "entity": "aiCredit",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
+      "id": "aiWorks",
+      "kind": "list",
+      "path": "/app/platformSettings/platformBilling/aiWorks",
+      "menuPath": [
+        "platformSettings",
+        "platformBilling",
+        "aiWorks"
+      ],
+      "roles": [
+        "superAdmin"
+      ],
+      "noMenu": false,
+      "entity": "aiWork",
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null
+    },
+    {
       "id": "hostifyBillingSettingsList",
       "kind": "list",
       "path": "/app/platformSettings/platformBilling/hostifyBillingSettingsList",
@@ -671,8 +709,7 @@
         "manager",
         "propertyManager",
         "revenueManager",
-        "bookingAgent",
-        "accountant"
+        "bookingAgent"
       ],
       "noMenu": false,
       "entity": null,
@@ -681,7 +718,10 @@
       },
       "default": null,
       "depth": 0,
-      "landsOn": null
+      "landsOn": null,
+      "emptyForRoles": [
+        "accountant"
+      ]
     },
     {
       "id": "unifiedInbox",
@@ -1373,6 +1413,28 @@
       ],
       "noMenu": false,
       "entity": "guidebookTemplate",
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null,
+      "refusedRoles": [
+        "manager",
+        "propertyManager"
+      ]
+    },
+    {
+      "id": "rentalAgreementTemplates",
+      "kind": "list",
+      "path": "/app/listingsMenu/rentalAgreementTemplates",
+      "menuPath": [
+        "listingsMenu",
+        "rentalAgreementTemplates"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "noMenu": false,
+      "entity": "rentalAgreementTemplate",
       "redirectTo": null,
       "default": null,
       "depth": 1,
@@ -4313,6 +4375,28 @@
       ]
     },
     {
+      "id": "recycleBin",
+      "kind": "page",
+      "path": "/app/ourFeatures/ourSettings/recycleBin",
+      "menuPath": [
+        "ourFeatures",
+        "ourSettings",
+        "recycleBin"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "noMenu": false,
+      "entity": null,
+      "redirectTo": null,
+      "default": null,
+      "depth": 2,
+      "landsOn": null,
+      "refusedRoles": [
+        "manager"
+      ]
+    },
+    {
       "id": "engineHealth",
       "kind": "page",
       "path": "/app/ourFeatures/ourSettings/engineHealth",
@@ -5601,6 +5685,24 @@
       "landsOn": null
     },
     {
+      "id": "exchangeRates",
+      "kind": "list",
+      "path": "/app/settings/exchangeRates",
+      "menuPath": [
+        "settings",
+        "exchangeRates"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "noMenu": false,
+      "entity": "exchangeRate",
+      "redirectTo": null,
+      "default": null,
+      "depth": 1,
+      "landsOn": null
+    },
+    {
       "id": "myProfile",
       "kind": "page",
       "path": "/app/myProfile",
@@ -6467,7 +6569,7 @@
       "roles": [
         "support"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": null,
       "redirectTo": null,
       "default": null,
@@ -6486,7 +6588,7 @@
       "roles": [
         "support"
       ],
-      "noMenu": false,
+      "noMenu": true,
       "entity": "supportFacet",
       "redirectTo": null,
       "default": null,
@@ -6850,6 +6952,36 @@
         "platformBilling",
         "hostifyBillingProfiles",
         "hostifyBillingProfile"
+      ],
+      "roles": [
+        "superAdmin"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "aiCredit",
+      "parent": "aiCredits",
+      "menuPath": [
+        "platformSettings",
+        "platformBilling",
+        "aiCredits",
+        "aiCredit"
+      ],
+      "roles": [
+        "superAdmin"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "aiWork",
+      "parent": "aiWorks",
+      "menuPath": [
+        "platformSettings",
+        "platformBilling",
+        "aiWorks",
+        "aiWork"
       ],
       "roles": [
         "superAdmin"
@@ -7340,6 +7472,20 @@
         "listingsMenu",
         "guidebookTemplates",
         "guidebookTemplate"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "rentalAgreementTemplate",
+      "parent": "rentalAgreementTemplates",
+      "menuPath": [
+        "listingsMenu",
+        "rentalAgreementTemplates",
+        "rentalAgreementTemplate"
       ],
       "roles": [
         "admin"
@@ -9224,6 +9370,20 @@
         "revenueManager",
         "bookingAgent",
         "user"
+      ],
+      "defaultTab": "info",
+      "paramName": "id"
+    },
+    {
+      "id": "exchangeRate",
+      "parent": "exchangeRates",
+      "menuPath": [
+        "settings",
+        "exchangeRates",
+        "exchangeRate"
+      ],
+      "roles": [
+        "admin"
       ],
       "defaultTab": "info",
       "paramName": "id"

@@ -27,7 +27,11 @@ export class FormDrawer extends BasePage {
         await this.page.waitForTimeout(300);
     }
 
-    /** A tab of the form (FormBuilder renders `data-test="tab-<name>"` on the tab). */
+    /**
+     * A tab of the form (FormBuilder renders `data-test="tab-<name>"` on the tab). A language tab of a field written per
+     * language is `tab-<field>-<lang>` (`tab-name-es`): since 1.0.85 (client 1.5.233) it reads the language's own name
+     * („Español“) under the field's label, no longer „Name (es)“ — QA-708.
+     */
     tab(name: string): Locator {
         return this.root.locator(`[data-test="tab-${name}"]`);
     }
@@ -39,13 +43,13 @@ export class FormDrawer extends BasePage {
 
     /**
      * The language tab of a translated field: `data-test="tab-<field>-<language>"` (1.0.86 — the tabs read „English“, „Español“…;
-     * before 1.0.86 they read „Name (es)“ and had no data-test).
+     * before 1.0.86 they read „Name (es)“ and had no data-test). The same tab `openTab('<field>-<lang>')` opens.
      */
     languageTab(field: string, language: string): Locator {
         return this.tab(`${field}-${language}`);
     }
 
-    /** A tab of the form by its text — the language tabs („* Definition (en)“) had no data-test before 1.0.86 (KPI definitions). */
+    /** A tab of the form by its text (2026-12-01, KPI definitions). A language tab has its data-test since 1.0.85: `openTab('<field>-<lang>')`. */
     async openTabByText(text: RegExp) {
         await this.root.locator('.ant-tabs-tab').filter({hasText: text}).first().click();
         await this.page.waitForTimeout(200);

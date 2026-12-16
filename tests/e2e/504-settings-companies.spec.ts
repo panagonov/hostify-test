@@ -55,11 +55,13 @@ test.describe('504 settings › companies', () => {
         await formJourney(page, signInAs, adminApi, testInfo, {
             spec: SPEC, entity: ENTITY, menu: ['settings', 'companies'], url: /\/app\/settings\/companies/,
             path: '/settings/companies', createTitle: 'Create company', editTitle: /company|QA Company/i,
-            required: ['name', 'companyType', 'country', 'documentsLanguage', 'defaultCurrency', 'defaultDocumentType'], name: NAME,
+            // the company's Country is its address' since 1.0.86 (build-config 1.0.496: one address field, its country inside,
+            // required on create) — `address,country`, no field `country` of its own (QA-720)
+            required: ['name', 'companyType', 'address,country', 'documentsLanguage', 'defaultCurrency', 'defaultDocumentType'], name: NAME,
             fill: async form => {
                 await form.fill('name', NAME);
                 await form.pickSelect('companyType', /^Client$/);
-                await form.pickSelect('country', 'Bulgaria');
+                await form.pickFirst('address,country', /Bulgaria/, 'Bulgaria'); // the address' Country (QA-720)
                 await form.pickSelect('documentsLanguage', 'English');
                 await form.pickSelect('defaultCurrency', /€|EUR/);
                 await form.pickSelect('defaultDocumentType', /^Invoice$/);

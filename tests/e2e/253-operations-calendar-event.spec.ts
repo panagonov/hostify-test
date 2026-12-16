@@ -125,8 +125,13 @@ test.describe('253 operations › calendar › an event', () => {
             id = '';
         } finally {
             // the person's calendar put back: the Day view, on today
-            await setView(page, 'Day').catch(() => undefined);
-            await page.locator(`td[title="${isoDateIn(0)}"]`).first().click().catch(() => undefined);
+            // cleanup of the person's own view: a failure here must not hide the test's own failure — it is recorded instead
+            try {
+                await setView(page, 'Day');
+                await page.locator(`td[title="${isoDateIn(0)}"]`).first().click();
+            } catch (e) {
+                testInfo.annotations.push({type: 'изгледът не е върнат', description: String((e as Error)?.message || e).slice(0, 200)});
+            }
             if (id) {
                 const gone = await adminApi.remove(ENTITY, id);
                 if (!gone.ok) throw new Error(`STOP — calendar event „${NAME}“ (${id}) could not be removed: ${gone.message}. Not retried.`);

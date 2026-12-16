@@ -1,6 +1,5 @@
 import {test, expect} from '../helpers/fixtures';
 import {GridPage} from '../helpers/page-objects/GridPage';
-import {FormDrawer} from '../helpers/page-objects/FormDrawer';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {checkCreateForm} from '../helpers/checks';
 import {pageOpensFor, signOut} from '../helpers/roles';
@@ -15,9 +14,9 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
  *
  * Proves, on two of our listings (API): A at 100 € a night, B at 80 €: an empty form is refused (Follower listing, Source listing,
  * Markup %); a dependency „B follows A, Markup 10 %“ is saved through the form and the API gives the same; the engine's quote of
- * ONE night on B is 110 € (100 € × 1.10; nothing reserved); the row's Edit with 20 % is REFUSED by the server (−1173 „A dependency
- * cannot be edited; delete it and create a new one“ — the rule of 1.0.52) and B stays 110 €; Remove deletes the
- * dependency — what B's price is then is recorded (the developer's rule unknown), not failed; a NEW dependency with 20 % gives
+ * ONE night on B is 110 € (100 € × 1.10; nothing reserved); an edit to 20 % is REFUSED by the server (−1173 „A dependency
+ * cannot be edited; delete it and create a new one“ — the rule of 1.0.52, through the API) and B stays 110 €; the row's menu
+ * is read (Edit offered or not — judged by the separate check, QA-664); Remove deletes the dependency — what B's price is then is recorded (the developer's rule unknown), not failed; a NEW dependency with 20 % gives
  * 120 € and is removed. A separate check (a candidate, low): the form should not offer an Edit the server always refuses. The dependencies of the account
  * are counted before and after — the same, else a STOP. Markup % has no data-test (docs/selectors.md → Gaps): by its label.
  * Rights (inventory: admin, manager, revenue manager — checked, not assumed): the manager and the revenue manager reach the page,
@@ -68,30 +67,18 @@ test.describe('227 pricing › dependencies', () => {
                 await createDependency('10');
                 await expect.poll(() => nightOf(b.id), {message: 'one night of B: 100 € × 1.10 = 110 €', timeout: 120_000, intervals: [10_000]}).toBe(110);
             });
-            await test.step('the row\'s Edit is refused by the server (−1173 „delete it and create a new one“): B stays 110 €', async () => {
+            await test.step('a dependency is not edited (−1173 „delete it and create a new one“): B stays 110 €', async () => {
+                // the row's menu is read, nothing pressed: Edit is not offered for a record the server never lets be edited
+                // (QA-664 — offered until 1.0.86, its Save always refused); the separate check below judges it
                 await grid.search(FOLLOWER);
-                await grid.rowAction(grid.row(FOLLOWER), /^\s*Edit\s*$/);
-                const form = new FormDrawer(page, /pricing dependency|QA G8/i);
-                await form.waitOpen();
-                editOffered = await form.saveButton.last().isEnabled();
-                await form.fillByLabel('Markup %', '20');
-                const releases = [400, 409, 422].map(status => qaConsole.expectRefusal('PUT', /\/api\/pricingDependency(\/|\?|$)/, status));
-                try {
-                    const answer = page.waitForResponse(r => /\/api\/pricingDependency(\/|\?|$)/.test(r.url()) && r.request().method() !== 'GET', {timeout: 30_000});
-                    await form.save();
-                    const res = await answer;
-                    const body = await res.text();
-                    testInfo.annotations.push({type: 'отказ на редакцията', description: `${res.request().method()} ${res.status()}: ${body.slice(0, 300)}`});
-                    expect(res.ok(), 'the server refuses to edit a dependency').toBe(false);
-                    expect(body, 'the refusal is −1173 „delete it and create a new one“').toMatch(/-1173|cannot be edited/i);
-                    // the notice of the refusal shows a moment AFTER the answer and covers the drawer's buttons (trial 2026-12-07):
-                    // the person sees it — waited for, then closed
-                    await expect(form.refusal, 'the refusal is shown to the person').toBeVisible({timeout: 15_000});
-                    await form.dismissNotifications();
-                    await form.cancel();
-                } finally {
-                    releases.forEach(r => r());
-                }
+                const items = await grid.rowMenuItems(grid.row(FOLLOWER));
+                testInfo.annotations.push({type: 'менюто на реда', description: items.join(', ')});
+                editOffered = items.some(item => /^\s*Edit\s*$/i.test(item));
+                // the server refuses every edit — as any caller sends it (the API, what the form's Save sent)
+                const answer = await adminApi.put(`/${ENTITY}`, {id, markup: 20});
+                testInfo.annotations.push({type: 'отказ на редакцията', description: `PUT ${answer.status}: ${answer.error ?? ''} ${answer.message ?? ''}`.slice(0, 300)});
+                expect(answer.success, 'the server refuses to edit a dependency').not.toBe(true);
+                expect(`${answer.error ?? ''} ${answer.message ?? ''}`, 'the refusal is −1173 „delete it and create a new one“').toMatch(/-1173|cannot be edited/i);
                 expect(await nightOf(b.id), 'one night of B is still 100 € × 1.10 = 110 €').toBe(110);
             });
             await test.step('the row\'s Remove deletes the dependency; B\'s price after it is recorded', async () => {

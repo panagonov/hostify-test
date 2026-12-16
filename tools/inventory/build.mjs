@@ -97,13 +97,21 @@ const readsEntity = (roleId, entity) => {
 const DETAIL_TYPES = new Set(['tabs', 'item', 'params']);
 // `…List` too (`reportingSettingsList` › `reportingSettings` — Hostify client 1.5.145, QA-467)
 const pluralsOf = entity => [`${entity}s`, `${entity}es`, ...(entity.endsWith('y') ? [`${entity.slice(0, -1)}ies`] : []), `${entity}List`];
+// The build's entities (`entityList.json` of the client): a list page with no item page whose own id IS an entity is that
+// entity's page, unless it is a group — `recycleBin` (Hostify QA-704, client/main 1.5.241: the manager was offered
+// Settings › Recycle bin and its list answered 403).
+const ENTITY_LIST = path.join(PROJECT, 'client/src/hydra/resources/entityList/entityList.json');
+const entities = new Set(fs.existsSync(ENTITY_LIST) ? Object.keys(JSON.parse(fs.readFileSync(ENTITY_LIST, 'utf8'))) : []);
+if (!entities.size) console.warn('The client\'s entityList.json was not found — a page named after its entity is decided by its role arrays');
 const pageEntities = {};
 const collectEntities = nodes => {
     for (const node of nodes || []) {
         if (!node?.id) continue;
         if (!DETAIL_TYPES.has(pagesConfig[node.id]?.type)) {
             const item = (node.children || []).find(c => c?.id && DETAIL_TYPES.has(pagesConfig[c.id]?.type) && pluralsOf(c.id).includes(node.id));
+            const group = (node.children || []).some(c => c?.id && !c.noMenu && !DETAIL_TYPES.has(pagesConfig[c.id]?.type));
             if (item) pageEntities[node.id] = pageEntities[item.id] = item.id;
+            else if (!group && entities.has(node.id)) pageEntities[node.id] = node.id;
         }
         collectEntities(node.children);
     }
@@ -144,6 +152,7 @@ for (const file of fs.existsSync(PAGE_DIR) ? fs.readdirSync(PAGE_DIR).filter(f =
 
 const pages = [];
 const items = [];
+const pageOfNode = new Map();
 const isItemPage = id => {
     const cfg = pagesConfig[id];
     return !!cfg && (cfg.type === 'tabs' || cfg.type === 'item');
@@ -169,9 +178,28 @@ const walk = (node, parents, roles) => {
         landsOn: null,
         ...(refused.length ? {refusedRoles: refused} : {})
     });
+    pageOfNode.set(node, pages[pages.length - 1]);
     for (const child of children) walk(child, [...parents, node], nodeRoles);
 };
 for (const node of decorator) walk(node, [], node.role);
+
+// A group is offered to a role only when a page of the menu inside it is (Hostify client 1.5.229, @tools/pageEntities →
+// visibleWithGroups: a node with a child that is a page of the menu — not a detail page, not `noMenu` — is shown only when
+// one of those children is). Without it the inventory gave the accountant the Inbox group, all of whose pages the
+// accountant's rights refuse, and 102 found it "missing from the live menu" (QA-671). The roles taken away are in
+// `emptyForRoles` of the group.
+const narrowGroups = node => {
+    const menuChildren = (node.children || []).filter(c => c?.id && !c.noMenu && !DETAIL_TYPES.has(pagesConfig[c.id]?.type));
+    for (const child of node.children || []) if (child?.id) narrowGroups(child);
+    const page = pageOfNode.get(node);
+    if (!page || !menuChildren.length) return;
+    const kept = new Set(menuChildren.flatMap(c => pageOfNode.get(c)?.roles || []));
+    const empty = page.roles.filter(r => !kept.has(r));
+    if (!empty.length) return;
+    page.roles = page.roles.filter(r => kept.has(r));
+    page.emptyForRoles = empty;
+};
+for (const node of decorator) if (node?.id) narrowGroups(node);
 for (const page of pages) {
     const forward = forwards[page.id];
     const targets = forward ? forward.pages.filter(id => id !== page.id).map(id => pages.find(p => p.id === id)).filter(Boolean) : [];

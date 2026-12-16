@@ -35,7 +35,7 @@ test.describe('401 reporting › listing performance', () => {
             const report = new ReportPage(page);
             await report.goto('/reporting/pivotGrid');
             await report.settle(30_000);
-            await report.period(/^\s*Next 12 months/).click();
+            await report.choosePeriod(/^\s*Next 12 months/);
             await report.settle(30_000);
             await expect.poll(async () => (await report.pivotRow(stay.listing.nickname)).cells !== null, {message: 'our listing\'s row in the pivot', timeout: 60_000}).toBe(true);
             const {heads, cells} = await report.pivotRow(stay.listing.nickname);

@@ -42,7 +42,7 @@ test.describe('402 reporting › overview', () => {
             const read = async () => {
                 await report.goto('/reporting/reportingOverview');
                 await report.settle(30_000);
-                await report.period(/^\s*This month\s*$/).click();
+                await report.choosePeriod(/^\s*This month\s*$/);
                 await report.settle(30_000);
                 await report.waitForWidget(/GROSS REVENUE/i);
                 await report.waitForWidget(/BOOKED NIGHTS/i);
@@ -65,7 +65,7 @@ test.describe('402 reporting › overview', () => {
             });
             await test.step('every period button switches; the page stays presentable', async () => {
                 for (const p of PERIODS) {
-                    await report.period(p).click();
+                    await report.choosePeriod(p);
                     await report.settle(20_000);
                 }
                 expectPresentable(await probePage(page, testInfo, 'reportingOverview'));

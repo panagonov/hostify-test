@@ -72,7 +72,7 @@ that ships the attribute is deployed.
 | a page's "Page not found" | `page-not-found` | `.ant-result-404`, the text "Page not found" (`SupportPage.notFound`) | the router's 404 page |
 | a record page's tab bar (found 2026-11-10) | `item-tabs` | `.ant-tabs.tabBuilder` (`ItemPage.tabBar`) | `components/itemController` → TabsBuilder |
 | a grid's view tabs (Default, Active …) | `grid-views` | `.ant-tabs.ant-tabs-editable` (`GridPage.viewTabs`) | `components/grid` → the views bar |
-| Telemetry: the cards, the Sessions table, the period buttons | `telemetry-card-<name>`, `user-sessions`, `dashboard-period-<name>` | `.hydra-kpi-card` by its eyebrow, the widget by its title, `.hydra-dashboard-period-track button` (`TelemetryTab`) | hydra-dashboard / hydra-telemetry |
+| Telemetry: the cards, the Sessions table, the period buttons | `telemetry-card-<name>`, `user-sessions`, `dashboard-period-<name>` (**the periods: added in hydra-dashboard 1.12.4, 2026-12-16, QA-717 — not yet deployed after 1.0.86**: a pill of the row and an item of the „more“ menu `dashboard-period-<value>` (`thisMonth`, `lastMonth`, `last7Days`…), the „more“ button `dashboard-period-more`, a narrow screen's select `dashboard-period-select`) | `.hydra-kpi-card` by its eyebrow, the widget by its title, `.hydra-dashboard-period-track button` (`TelemetryTab`); a period by its text only among the buttons on screen — the out-of-sight measuring copy has the same text (`ReportPage.period` / `choosePeriod`, QA-717) | hydra-dashboard / hydra-telemetry |
 
 ## Gaps — found 2026-12-01 (version 1.0.47, group 5), not yet in the engine
 
@@ -112,6 +112,12 @@ that ships the attribute is deployed.
 
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
+
+## Gaps — added in the engine on 2026-12-16 (client 1.5.247), NOT yet deployed (after 1.0.86)
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| a grid row's count link („3 listings“ of a brand, „48 documents“ of a document category) — a value, not an action (QA-694, QA-581 / QA-583) | `count-field` | the documents' folder icon + „N documents“ (`buttonsOutsideActions`) | `components/gridField/CountField.tsx` |
 
 ## Rules
 

@@ -1,7 +1,7 @@
 ---
 title: 1.0.62 — Document categories count documents the QA account does not have (48 and 12) — another account's documents?
 date: 2026-12-08
-status: new — candidate, HIGH (the QA person, 2026-12-08); 600 checks it (red until fixed)
+status: fixed 2026-12-16 (es_db 1.1.49, server core 1.0.205, build-engine 1.5.486 — QA-703): a count counts what the reader may find
 severity: high
 ---
 
