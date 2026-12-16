@@ -65,6 +65,8 @@ test.describe('321 finance › expenses', () => {
             await expect(row, 'the cost in the grid (found by its description, shown with our vendor)').toBeVisible({timeout: 30_000});
             await expect(row, 'its amount').toContainText(/25[.,]00/);
             await expect(row, 'our listing').toContainText(listing.nickname);
+            // 1.0.81: every cost also shows its amount in the account's currency — a euro account, a euro cost: the same 25.00 €
+            await expect(grid.cellOf(row, 'accountAmount'), 'Amount in account currency').toHaveText(/^\s*25[.,]00\s*€\s*$/);
             await grid.clearFilters();
             // read back: the one document of the account that carries our description
             const mine = (await adminApi.search<any>('invoice', {size: 50})).filter(d => JSON.stringify(d).includes(DESC));

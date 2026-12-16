@@ -36,3 +36,14 @@ QA Automation, версия 1.0.37.
 ## How often
 
 always
+
+## 2026-12-15 — проверено отново на 1.0.84 (само четене, нищо не е създадено)
+
+- Changelog 1.0.81: „Owners: "Invite to its company" — every owner has a company of its own, and the owner can be invited to it“;
+  1.0.82: фактурите се четат „за компаниите, които акаунтът представлява (managing companies, its owners' companies)“.
+- `GET /tenant` като супер администратор: QA Automation е `businessType: "managementCompany"`; в платформата има 48 акаунта с
+  `businessType: "owner"` (`billingPlan: "free"`, `accountStatus: "active"`) — фирмата на собственика е **отделен акаунт на
+  платформата**, извън QA Automation. В QA акаунта: 0 собственици, 0 компании.
+- Затова 312, 314, 315 и група Owners остават заключени. Въпросите 1–3 по-горе важат; нов въпрос 4: изтрива ли се акаунтът на
+  собственика заедно със записа owner (и с изтриването на демо данните на 002)? Ако да — как тестовете да проверят, че не е
+  останал (той е извън QA акаунта)?

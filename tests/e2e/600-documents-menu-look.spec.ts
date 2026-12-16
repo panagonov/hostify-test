@@ -25,6 +25,8 @@ import type {QaRole} from '../fixtures/users';
  * every count is 0 (1.0.62: Management agreement „48 documents“, Vendor service contract „12“ — another account's?).
  * The split by role (10 / 6 pages) is the live menu of 1.0.62; whether it is intended is asked
  * (feedback/2026-12-08-1-0-62-inventory-for-the-documents-menu.md). A page hidden from a role's menu is refused by its address.
+ * Document categories (its own test, 2026-12-15): every category's Document count = the documents of OUR account by the API, in
+ * the grid too.
  * Creates: nothing. Needs: 003, 100 (the people of the roles).
  */
 const BASE = '/ourFeatures/documentManagement';
@@ -147,17 +149,6 @@ test.describe('600 documents — menu and pages, look only', () => {
                 }
             });
         }
-        await test.step('Document categories: a category counts the documents of OUR account (we have none: every count is 0)', async () => {
-            const ours = await adminApi.search<any>('document', {size: 5});
-            expect(ours.length, 'the account has no documents (nothing is uploaded — the AI credit)').toBe(0);
-            const grid = new GridPage(page, 'documentCategory');
-            await grid.goto(`${BASE}/documentCategories`);
-            await grid.waitLoaded();
-            await grid.clearFilters();
-            const names = await grid.cellTexts('name');
-            const shown = (await grid.cellTexts('documentCount')).map((c, i) => `${names[i]}: ${c}`).filter(x => !/: 0\b/.test(x));
-            expect.soft(shown, 'no category counts a document the account does not have (another account’s?)').toEqual([]);
-        });
         await test.step('Add documents: the drop zone is there; Browse files and Upload folder are read, never pressed (the AI credit)', async () => {
             const base = new BasePage(page);
             await base.goto(`${BASE}/documents/documentUpload`);
@@ -168,6 +159,46 @@ test.describe('600 documents — menu and pages, look only', () => {
                 await expect(page.getByRole('button', {name}).first(), `${name} is there (never pressed)`).toBeVisible();
         });
         expect(refused, 'nothing was written while the pages were looked at').toEqual([]);
+    });
+
+    // its own test, so its failure is its own bug (the QA person, 2026-12-15 — it was a soft error inside the administrator's test,
+    // behind QA-673, and never got a number): HIGH, another account's data (feedback/2026-12-08-1-0-62-document-categories-count-documents-of-other-accounts.md)
+    test('Document categories: every category counts exactly the documents of OUR account (API), in the grid too', async ({page, signInAs, adminApi}) => {
+        const refused = await refuseWrites(page);
+        // our documents by category, read through the API (the account's own — the search is the account's)
+        const total = await adminApi.count('document');
+        expect(total, 'the documents of the account fit one page of the API (100) — else count per category').toBeLessThanOrEqual(100);
+        const ours = new Map<string, number>();
+        for (const d of await adminApi.search<any>('document', {size: 100})) {
+            const c = String(d.category?.id ?? d.category ?? '');
+            ours.set(c, (ours.get(c) || 0) + 1);
+        }
+        const categories = await adminApi.search<any>('documentCategory', {size: 100});
+        expect(categories.length, 'the categories are read').toBeGreaterThan(0);
+        const wrong = categories.filter(c => Number(c.documentCount || 0) !== (ours.get(String(c.id)) || 0))
+            .map(c => `${c.name_en || c.name || c.id}: ${Number(c.documentCount || 0)} (ours ${ours.get(String(c.id)) || 0})`);
+        expect.soft(wrong, 'Document count of a category = the documents of OUR account (API) — another account’s documents counted? (feedback/2026-12-08-1-0-62-document-categories-count-documents-of-other-accounts.md)').toEqual([]);
+        await signInAs('admin');
+        const grid = new GridPage(page, 'documentCategory');
+        await grid.goto(`${BASE}/documentCategories`);
+        await grid.waitLoaded();
+        await grid.clearFilters();
+        // each category the API counts wrongly, and one it counts rightly, looked up in the grid by its name (the grid is paged)
+        const look = [...categories.filter(c => Number(c.documentCount || 0) !== (ours.get(String(c.id)) || 0)), categories[0]];
+        const shown: string[] = [];
+        for (const c of look) {
+            const name = String(c.name_en || c.name || '');
+            await grid.filterByText('name', name);
+            const names = await grid.cellTexts('name');
+            const counts = await grid.cellTexts('documentCount');
+            const i = names.findIndex(n => n.trim() === name);
+            expect(i, `the category „${name}“ is in the grid`).toBeGreaterThanOrEqual(0);
+            const n = Number((counts[i].match(/\d+/) || ['NaN'])[0]);
+            if (n !== (ours.get(String(c.id)) || 0)) shown.push(`${name}: ${n} (ours ${ours.get(String(c.id)) || 0})`);
+            await grid.clearColumnFilter('name');
+        }
+        expect.soft(shown, 'the grid shows for each category the documents of OUR account').toEqual([]);
+        expect(refused, 'nothing was written').toEqual([]);
     });
 
     for (const [role, expected] of Object.entries(ROLES)) {

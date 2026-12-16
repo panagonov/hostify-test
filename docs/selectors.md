@@ -95,6 +95,13 @@ that ships the attribute is deployed.
 |---|---|---|---|
 | a grid row's selection checkbox and the header's selection menu („Select all“, „Edit selected“, „Export selected“ — Listings, 1.0.71) | `grid-row-select`, `grid-selection-menu` | `GridPage.rowTick` (`.ant-table-selection-column input[type="checkbox"]`), `GridPage.selectionMenu` (`.ant-table-thead .ant-table-selection-extra`) | Hydra grid (antd Table `rowSelection`) |
 
+
+## Gaps — found 2026-12-15 (version 1.0.84, Recycle bin), not yet in the engine
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| Other features › Settings › Recycle bin: „Empty bin“ in the toolbar, a row's Restore and Delete permanently (look only — their state is read, never clicked) | `recycle-bin-empty`, `recycle-bin-restore`, `recycle-bin-delete` | none yet — no spec reads them (the page is not in the inventory; `feedback/2026-12-15-1-0-84-recycle-bin-inventory.md`) | `hydraPlugins/hydraRecycleBin/page` |
+
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
 

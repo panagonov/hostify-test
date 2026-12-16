@@ -32,6 +32,12 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9а-я]+/gi, '-').replace(/^-+
 /** Local date and time to the minute — the same clock as the run ids and the issues folders. */
 const now = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 export const idOf = signature => crypto.createHash('sha1').update(signature).digest('hex').slice(0, 8);
+/**
+ * A text as the bug file stores it: `fm()` writes every value with ' for " — the signature is hashed, compared and stored in
+ * this form, so the id is the hash of what the file holds (2026-12-15: a script that re-hashed the stored signature gave ids
+ * the runner's raw hash never matched → QA-697…699 were filed again as new numbers).
+ */
+export const asStored = s => String(s ?? '').replace(/"/g, "'");
 
 /** Frontmatter + body of a bug file. */
 export const parse = text => {
@@ -80,8 +86,10 @@ export const isRunBound = b => b.state === 'declined' && (b.meta.cause === 'run'
  * carries the hash in `sigId`). A run-bound declined bug is never returned.
  */
 export const find = (root, signature) => {
-    const id = idOf(signature);
-    const all = list(root).filter(b => (b.meta.id === id || b.meta.sigId === id) && !isRunBound(b));
+    // the id of the stored form; the raw hash too — the bugs filed before 2026-12-15 hold the hash of the raw signature
+    const stored = asStored(signature);
+    const ids = new Set([idOf(stored), idOf(String(signature ?? ''))]);
+    const all = list(root).filter(b => (ids.has(b.meta.id) || ids.has(b.meta.sigId) || b.meta.signature === stored) && !isRunBound(b));
     // a live bug first: a declined duplicate (QA-665 of QA-543) shares the signature of the bug it duplicates
     return all.find(b => b.state !== 'declined') || all[0] || null;
 };
@@ -134,14 +142,16 @@ const appendHistory = (bugPath, line) => {
  */
 export const record = (root, {version, spec, description, test, signature: raw, runId, runFolder, tenant, body, screenshots}) => {
     // the signature is stored masked (writeMasked) — it is compared and hashed masked too, or a token in it splits the bug
-    const signature = maskSecrets(raw);
+    // … and in the form the file stores it (' for "), so its hash is the hash of what the file holds
+    const masked = maskSecrets(raw);
+    const signature = asStored(masked);
     ensureNumbers(root);
     const check = test.split(' › ').slice(-1)[0];
     // a bug waiting for a new fix that this check fails again is the SAME bug, also when its stored id no longer is the hash
     // of today's signature (a signature rewritten by hand, 2026-12-05): „видян отново“ there, and today's hash kept in
     // `sigId` so the next run finds it directly (the QA person, 2026-12-08 — QA-665 was filed as a duplicate of QA-543)
     const waiting = list(root, ['needs-new-fix']).find(b => b.meta.spec === spec && b.meta.test === check) || null;
-    const existing = find(root, signature) || waiting;
+    const existing = find(root, masked) || waiting;
     if (existing && existing === waiting && !existing.meta.sigId && existing.meta.id !== idOf(signature)) setMeta(existing.path, {sigId: idOf(signature)});
     const stamp = now();
     if (existing) {

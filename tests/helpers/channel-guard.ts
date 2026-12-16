@@ -126,6 +126,17 @@ export const isReviewOut = (method: string, url: string, body?: unknown): boolea
 };
 
 /**
+ * Settings › Recycle bin (Other features › Settings, 1.0.84; the QA person, 2026-12-15): look only — never Restore, Delete
+ * permanently or Empty bin. Restore and Empty are GET requests in the client (`/recycleBin/restoreFromRecycleBin`,
+ * `/recycleBin/emptyRecycleBin`), so they are refused whatever the method; a DELETE of a bin entry is refused too. Reading the
+ * bin (`/recycleBin/search`, `GET /recycleBin?id=`) is allowed.
+ */
+const RECYCLE_BIN_ACTION = /\/api\/recycleBin\/(restore|empty)\w*/i;
+const RECYCLE_BIN_ENTRY = /\/api\/recycleBin\/?(\?|$)/i;
+export const isRecycleBinAction = (method: string, url: string): boolean =>
+    RECYCLE_BIN_ACTION.test(url) || (RECYCLE_BIN_ENTRY.test(url) && method.toUpperCase() !== 'GET');
+
+/**
  * The Google button's own logs, sent by Google's button script itself when the sign-in page or the sign-in window loads —
  * nobody pressed anything. Refused like everything of Google, but SILENTLY: recorded in the report as „блокирана, очаквана“,
  * never a STOP and never an error (tests/helpers/fixtures.ts, console.ts):
@@ -162,4 +173,5 @@ export const forbiddenAction = (method: string, url: string, body?: unknown, fro
             : isAutomationAppAction(method, url, body, fromApi) ? 'automation app action (only „Automated Tasks“, only through the API)'
                 : isGoogleSignIn(method, url) ? 'Google sign-in (only the button is loaded, never pressed)'
                     : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)'
-                        : isReviewOut(method, url, body) ? 'review: a reply sent / published, or a review of a channel (internal only)' : null;
+                        : isReviewOut(method, url, body) ? 'review: a reply sent / published, or a review of a channel (internal only)'
+                            : isRecycleBinAction(method, url) ? 'recycle bin: restore / delete permanently / empty (look only)' : null;

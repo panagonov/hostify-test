@@ -144,6 +144,47 @@ export class GridPage extends BasePage {
         return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => (td.textContent || '').replace(/\s+/g, ' ').trim()));
     }
 
+    /** One cell of a row, by its column's key (`td.<key>`). */
+    cellOf(row: Locator, key: string): Locator {
+        return row.locator(`td.${key}`).first();
+    }
+
+    // ── paging (1.0.81: a list never shows more than the API's page of 100; every row stays reachable) ─────────────────
+    /** antd's page-size select under the grid. GAP: no data-test — antd's classes. */
+    private get pageSizeSelect(): Locator {
+        return this.page.locator('.ant-pagination-options .ant-select').first();
+    }
+
+    /** The page sizes the grid offers, as numbers („10 / page“ → 10). The dropdown is opened and closed, nothing picked. */
+    async pageSizeOptions(): Promise<number[]> {
+        await this.pageSizeSelect.click();
+        const list = this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option');
+        await expect(list.first(), 'the page sizes are listed').toBeVisible({timeout: 15_000});
+        const sizes = (await list.allInnerTexts()).map(t => Number((t.match(/\d+/) || ['NaN'])[0]));
+        await this.page.keyboard.press('Escape');
+        return sizes;
+    }
+
+    /** Picks a page size („100 / page“) and waits for the rows. */
+    async setPageSize(size: number) {
+        await this.pageSizeSelect.click();
+        await this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: new RegExp(`^\\s*${size}\\s*/`)}).first().click();
+        await this.waitLoaded();
+    }
+
+    /** The number of the last page the pager offers. */
+    async lastPageNumber(): Promise<number> {
+        const items = await this.page.locator('.ant-pagination .ant-pagination-item').allInnerTexts();
+        return Math.max(1, ...items.map(t => Number(t.trim())).filter(n => Number.isFinite(n)));
+    }
+
+    /** Opens page `n` of the pager and waits for the rows. */
+    async goToPage(n: number) {
+        await this.page.locator(`.ant-pagination .ant-pagination-item-${n}`).first().click();
+        await this.waitLoaded();
+        await expect(this.page.locator(`.ant-pagination .ant-pagination-item-${n}`).first(), `page ${n} is the active one`).toHaveClass(/ant-pagination-item-active/, {timeout: 20_000});
+    }
+
     /** The texts of a column without the avatar a cell draws before them (a person's initials: „A“ + „admin (staff)“). */
     async cellLabels(key: string): Promise<string[]> {
         return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => {
@@ -309,7 +350,11 @@ export class GridPage extends BasePage {
     buttonsOutsideActions(row: Locator): Locator {
         // a tree toggle is not an action: antd's expand icon, and any button that opens / closes its row (`aria-expanded` —
         // the ▸ of Reporting › Listing performance's pivot rows, QA-569 on 1.0.46: a test defect)
-        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon):not([aria-expanded])');
+        // the count link of Document categories („N documents“, a folder icon, 1.0.76) opens the category's documents — a value
+        // of the row, not an action (QA-694 declined „тест“, the QA person 2026-12-15). GAP: no data-test — icon + text.
+        return row.locator('td:not(.actions):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell) button:not([role="switch"]):not(.ant-table-row-expand-icon):not([aria-expanded])')
+            .filter({hasNot: this.page.locator('.anticon-folder-open')})
+            .or(row.locator('td:not(.actions) button:has(.anticon-folder-open)').filter({hasNotText: /^\s*\d+\s+documents?\s*$/i}));
     }
 
     /** `2026-11-09` — the calendar names its days so (`td[title]`). */

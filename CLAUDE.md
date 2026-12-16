@@ -238,6 +238,9 @@ The suite now covers every menu, form and function a person of the QA account ca
   is access to the account from outside, a webhook sends the account's data out to an address. No key and no subscription is
   created, edited or tested („Send test“); the pages and their forms are only looked at (a form closed with Cancel). Webhook
   deliveries: look only.
+- **Other features › Settings › Recycle bin (1.0.84; the QA person, 2026-12-15): look only** — never Restore, Delete permanently
+  or Empty bin. Restore and Empty are GET requests in the client, so the guard refuses them whatever the method
+  (`tests/helpers/channel-guard.ts`, `isRecycleBinAction`); reading the bin is allowed.
 - **Settings of the account (the QA person, 2026-12-02)** — a test that changes a setting of the account (500 Account, 501
   Reporting, 509 Formulas and every later one) changes ONLY the approved field. BEFORE the change the WHOLE record is kept
   through the API; in `finally` it is put back THROUGH THE API (never through the form) and read again — a field not back is a
@@ -254,6 +257,10 @@ The suite now covers every menu, form and function a person of the QA account ca
   is the platform's. When it cannot be told by reading, the QA person is asked FIRST — no trial record is created to find out.
   (On 2026-12-08 a trial „QA Model probe 1208“ was created in Settings › Data shape to see the Records page: it had no `tid`;
   removed at once — 703 stops until the developer answers.)
+- **Other accounts' data: the minimum, only when needed (the QA person, 2026-12-15).** Data of another account — also as the super
+  administrator, also by the API — is read only when a question cannot be answered otherwise, and then only the minimum: counts,
+  names „QA …“, dates. No other field, no name of another customer, no screenshot, nothing saved or written; nothing of theirs is
+  opened in the browser. What was read is said to the QA person in counts.
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)

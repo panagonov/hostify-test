@@ -56,6 +56,10 @@ test.describe('500 settings › account', () => {
                 expectPresentable(await probePage(page, testInfo, 'account'));
                 for (const f of ['account-name', 'account-email', 'account-currency', 'account-timezone', 'account-format-date', 'account-format-time', 'account-brand-subtitle', 'account-save', 'account-logo-upload', 'account-api-keys'])
                     await expect(form.control(f), `${f} is on the page`).toBeVisible();
+                // 1.0.81: the account's type is shown — the API's businessType of OUR account (read, never changed)
+                const tenant = (await adminApi.get<any>('/tenant', {id: String(accountId)})).data || {};
+                expect(tenant.businessType, 'the account’s type in the API').toBe('managementCompany');
+                await expect(form.control('account-type'), 'the account’s type is shown').toContainText(/management company/i);
             });
             // the approved step „a required field emptied (never the name) is refused“ is left out: on 1.0.48 the account's ONLY
             // required field is its name, which is never touched (the trial of 2026-12-02 emptied the account e-mail — not required,
