@@ -55,19 +55,33 @@ test.describe('113 settings › roles › clone', () => {
             });
 
             await test.step('the copy has the channel and plugin rights of Manager, Booking Agent has not (1.0.11)', async () => {
-                // read through the API (verification): the role's channel / App Center permissions
+                // read through the API (verification): the role's channel / App Center rights. Since 1.0.48 a role has no
+                // permission matrix (`permissions` — QA-595: read from it, every role had none): its rights on the channels'
+                // records (`channel…`) and the App Center's (`partner…`, `automationApp`), and its named permissions
+                // `pullReservations` / `appConnect` (the developers' docs/security/roles-and-access.md). Connecting a channel
+                // is create / update on `channelAccount`, a mapping the same on `channelListing` / `channelProperty`.
                 const all = await adminApi.search<any>(ENTITY, {size: 200});
-                const rightsOf = (pick: (r: any) => boolean) => {
-                    const r = all.find(pick);
-                    return Object.fromEntries(Object.entries(r?.permissions || {}).filter(([k]) => /^(channels|appCenter|partner|plugin)/i.test(k)));
-                };
-                const manager = rightsOf(r => r.roleKey === 'manager');
-                const copy = rightsOf(r => r.id === copyId);
-                const agent = rightsOf(r => r.roleKey === 'bookingAgent');
+                const roleOf = (pick: (r: any) => boolean) => all.find(pick);
+                const rightsOf = (r: any) => ({
+                    ...Object.fromEntries((r?.rights || []).filter((x: any) => /^(channel|partner|automationApp)/.test(x?.entity || ''))
+                        .map((x: any) => [x.entity, [...(x.permissions || [])].sort().join('/')])),
+                    named: (r?.namedPermissions || []).filter((n: string) => /^(pullReservations|appConnect)$/.test(n)).sort().join('/')
+                });
+                const managerRole = roleOf(r => r.roleKey === 'manager');
+                const agentRole = roleOf(r => r.roleKey === 'bookingAgent');
+                const manager = rightsOf(managerRole);
+                const copy = rightsOf(roleOf(r => r.id === copyId));
+                const agent = rightsOf(agentRole);
                 testInfo.annotations.push({type: 'rights', description: `Manager ${JSON.stringify(manager)} · copy ${JSON.stringify(copy)} · Booking Agent ${JSON.stringify(agent)}`});
-                expect.soft(Object.keys(manager).length, 'Manager has channel / App Center rights').toBeGreaterThan(0);
+                expect.soft(Object.keys(manager).filter(k => k !== 'named').length, 'Manager has channel / App Center rights').toBeGreaterThan(0);
                 expect.soft(copy, 'the copy has exactly the channel and App Center rights of Manager (1.0.11)').toEqual(manager);
-                expect.soft(Object.entries(agent).filter(([k, v]) => /Connect|Mapping|PullReservations/.test(k) && v !== 'none'), 'Booking Agent cannot connect, map or pull (1.0.11)').toEqual([]);
+                const writes = (r: any, entity: string) => {
+                    const rule = (r?.rights || []).find((x: any) => x?.entity === entity);
+                    return (rule ? rule.permissions || [] : [r?.defaultRights || 'denied']).some((p: string) => /^(all|create|update)$/.test(p));
+                };
+                const agentMay = [...['channelAccount', 'channelListing', 'channelProperty'].filter(e => writes(agentRole, e)).map(e => `${e}: writes`),
+                    ...(agentRole?.namedPermissions || []).filter((n: string) => n === 'pullReservations')];
+                expect.soft(agentMay, 'Booking Agent cannot connect, map or pull (1.0.11)').toEqual([]);
             });
 
             await test.step('a second role „QA Clone of Manager“ is refused (role names are unique, 1.0.1)', async () => {
