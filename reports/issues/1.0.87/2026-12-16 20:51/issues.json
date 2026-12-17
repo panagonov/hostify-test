@@ -1,0 +1,188 @@
+[
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reporting › bookingOptimizer opens (/app/reporting/bookingOptimizer)|Error: submenu node \"bookingOptimizer\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reporting › bookingOptimizer opens (/app/reporting/bookingOptimizer)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviewsDashboard opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviewsDashboard)|Error: submenu node \"airbnbReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviewsDashboard opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviewsDashboard)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviews opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviews)|Error: submenu node \"airbnbReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviews opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviews)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviewListings opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviewListings)|Error: submenu node \"airbnbReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbReviewListings opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbReviewListings)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbTripIssues opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbTripIssues)|Error: submenu node \"airbnbReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › airbnbReviewsMenu › airbnbTripIssues opens (/app/reviewsMenu/airbnbReviewsMenu/airbnbTripIssues)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviewsDashboard opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviewsDashboard)|Error: submenu node \"bookingComReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviewsDashboard opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviewsDashboard)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviews opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviews)|Error: submenu node \"bookingComReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviews opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviews)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviewListings opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviewListings)|Error: submenu node \"bookingComReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › bookingComReviewsMenu › bookingComReviewListings opens (/app/reviewsMenu/bookingComReviewsMenu/bookingComReviewListings)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviewsDashboard opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviewsDashboard)|Error: submenu node \"vrboReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviewsDashboard opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviewsDashboard)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviews opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviews)|Error: submenu node \"vrboReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviews opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviews)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviewListings opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviewListings)|Error: submenu node \"vrboReviewsMenu\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reviewsMenu › vrboReviewsMenu › vrboReviewListings opens (/app/reviewsMenu/vrboReviewsMenu/vrboReviewListings)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › pricing › pricingPromotions opens (/app/pricing/pricingPromotions)|Error: submenu node \"pricingPromotions\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › pricing › pricingPromotions opens (/app/pricing/pricingPromotions)",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "110-settings-listing-tags.spec.ts|110-settings-listing-tags.spec.ts › 110 settings › listing tags › the page opens through the menu and the Create form behaves|Error: [cleanup #] listingTag \"QA Tag Pet friendly\" (KRG1f6IBUPaxmUxWy9Tz) could not be removed: Can`t remove an item with db relations|",
+    "spec": "110-settings-listing-tags",
+    "title": "110-settings-listing-tags.spec.ts › 110 settings › listing tags › the page opens through the menu and the Create form behaves",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "111-user-telemetry.spec.ts|111-user-telemetry.spec.ts › 111 user › telemetry › after a record is opened from Settings, the activity goes on being recorded (1.0.22)|Error: expect(locator).toBeVisible() failed|",
+    "spec": "111-user-telemetry",
+    "title": "111-user-telemetry.spec.ts › 111 user › telemetry › after a record is opened from Settings, the activity goes on being recorded (1.0.22)",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "113-settings-roles-clone.spec.ts|113-settings-roles-clone.spec.ts › 113 settings › roles › clone › Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "113-settings-roles-clone",
+    "title": "113-settings-roles-clone.spec.ts › 113 settings › roles › clone › Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "218-listings-grid.spec.ts|218-listings-grid.spec.ts › 218 listings › the list › Export › XLSX names our listings; a ticked row offers Edit and Export selected, „Select all“ is never pressed|Error: the selection menu offers „Edit selected“|",
+    "spec": "218-listings-grid",
+    "title": "218-listings-grid.spec.ts › 218 listings › the list › Export › XLSX names our listings; a ticked row offers Edit and Export selected, „Select all“ is never pressed",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "227-pricing-dependencies.spec.ts|227-pricing-dependencies.spec.ts › 227 pricing › dependencies › our listing B follows our listing A with a markup of 10 %: one night of B is 110 €; the edit is refused (−1173); removed; a new one with 20 % → 120 €; removed|Error: the row action \"/^\\s*Remove\\s*$/\"|",
+    "spec": "227-pricing-dependencies",
+    "title": "227-pricing-dependencies.spec.ts › 227 pricing › dependencies › our listing B follows our listing A with a markup of 10 %: one night of B is 110 €; the edit is refused (−1173); removed; a new one with 20 % → 120 €; removed",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "228-listing-content.spec.ts|228-listing-content.spec.ts › 228 listings › a listing › rooms and descriptions › Descriptions: English (primary) and Español by hand, read back; the title in the grid; the title edited|Error: our listing's row shows the primary title|",
+    "spec": "228-listing-content",
+    "title": "228-listing-content.spec.ts › 228 listings › a listing › rooms and descriptions › Descriptions: English (primary) and Español by hand, read back; the title in the grid; the title edited",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "231-listings-bulk-edit.spec.ts|231-listings-bulk-edit.spec.ts › 231 listings › bulk edit of two of ours › Edit 2 records › Prices markup % 10 on both, read back; put back|Error: „QA G1 Bulk A #-#“ in the list|",
+    "spec": "231-listings-bulk-edit",
+    "title": "231-listings-bulk-edit.spec.ts › 231 listings › bulk edit of two of ours › Edit 2 records › Prices markup % 10 on both, read back; put back",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "251-calendar-views-filters.spec.ts|251-calendar-views-filters.spec.ts › 251 calendar › navigation, display, filters, legend › navigation, Prices, the tag filter and the legend on our listing|Error: two active tags of #|",
+    "spec": "251-calendar-views-filters",
+    "title": "251-calendar-views-filters.spec.ts › 251 calendar › navigation, display, filters, legend › navigation, Prices, the tag filter and the legend on our listing",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "320-finance-invoices.spec.ts|320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed|Error: the issuer „QA Issuer“ — чака фирма-издател (feedback/#-#-#-1-0-#-a-permanent-issuer-company-qa-issuer.md)|",
+    "spec": "320-finance-invoices",
+    "title": "320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "332-tasks-journey.spec.ts|332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed|Error: The page reported 4 error(s) — API answers, failed requests, console errors:|",
+    "spec": "332-tasks-journey",
+    "title": "332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "333-tasks-links.spec.ts|333-tasks-links.spec.ts › 333 tasks › the task where it should be seen › a task of our reservation on the reservation, the board, the calendars, the dashboard and My tasks|TimeoutError: locator.click: Timeout #ms exceeded.|",
+    "spec": "333-tasks-links",
+    "title": "333-tasks-links.spec.ts › 333 tasks › the task where it should be seen › a task of our reservation on the reservation, the board, the calendars, the dashboard and My tasks",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "402-reporting-overview.spec.ts|402-reporting-overview.spec.ts › 402 reporting › overview › „This month“ before and after our stay: +300 € and +3 nights; the periods switch; nothing is written|Error: the period /^\\s*This month\\s*$/ or the „more“ menu|",
+    "spec": "402-reporting-overview",
+    "title": "402-reporting-overview.spec.ts › 402 reporting › overview › „This month“ before and after our stay: +300 € and +3 nights; the periods switch; nothing is written",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "503-settings-custom-fields.spec.ts|503-settings-custom-fields.spec.ts › 503 settings › custom fields › a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required|TimeoutError: locator.click: Timeout #ms exceeded.|",
+    "spec": "503-settings-custom-fields",
+    "title": "503-settings-custom-fields.spec.ts › 503 settings › custom fields › a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "504-settings-companies.spec.ts|504-settings-companies.spec.ts › 504 settings › companies › a Client company goes through its form; its switches stay off|Error: the first option of address,country|",
+    "spec": "504-settings-companies",
+    "title": "504-settings-companies.spec.ts › 504 settings › companies › a Client company goes through its form; its switches stay off",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "506-settings-reservation-sources.spec.ts|506-settings-reservation-sources.spec.ts › 506 settings › reservation sources › a QA source goes through its form and is offered to a new reservation; the system sources by their state|Error: the form did not close after Save — notice: Bad Request -#Source names can have at most # characters.|POST 400 /api/reservationSource;PUT 400 /api/reservationSource",
+    "spec": "506-settings-reservation-sources",
+    "title": "506-settings-reservation-sources.spec.ts › 506 settings › reservation sources › a QA source goes through its form and is offered to a new reservation; the system sources by their state",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written|Error: documentCustomFields: the column /^HOSTIFY TYPE$/i|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written",
+    "since": "2026-12-16 20:51"
+  },
+  {
+    "signature": "800-calendar-service-look.spec.ts|800-calendar-service-look.spec.ts › 800 calendar service — the fifteen pages, look only › administrator: every column of the Calendar Service pages with rows sorts in order, both ways; nothing is written|Error: the column \"Name\" sorted descend|",
+    "spec": "800-calendar-service-look",
+    "title": "800-calendar-service-look.spec.ts › 800 calendar service — the fifteen pages, look only › administrator: every column of the Calendar Service pages with rows sorts in order, both ways; nothing is written",
+    "since": "2026-12-16 17:20"
+  },
+  {
+    "signature": "800-calendar-service-look.spec.ts|800-calendar-service-look.spec.ts › 800 calendar service — the fifteen pages, look only › administrator: the Yes / No filters of the Calendar Service pages speak Yes / No and filter; nothing is written|Error: dailyViews: the filter „cta“ speaks Yes / No (not a translation key)|",
+    "spec": "800-calendar-service-look",
+    "title": "800-calendar-service-look.spec.ts › 800 calendar service — the fifteen pages, look only › administrator: the Yes / No filters of the Calendar Service pages speak Yes / No and filter; nothing is written",
+    "since": "2026-12-16 17:20"
+  }
+]
