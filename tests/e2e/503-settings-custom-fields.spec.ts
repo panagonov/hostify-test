@@ -59,13 +59,15 @@ test.describe('503 settings › custom fields', () => {
                     await form.fill('name_en', NAME);
                     await form.pickSelect('hostifyType', /^Text$/);
                     await form.pickSelect('type', /^String$/);
-                    await form.setSwitch('showAsListColumn', true);
+                    // a guests' field is always a column of the Guests list: „Show as list column“ is offered only for the
+                    // listings' and the reservations' fields, which choose (QA-737, the developer 2026-12-18) — the column is
+                    // checked below, in the Guests grid
+                    await expect(form.control('showAsListColumn'), '„Show as list column“ is not offered for a guests’ field').toBeHidden({timeout: 10_000});
                     await form.setSwitch('required', false);
                 },
                 saved: r => {
                     expect(r.name_en ?? r.name?.en, 'Name').toBe(NAME);
                     expect(String(r.index ?? ''), 'a field of the guests').toMatch(/guest/i);
-                    expect(!!r.showAsListColumn, 'Show as list column').toBe(true);
                     expect(!!r.required, 'NEVER required').toBe(false);
                     fieldKey = String(r.key ?? r.field ?? r.name ?? '');
                 },
