@@ -46,3 +46,27 @@ meant to be left out of Agenda, or is it a defect? (The test stays red on this c
 cache of ~4 minutes). On 1.0.103 the first trial (09:00 local) stayed at 377 for 7 minutes; the stay was then cancelled; the second
 trial (11:40) started from 380 — the first stay's +3 had come later, and stayed after its cancellation. **Question:** how long is
 the Overview cached now, and does a cancellation leave it until the cache ends? (402 waits for the answer; nothing changed in it.)
+
+---
+
+# Answers (developer, 2026-12-22)
+
+Read on production 1.0.105 (GET requests only) and on a local account; the fixes come with the next release after 1.0.105.
+
+1. **The nights: on purpose.** The nights a listing has in the reports are rebuilt every night at 02:30 UTC, and the rebuild removes
+   the nights before the listing's start date. The demo listings start later than their oldest demo nights, so 12 163 rows went with
+   the first rebuild. All of them were computed on 2026-12-22 at 02:38 UTC. `ownData: true` means the account holds records of its own
+   beside the demo ones, here the suite's listings and reservations.
+2. **„QA Issuer“: not created yet.** It is a write in production, so the person who runs the project decides it. Until then 320 waits.
+3. **Rooms for the Revenue Manager: by design.** `listing: update` of this role covers the seasonal policies only, on the screen and
+   on the server; QA-766 is declined for this reason, as QA-723 was. The right expectation in 228 is „no Edit“ for `revenueManager`.
+4. **One row is still the rule.** It was a defect, fixed (QA-765). Measured with „Auto pricing“ and „Sync 12“: one row while the
+   toolbar is 822 px or wider. With the right panel open that is a window of about 1530 px; a narrower one still takes two rows.
+5. **A defect, fixed** (QA-752, QA-757), on every form of the application that had it.
+6. **A defect, fixed** (QA-767). It shows when the day is picked in another view and then Agenda is opened: the range began at the
+   time of day, after the all-day event's 00:00.
+7. **The figures are kept for 5 minutes at most,** and are read again as soon as the nights of a changed stay are computed. On a local
+   account a new stay's +3 showed after 0.2 s and its cancellation's −3 after 2.3 s. A cancellation is not meant to wait for anything.
+   The more than 7 minutes you saw, and the +3 that stayed after the cancellation, are **not explained**: please keep 402 red, and
+   note the reservation's id and the times when it happens again, so the server's log of that stay can be read.
+

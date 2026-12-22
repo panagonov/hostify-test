@@ -114,8 +114,15 @@ export class LoginPage extends BasePage {
         LoginPage.watched.add(this.page);
         const dialog = this.demoWelcome;
         await this.page.addLocatorHandler(dialog, async () => {
-            await dialog.locator('button').filter({hasText: /^\s*(Skip|OK)\s*$/}).first().click();
-            await expect(dialog).toBeHidden({timeout: 15_000});
+            const button = dialog.locator('button').filter({hasText: /^\s*(Skip|OK)\s*$/}).first();
+            // QA-759: the dialog may be on its way out already (skipDemoWelcome's click, or a person's) — while antd fades it,
+            // it is still visible, its wrap takes the pointer and the button never gets the click: 20 s, then the check failed
+            // on a dialog that was closing. Each try is short, and a dialog that is gone in the meantime is what we want; one
+            // that stays is clicked again, and fails here with its own message.
+            await expect(async () => {
+                if (await dialog.isVisible()) await button.click({timeout: 2_000});
+                await expect(dialog).toBeHidden({timeout: 3_000});
+            }, 'the demo-data dialog is closed').toPass({timeout: 20_000});
         });
     }
 
