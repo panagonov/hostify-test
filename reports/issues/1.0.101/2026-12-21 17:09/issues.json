@@ -1,0 +1,56 @@
+[
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › reporting › bookingOptimizer opens (/app/reporting/bookingOptimizer)|Error: submenu node \"bookingOptimizer\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › reporting › bookingOptimizer opens (/app/reporting/bookingOptimizer)",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "010-account-pages.spec.ts|010-account-pages.spec.ts › 010 account pages › pricing › pricingPromotions opens (/app/pricing/pricingPromotions)|Error: submenu node \"pricingPromotions\"|",
+    "spec": "010-account-pages",
+    "title": "010-account-pages.spec.ts › 010 account pages › pricing › pricingPromotions opens (/app/pricing/pricingPromotions)",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "103-channels-by-role.spec.ts|103-channels-by-role.spec.ts › 103 channels by role › admin: every page of Channels opens; the sites can be connected; Fetch opportunities is looked at|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "103-channels-by-role",
+    "title": "103-channels-by-role.spec.ts › 103 channels by role › admin: every page of Channels opens; the sites can be connected; Fetch opportunities is looked at",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "111-user-telemetry.spec.ts|111-user-telemetry.spec.ts › 111 user › telemetry › a reload right after a record is opened does not lose the opening (recordView is recorded)|Error: expect(locator).toBeHidden() failed|",
+    "spec": "111-user-telemetry",
+    "title": "111-user-telemetry.spec.ts › 111 user › telemetry › a reload right after a record is opened does not lose the opening (recordView is recorded)",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "116-calendar-toolbar.spec.ts|116-calendar-toolbar.spec.ts › 116 calendar › toolbar › admin: with the right panel open the toolbar stays one row and every icon has a name|Error: with the right panel open the toolbar is still one row|",
+    "spec": "116-calendar-toolbar",
+    "title": "116-calendar-toolbar.spec.ts › 116 calendar › toolbar › admin: with the right panel open the toolbar stays one row and every icon has a name",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "211-listing-wizard.spec.ts|211-listing-wizard.spec.ts › 211 listings › new listing wizard › rights: the manager creates a listing through the wizard|Error: the manager's listing is not active (Activate now was off)|",
+    "spec": "211-listing-wizard",
+    "title": "211-listing-wizard.spec.ts › 211 listings › new listing wizard › rights: the manager creates a listing through the wizard",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "221-listing-nightly-price.spec.ts|221-listing-nightly-price.spec.ts › 221 pricing › the price of a night › Rates: an empty price refused; max stay 5; a weekly discount of 10 %; both put back|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "221-listing-nightly-price",
+    "title": "221-listing-nightly-price.spec.ts › 221 pricing › the price of a night › Rates: an empty price refused; max stay 5; a weekly discount of 10 %; both put back",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "228-listing-content.spec.ts|228-listing-content.spec.ts › 228 listings › a listing › rooms and descriptions › rights: revenueManager edits Rooms|Error: revenueManager has Edit (its role: listing update)|",
+    "spec": "228-listing-content",
+    "title": "228-listing-content.spec.ts › 228 listings › a listing › rooms and descriptions › rights: revenueManager edits Rooms",
+    "since": "2026-12-21 17:09"
+  },
+  {
+    "signature": "251-calendar-views-filters.spec.ts|251-calendar-views-filters.spec.ts › 251 calendar › navigation, display, filters, legend › the other filters: Active / Inactive listings and City keep only what they name; put back|Error: the filter offers Sofia (the city of our listings)|",
+    "spec": "251-calendar-views-filters",
+    "title": "251-calendar-views-filters.spec.ts › 251 calendar › navigation, display, filters, legend › the other filters: Active / Inactive listings and City keep only what they name; put back",
+    "since": "2026-12-21 17:09"
+  }
+]

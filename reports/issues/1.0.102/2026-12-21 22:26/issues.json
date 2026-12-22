@@ -1,0 +1,14 @@
+[
+  {
+    "signature": "253-operations-calendar-event.spec.ts|253-operations-calendar-event.spec.ts › 253 operations › calendar › an event › an event goes through its form: refused empty, created, read back, shown, renamed, removed|Error: the API has „QA Meeting #-#“|",
+    "spec": "253-operations-calendar-event",
+    "title": "253-operations-calendar-event.spec.ts › 253 operations › calendar › an event › an event goes through its form: refused empty, created, read back, shown, renamed, removed",
+    "since": "2026-12-21 22:26"
+  },
+  {
+    "signature": "320-finance-invoices.spec.ts|320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed|Error: the issuer „QA Issuer“ — чака фирма-издател (feedback/#-#-#-1-0-#-a-permanent-issuer-company-qa-issuer.md)|",
+    "spec": "320-finance-invoices",
+    "title": "320-finance-invoices.spec.ts › 320 finance › invoices › a draft invoice of our guest: refusals, a line of 2 × 50, saved, read back, edited, removed",
+    "since": "2026-12-21 22:26"
+  }
+]

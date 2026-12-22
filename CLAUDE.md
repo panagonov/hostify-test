@@ -73,7 +73,10 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
   start and says so. `--plan` prints the night and its estimate and runs nothing — shown to the person before the night.
   `qa.mjs stop` stops the night and the run it is in. `--passes 1` runs ONE pass (when the day already ran the first pass
   of the version — the QA person, 2026-12-03). The estimate takes each spec's real time from its last run or trial
-  (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); 111 never runs without 110 before it — in the night's passes, in the regression (where the runner puts the
+  (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); `--brakes` checks the account READ ONLY after every spec (`tools/brakes.mjs`: an e-mail outside `.test`, a channel command, sync
+  activity, an automated message carried out, an automation on our record, a refusal of the message guard, a kind of real demo data
+  changed) — a brake stops the run and the night (exit 4); a version released between the two passes stops the night (the QA
+  person, 2026-12-21); 111 never runs without 110 before it — in the night's passes, in the regression (where the runner puts the
   waiting bugs' specs first) and in any run but `--only` (the QA person, 2026-12-04; `night.placeCompanions`).
 
 ## ⚠ The bug workflow and the accounts
@@ -85,6 +88,17 @@ the developers' commits (`fix(QA-<n>): …`) name a bug by it. The developers' a
 full record stays in `reports/issues/<version>/<date time>/`; `bugs/index.html` shows every bug as one page for a
 person. A defect the QA person saw by eye goes through `/qa-teach`: the check that is red because of it, run once,
 files the bug like any other (no `test.fail()` in this suite). Details and the file format: `docs/bugs.md`.
+
+**A bug is reported only when the TEST is right (the QA person, 2026-12-21).** It matters very much that the tests are right:
+a failure caused by the test is never reported as a bug. So in the morning after a run NOT ONE new bug goes to the developers
+before it has been looked at:
+1. the evidence — the screenshot, the trace, the server's answer: what the test expected and what it saw;
+2. FIRST a cause in the test is looked for: the demo data (pages, counts, sorting), a selector, a wait, an assumption of the test;
+3. then the release notes — a change they describe is intended, not a bug;
+4. a bug of the application ONLY when it shows without the test (a read through the API or a separate look) and it is clear what
+   is wrong for the person using it;
+5. unsure → „неясно“, not a bug.
+Every bug in the morning report carries a short „защо не е от теста“ (why it is not the test's).
 
 **A failure of the NETWORK is not a verdict (the QA person, 2026-12-02).** A check that failed on a timeout or a network
 error (Playwright `TimeoutError` / „Timeout … exceeded“, `net::ERR_…`, socket hang up, ECONNRESET / ETIMEDOUT, a gateway
@@ -249,8 +263,7 @@ The suite now covers every menu, form and function a person of the QA account ca
   deliveries: look only.
 - **Platform admin › Accounts › Remove (1.0.87: erases an account with everything it owns): NEVER (the QA person, 2026-12-16)** —
   the guard refuses it EXPLICITLY (`tests/helpers/channel-guard.ts`, `isAccountRemoval`: a DELETE of an account and any request
-  whose path names an account's purge / erase / removal); a try is a STOP. The demo-data wipe of 002 (`/api/demoData/remove`) is
-  not an account's removal.
+  whose path names an account's purge / erase / removal); a try is a STOP.
 - **Other features › Settings › Recycle bin (1.0.84; the QA person, 2026-12-15): look only** — never Restore, Delete permanently
   or Empty bin. Restore and Empty are GET requests in the client, so the guard refuses them whatever the method
   (`tests/helpers/channel-guard.ts`, `isRecycleBinAction`); reading the bin is allowed.
@@ -266,7 +279,7 @@ The suite now covers every menu, form and function a person of the QA account ca
   through the form never ran: both restored by hand.)
 - **Is a record the account's or the platform's? Only by READING (the QA person, 2026-12-08).** Whether an entity is shared by
   the platform (no account) is checked only by reading an EXISTING record through the API: a record of the account carries
-  `tid` = the account (e.g. a brand `tid: ["f2b3ad65-…"]`); one without `tid` (fixed ids such as `draft`, `management_agreement`)
+  `tid` = the account (e.g. a brand `tid: ["5e7d67c2-…"]`); one without `tid` (fixed ids such as `draft`, `management_agreement`)
   is the platform's. When it cannot be told by reading, the QA person is asked FIRST — no trial record is created to find out.
   (On 2026-12-08 a trial „QA Model probe 1208“ was created in Settings › Data shape to see the Records page: it had no `tid`;
   removed at once — 703 stops until the developer answers.)
@@ -277,7 +290,14 @@ The suite now covers every menu, form and function a person of the QA account ca
 - **Names and cleanup** — everything created is named „QA …“ and is deleted at the end of its spec; a delete that does
   not go through is a STOP: what (name, id), when, nothing retried, the QA person is told before anything else runs.
   Known leftovers (a listing or a guest the application keeps because of its linked records, a cancelled reservation)
-  are named in the report and removed by the demo-data wipe of 002.
+  are named in the report (`.qa/known-leftovers.json`, with the server's reason and the bug) and tried again by 002. A record of
+  ours that 002 cannot remove becomes a known leftover the same way — 002 does not stop on it (the QA person, 2026-12-21); a
+  person still ACTIVE stays a STOP.
+- **Demo data (the QA person, 2026-12-21)** — the demo data are generated ONCE, by hand, by the QA person; the tests neither
+  remove them nor generate them: every request under `/api/demoData` but `GET …/status` is refused by the guard
+  (`tests/helpers/channel-guard.ts`, `isDemoDataAction`) — a try is a STOP. 002 only reads their count. The suite sends NO `x-demo-data` header (removed 2026-12-21: under it the server stamped the
+  suite's own records `demo: true`). (Since 1.0.92 the
+  account — re-created by hand on 2026-12-21, id `5e7d67c2-…` — holds the QA person's demo data next to the suite's „QA …“ records.)
 
 ## ⚠ What a good test looks like (the QA person, 2026-11-26)
 
@@ -322,6 +342,14 @@ a JWT or a `.env` secret becomes `***`. **Before every commit** the staged files
 the hook `.githooks/pre-commit` — `git config core.hooksPath .githooks` once per checkout — and `qa:publish`): one found →
 STOP, nothing is committed. Tokens already in git history stay (all expired; history is never rewritten).
 
+**Every secret field is masked everywhere (the QA person, 2026-12-17 — a look's request log printed the administrator's password
+from a login body).** The value of every field named password, pass, passwd, token (access / refresh / id / auth), secret,
+client_secret, apiKey / api_key, authorization (`Bearer …` and `Basic …`), cookie — in requests, answers, the console, reports,
+bugs, traces and the terminal — is shown as `***`: `tools/lib/secrets.mjs` and `tests/helpers/secrets.ts` (`maskSecrets`), the
+console collector masks every record, the runner pipes Playwright's output through the mask line by line, the traces' tables
+hide such keys (`tools/lib/traceNet.mjs`). A trial or a look run by hand pipes its output the same way:
+`npx playwright test … 2>&1 | node tools/mask-stream.mjs`. A request log of a look never prints a login body.
+
 **Temporary files of trials are deleted right after use (the QA person, 2026-12-07).** What a trial or a look leaves in the
 agent's scratchpad — the trials' output folders, the traces unpacked to read a failure (they hold the passwords and the
 tokens), screenshots, scratch copies of the tree, logs — is deleted as soon as it has been read; only the trial scripts
@@ -336,8 +364,8 @@ and the short written result of the trials stay. Never leave an unpacked trace b
   failure hurts only its own group (the QA person, 2026-11-26). The API is otherwise for counts and verification.
 - **Every spec that creates records counts them at its end** against the API and FAILS when the count is
   not the expected one; it registers every record with `rememberCreated` (`tests/helpers/state.ts`).
-- **Every run starts clean.** 002 removes what the previous run created (`tests/helpers/cleanup.ts`: the
-  platform's demo-data wipe, then the manifest of created records) and stops when something stays. The QA
+- **Every run starts clean of the suite's own records.** 002 removes what the previous run created (`tests/helpers/cleanup.ts`:
+  the manifest of created records „QA …“, then the known leftovers — never the demo data) and stops when something stays. The QA
   account and its administrator are the only survivors — never delete or rename them, never run against
   another account, never touch records that are not the suite's.
 - **Selectors only in page objects** (`tests/helpers/page-objects/`), by `data-test` first; a spec never

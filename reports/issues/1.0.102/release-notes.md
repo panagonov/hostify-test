@@ -1,0 +1,163 @@
+# Версия 1.0.102 — какво е ново
+
+- Предишна версия с пуск на тестовете: 1.0.101
+- Прочетено от GET /version/changelog на 2026-12-21T20:26:44.659Z
+
+## 1.0.102 — Deposits in the online check-in, payment schedules with fixed amounts, Italy's guest reports (2026-12-21)
+
+This release is about money and the guest's arrival. A guest can give the stay's deposit in the online check-in, a payment schedule can ask for a fixed amount, an automated payment can charge the deposit, and a hold on a card stands as long as its processor keeps it. Messages reach each guest in their language and can be HTML e-mails. In Italy the guests of a stay are reported to the police. Reviews show the quality Airbnb gives each listing and the trip issues of the stays. An account moved from the previous Hostify brings much more with it, as it was.
+
+New and changed:
+- Listings › Check-in deposits: templates for a deposit step in the online check-in — a hold or a charge, its terms, an extra the guest can buy instead of the deposit, the listings and the channels it is for. The guest gives the deposit while checking in online; a child listing offers the extra of its parent listing too.
+- Automations › Automated payments: a rule can charge the deposit from the saved card (a hold that still stands is captured instead) or ask for it with a payment request; a deposit is held also after the stay is paid, and a deposit a person recorded counts as taken. The form asks only for what the rule uses, and for the type of hold.
+- Settings › Payment schedules: a part of a schedule is a percent, a fixed amount with its currency, or the remainder; it is due at booking, at check-in, at check-out, or a number of days after one of them or before check-in. A fixed amount is converted into the stay's currency. A schedule that listings use cannot be removed. Vrbo and HomeToGo take the fixed amount and always a payment at booking.
+- Automations › Mass messages: a text for every language of your guests — each guest gets the text in their language, else the English one, else the main text.
+- Automations › Automated messages, Mass messages: a message can have an HTML body, sent by e-mail instead of the plain text.
+- Reservations › a stay: the page shows how the guest travels — flight, train and transfers — as the guest app (Duve) writes them.
+- Listings › Guidebook templates: templates for directions and for emergency information.
+- Settings › Custom fields: a custom field copied to a child listing follows its parent ("Inherit to child listings"). An extra question of the online check-in can be a reservation custom field: the guest's answer is written to the stay.
+- Apps › Compliance connections: Italy — the guests of a stay are reported to the police (Alloggiati Web). The connection's form asks only for what the chosen authority needs, and a connection that starts to work reports the check-ins verified before it.
+- Owners › Contracts, Contract templates: four more settings — the VAT of one item, the costs inside the net revenue, kept cancellations, the vendor of an expense — and the statement follows them.
+- Owners › Statements: the statement is printed in the management company's language for documents, in the nine languages the invoices have; a long note no longer runs into the footer. The statement templates an account has stored are brought up to date; a word you changed yourself stays.
+- Tasks › Notifications, My profile: each person chooses their own task e-mails — off, or a daily summary at their hour, time zone and scope.
+- Automations › Asana rules: the rules react to every event when it happens, and take new listings and existing reservations.
+- Listings › a listing › Performance: the tab shows the standard dashboard or a view saved for every listing; one of them opens first for everybody, and the standard one can be made the default again.
+- Reviews › Airbnb: the quality Airbnb gives each listing — its state, Guest favourite, percentile, Superhost — is read once a day. The page shows what holds now, the trends and the badges of the last 30 days; a badge gained or lost is told to the listing's people.
+- Reviews › Airbnb › Trip issues: the stays with trip issues, with or without a review, each with the public review and the negative tags; the weekly chart counts the issues by check-out week.
+- Reservations › a stay's menu: "Revoke access" and "Restore access" for the door (Hostify Locks) — a stay whose access was revoked gets no code from any later change. The reservations list has a "Door access" check.
+- Roles: the Manager, the Property Manager and the Accountant open the pages meant for them; the roles already stored get these rights with the update.
+- Customer plans, Listing plans (staff): the plan from the next period has its own terms, and staff can choose a next plan again. A listing plan rolls by its own period, an account out of its trial counts its stays from the first paid day, an add-on listing plan charges its own percent.
+- Platform Admin › Logs › Background jobs: a card for every database the application uses — each Elasticsearch and Redis — with its version, its address and the services that use it; one this server reads shows its health too.
+- Monitoring › Servers & databases: the part "The application's stores" lists every database with its kind, version, address and who uses it.
+- Platform Admin › Logs › Customer migrations: a moved account now brings the listings' content and channels of the newer content service; mass messages with their translations and HTML; the automated payment rules for deposits and the payment schedules whole; the deposit agreements of the online check-in; Booking.com's cancellation policies as policies of the account; Italy's guest reports; the four contract settings; the next plans; each person's task e-mails; the Asana rules; the views of the Performance tab; Airbnb's listing quality and the stays' trip issues.
+- Platform Admin › Logs › Customer migrations: the stays come with their automations on and with what was already done for them, so a rule switched on after the move does not send, charge or invoice a second time.
+- Platform Admin › Logs › Customer migrations: an offer comes as a request the host decides, on hold or pending, and expires at its time — it came as a confirmed stay awaiting payment, whose guest would have got the arrival messages.
+- Platform Admin › Logs › Customer migrations: Breezeway, Duve, Chekin, Zapier and the other partners with a key keep the numbers they already know for the listings, stays and guests, so nothing is made there a second time. The door codes already made come with the account — no second code, no second message — and an access the host revoked stays revoked.
+
+Fixed:
+- Payments: every hold on a card was given seven days, so a hold the processor still kept (Stripe up to thirty days, PayPal 29) was marked expired and nobody could capture or release it → a hold ends when its processor says so.
+- Payments: one payment event that could not be applied put the whole processor account in error, which stopped its payment links, cards and automated payments → the event is refused and logged, and the account keeps working. A hold cancelled at the processor is released or expired, not left authorized.
+- Automations › Automated payments: after any payment of a stay the deposit was taken for collected and its hold was skipped → the deposit's own payments decide.
+- Automations › Automated messages: a recipient's address a person changed in a rule came back to the old one → it stays as changed.
+- Cancellation policies: four policies of every account's catalogue were marked non-refundable by mistake, so a guest who cancelled long before the arrival got nothing back → they refund by their terms. A first-night penalty goes to Booking.com as a first-night penalty.
+- Compliance (Spain, Portugal, Italy): a verified check-in of a mapped listing was reported only for some guest forms → it is reported whatever form the guests filled in. A stay cancelled meanwhile is not reported, a report left "sent" by a stopped server can be sent again, and a stay reported as a whole is not reported again guest by guest.
+- Owners › Statements: a channel stay kept after a cancellation is stated by its cancellation fee, the channel commission is in the fee totals, and the average daily rate is the accommodation's.
+- Automations: an inquiry got the tasks of a booked stay, a late confirmation got none, a stay imported without its automations got them all, a new listing did not join a paused rule, and an Asana rule by tag or city did nothing → each does what its rule says.
+- Automations: the charges of a monthly rent and of instalments are planned at once; an invoice rule that is switched on bills nothing of the time it was off, and bills accepted stays with their automations on and no other.
+- Listings › a listing › Performance: a view that came with a moved account could not be saved or copied → it can.
+- Reviews: the weekly scores were stored without their listing → each has it. The dashboards' search answers again, and a long text no longer widens its column.
+- Lock apps, Breezeway, Duve: a question the host did not answer was taken for a deleted stay — a guest's door code was revoked, a reservation was deleted at Breezeway, a payment could be recorded twice at Duve → it is an error and nothing is removed. A device linked after the guest got their access joins it (Akiles, RemoteLock, Tedee).
+- Channels — Vrbo, Rentals United, TripAdvisor: a connection that came with an import was taken for one a person had taken down — Vrbo's price and availability updates ended as done with nothing sent, and Rentals United and TripAdvisor took the live property off sale with its first content → an imported connection is a live one.
+- Channels — Airbnb: the later check of the closed nights says which nights are being closed again and which the calendar has freed.
+- Forms: emptying a field inside a group of fields could make the whole save fail → it saves.
+- Texts: Portuguese called a fee's condition "Doença" (an illness) in five forms → "Condição". "Apply" in the automations is no longer translated as a job application. "Change photo" in My profile.
+
+- **docs(pms-ci4):** the path of the model without a table
+- **docs(legacy migration plan, coverage):** the new Hostify's 55 tables and 56 columns have a decision each, and eight places where the data moved are recorded (10.1, 10.2; D188-D195)
+- **docs(databases plan):** phase 5W live locally — the monitor after its fix, the leave at the stop seen at a real restart; release 1.0.102 prepared
+- **docs(channels plan 30):** one listing on five channels — nights, prices, bookings, cancellations and 207 amenities on and off; findings VB-19 to VB-22
+- **fix(airbnb):** the later check of the closed nights says which are being closed again and which our calendar has freed (airbnb 0.22.1, channel plugins 0.35.284; plan 30, VB-20)
+- **docs(legacy migration plan):** customers of the new Hostify (CI4, fly) are migrated too — phase 10, from its newest code; the access it needs
+- **docs(legacy migration plan):** the red checks of three gates are stale expectations, no defect of the code
+- **test(databases, monitoring):** the local monitor's container never reads the application's localhost as its own (databases plan 5W, defect W2)
+- **fix(check-in deposit, legacy migration):** the extra instead of a deposit is sold by the parent listing too, and the form says which condition its fee needs (hostifyReservations 1.71.2, hostifyCompliance 1.31.1, build-config 1.0.606; D187)
+- **fix(check-in deposit, legacy migration):** the extra instead of a deposit is sold by the parent listing too, and the form says which condition its fee needs (hostifyReservations 1.71.2, hostifyCompliance 1.31.1, build-config 1.0.606; D187)
+- **docs(channels):** listed false alone stops no push; guard for every plugin that imports (plan 30, VB-17)
+- **fix(channels):** an imported connection is not one a person took down (vrbo 0.11.25, rentalsunited 0.5.4, tripadvisor 0.6.2, channel plugins 0.35.283; plan 30, VB-17)
+- **test(databases, background jobs):** a process that ended without leaving is not counted among a store's users; a run of the data updates says no store (databases plan 5W, defect W1)
+- **fix(plugins, legacy migration):** the lock plugins, Breezeway and Duve get the read of partnerLink their manifests ask for; the Door access check in the reservations list (build-config 1.0.605; D186, D183)
+- **fix(plugins, legacy migration):** the lock plugins, Breezeway and Duve get the read of partnerLink their manifests ask for; the Door access check in the reservations list (build-config 1.0.605; D186, D183)
+- **docs(plan 30, key store inventory):** the Booking.com machine accounts and the original's shared database are in the key store
+- **docs(plan 30):** Booking runs locally with the Hostify-Beta-Core keys; nothing sent to Booking.com yet
+- **feat(legacy migration, hostify locks):** an access the host revoked stays revoked after the move; Revoke access and Restore access in a reservation's menu (hostifyLegacyMigration 1.66.0, locks-shared 1.6.0, hostify-locks 1.3.0; D183)
+- **feat(legacy migration, hostify locks):** an access the host revoked stays revoked after the move; Revoke access and Restore access in a reservation's menu (hostifyLegacyMigration 1.66.0, locks-shared 1.6.0, hostify-locks 1.3.0; D183)
+- **feat(databases, background jobs):** Hostify registers the stores it uses; Background jobs and the monitor's board show each with its version (hostifySecurity 1.43.0, build-config 1.0.603; databases plan 5W)
+- **feat(background jobs):** a card per store the application uses — its version, address and who uses it (hostifySecurity 1.43.0)
+- **feat(legacy migration, lock plugins):** the door codes the original made come with the account; a host that does not answer is no deleted stay (hostifyLegacyMigration 1.65.0, build-config 1.0.604, locks-shared 1.5.0, operations-shared 1.4.1; D180, D182, D184, D185)
+- **feat(legacy migration, lock plugins):** the door codes the original made come with the account; a host that does not answer is no deleted stay (hostifyLegacyMigration 1.65.0, build-config 1.0.604, locks-shared 1.5.0, operations-shared 1.4.1; D180, D182, D184, D185)
+- **feat(legacy migration, partner plugins):** the partners with a key keep the original's numbers of an account brought over (hostifyLegacyMigration 1.64.0, partners-shared 1.6.0, chekin 1.2.4, zapier 1.1.6; D181)
+- **feat(legacy migration, partner plugins):** the partners with a key keep the original's numbers of an account brought over (hostifyLegacyMigration 1.64.0, partners-shared 1.6.0, chekin 1.2.4, zapier 1.1.6; D181)
+- **docs(databases plan):** phase 5W — what is watched comes from what runs: the stores register themselves, with their versions (proposed, not built)
+- **feat(owner statements):** the statement is printed in the company's language for documents, its note grows with the text (hostifyFinance 2.39.0, build-config 1.0.602; D145, D177, D178)
+- **feat(owner statements):** the statement is printed in the company's language for documents, its note grows with the text (hostifyFinance 2.39.0, build-config 1.0.602; D145, D177, D178)
+- **feat(legacy migration):** the original's offers are requests the host decides; Breezeway and Duve keep the ids they already have (hostifyLegacyMigration 1.63.0, build-config 1.0.601, breezeway 1.2.0, duve 1.2.0; D28, D51, D176)
+- **feat(legacy migration):** the original's offers are requests the host decides; Breezeway and Duve keep the ids they already have (hostifyLegacyMigration 1.63.0, build-config 1.0.601, breezeway 1.2.0, duve 1.2.0; D28, D51, D176)
+- **docs(databases):** the new stores stand on production — as run: the API's own user, the roles and keys, Elasticsearch 9.5.7 with Kibana and Redis's pod beside the machine's, the fill, the compare, the speed look
+- **test(databases):** production's overlay with its two stores started beside the machine's — the fixture written again on purpose, sized from its measured facts
+- **feat(reviews):** the trip issues are the stay's, with or without a review (legacy migration D171, D173, D175)
+- **feat(reviews):** the trip issues are the stay's, with or without a review (legacy migration D171, D173, D175)
+- **docs(channel-workers plan 30):** the keys of Hostify-Beta-Core are in the local settings; the first call to Booking.com waits for a yes
+- **docs(channel-workers plan 30):** the beta set of aws-booking works with Hostify-Beta-Core; its keys are in the shared database, not taken
+- **docs(infrastructure):** the action plan for the Hetzner machines — the decided parameters, the budget and the steps; waits for a budget
+- **docs(databases):** measured on production and the docker repository pushed — the facts, what the rule gives the move, the owner's direction for the docker repository
+- **docs(channel-workers plan 30):** the local account for Booking tests, and what the test machine account opens
+- test(databases), docs: a store's size is computed from what was measured where it works — size: auto, alone or shared (databases plan, "Sizes by strategy")
+- **docs(channel-workers plan 30):** 2026-12-21 — no new machine accounts are made; Hostify-Beta-Core is the one for tests, what is to be clarified
+- **fix(reviews):** the module's demo templates reach the server with the build (hydra-reviews 1.9.1)
+- **fix(reviews):** the module's demo templates reach the server with the build (hydra-reviews 1.9.1)
+- **feat(reviews):** the quality Airbnb gives the listings is read once a day, shown, told and comes over with the migration; a listing's score is kept with its listing (hydra-reviews 1.9.0, hostifyListings 1.77.0, hostifyNotifications 2.10.0, hostifyLegacyMigration 1.61.0, build-config 1.0.599, airbnb 0.22.0)
+- **feat(reviews):** the quality Airbnb gives the listings is read once a day, shown, told and comes over with the migration; a listing's score is kept with its listing (hydra-reviews 1.9.0, hostifyListings 1.77.0, hostifyNotifications 2.10.0, hostifyLegacyMigration 1.61.0, build-config 1.0.599, airbnb 0.22.0)
+- **docs(infrastructure):** decided — the database and the application on Dell, 5 x DX182; logs on SX65, staging on AX102-1 (Hetzner plan)
+- **feat(listing):** the Performance tab has the account's views, and the original's come over with the migration; a view that came over can be saved again (hostifyLegacyMigration 1.60.0, build-config 1.0.598, client 1.5.399)
+- **feat(listing):** the Performance tab has the account's views, and the original's come over with the migration; a view that came over can be saved again (hostifyLegacyMigration 1.60.0, build-config 1.0.598, client 1.5.399)
+- **feat(migration):** the stays come with their automations on and with what the original did for them; the rules' charges, pauses and invoices behave as the original's (hostifyAutomations 1.65.0, hostifyFinance 2.38.0, hostifyLegacyMigration 1.59.0, build-config 1.0.597)
+- **feat(migration):** the stays come with their automations on and with what the original did for them; the rules' charges, pauses and invoices behave as the original's (hostifyAutomations 1.65.0, hostifyFinance 2.38.0, hostifyLegacyMigration 1.59.0, build-config 1.0.597)
+- **feat(asana):** the rules hear every event of the original when it happens, take new listings and existing reservations, and come over whole in the migration (hostifyApps 1.30.0, hostifyAutomations 1.64.0, hostifyOperations 1.21.0, hostifyLegacyMigration 1.58.0, build-config 1.0.596)
+- **feat(asana):** the rules hear every event of the original when it happens, take new listings and existing reservations, and come over whole in the migration (hostifyApps 1.30.0, hostifyAutomations 1.64.0, hostifyOperations 1.21.0, hostifyLegacyMigration 1.58.0, build-config 1.0.596)
+- test(databases), docs: a store's pod is not slower than the process it replaces — the look at production's speed, cpuLimit, the sizes (databases plan, "Not slower")
+- **feat(tasks):** the task e-mails are each person's to choose — off, or a daily summary at their hour, zone and scope — in the notifications, the profile and the migration (hostifyOperations 1.20.0, hostifySecurity 1.42.0, hostifyLegacyMigration 1.57.0, build-config 1.0.595)
+- **feat(tasks):** everyone chooses their own task e-mails on My profile — off, or a daily summary at their hour (client 1.5.397, hostifyOperations 1.20.0, hostifySecurity 1.42.0, hostifyLegacyMigration 1.57.0) - built
+- **feat(billing):** the plan from the next period with its terms on Customer plans and Listing plans; staff can choose a next plan again (client 1.5.396, hostifyBilling 1.18.0, hostifyLegacyMigration 1.56.0, core 1.0.212) - built
+- **feat(billing):** the next plan of an account and of a listing has its own terms, in the roll, the forms and the migration (hostifyBilling 1.18.0, hostifyLegacyMigration 1.56.0, build-config 1.0.594)
+- **feat(owner contracts):** four more settings of a contract and its template — the VAT of one item, the costs inside the net revenue, kept cancellations, the vendor of an expense (client 1.5.395, hostifyFinance 2.37.0, hostifyLegacyMigration 1.55.0) - built
+- **feat(owner contracts):** the original's four missing settings — the VAT of one item, the costs inside the net revenue, kept cancellations, the vendor of an expense — in the contract, the statement and the migration
+- test(databases), docs: Redis moves into the environment — the generator, the tool against a stand-in Redis, the start script, the build's watcher (databases plan, phase 4R)
+- **feat(compliance):** Italy — the guests of a stay are reported to the police (Alloggiati Web), and the original's reports are migrated
+- **feat(compliance):** Italy — the guests of a stay are reported to the police (Alloggiati Web), and the original's reports are migrated
+- test(databases), docs: the look at production and what it changed — a cluster's data in a folder of the machine, the tools' image; Redis's move planned (databases plan, phase 4R)
+- **docs(infrastructure):** decided — the main database on 3 x EX131-1 Limited, else EX63-4, with two replicas (Hetzner plan)
+- **docs(infrastructure):** a middle option for the database machines, EX131-1 Limited (Hetzner plan)
+- **docs(infrastructure):** the two disks of a machine are a mirror; no check or alarm for a failed one exists yet (Hetzner plan)
+- **docs(infrastructure):** Dell for the database machines weighed against a second replica (Hetzner plan)
+- **docs(infrastructure):** the logs machine with large disks (SX65), the private network between the machines and what 10 Gbit costs (Hetzner plan)
+- test(databases), docs: a database's move keeps the backup — the fill proves the new generation's own backup; the API's own user on a database elsewhere; the order on production's machine (databases plan, phase 4 as prepared)
+- **docs(infrastructure):** three copies of Redis, the third on the logs machine — with two the survivor would refuse writes (Hetzner plan)
+- **feat(legacy migration):** Booking.com's cancellation policies come as policies of the account; a policy is non-refundable only when it keeps the whole price at any time (hostifyLegacyMigration 1.53.0, hostifyListings 1.76.0, build-config 1.0.591; D38, D42, D131, D132)
+- **fix(cancellation policies):** a first-night penalty goes on Booking.com's first-night codes; four policies of the catalogue are no longer non-refundable (booking 0.12.77, rentalsunited 0.5.3, hostifyListings 1.76.0, hostifyLegacyMigration 1.53.0; D131, D132, D38)
+- **feat(check-in):** the deposit step of the online check-in, its templates and the guest's card; data update 002 gives the stored roles the rights of their pages (client 1.5.393) - built
+- **feat(check-in, legacy migration):** the guest gives the stay's deposit in the online check-in; the roles get the pages meant for them (build-config 1.0.590, hostifyLegacyMigration 1.52.0; D67, D129)
+- test(databases), docs: the databases' tools against a real Elasticsearch — a second fill copies only what changed (databases plan, between phases 2 and 3)
+- test(databases), docs: the tools of a database's move and update — fill, compare, the switch's step, the step before a version changes in place (databases plan, phase 2)
+- **docs(infrastructure):** the application and the main database on separate machines — 3 database, 2 application, 1 logs and system; where every process runs (Hetzner plan)
+- **fix(listings):** an account counter is raised above the version the store names (hostifyListings 1.75.1, D128)
+- **docs(infrastructure):** the logs on one machine with no copy, three machines for the application and the main database (the owner's decision; Hetzner plan)
+- **docs(infrastructure):** Falkenstein decided; sharding by tid — what can be done today and why not routing (Hetzner plan)
+- **test(owner, record card):** the refusal is asked by its name, and a message text has its HTML
+- **feat(guests, custom fields):** the stay's page shows how the guest travels, a check-in question is chosen from the stay's fields, the inbox panel names them (client 1.5.392, Duve 1.1.6)
+- **feat(guests, custom fields):** how the guest travels, directions and emergency templates, a child's custom field follows its parent, a check-in answer reaches the stay (hostifyListings 1.75.0, hostifyCompliance 1.29.0, hydra-guest-guide 1.32.0, hostifyLegacyMigration 1.51.0, build-config 1.0.589, D29, D27, D58, D59 / plan 7.2d)
+- **docs(infrastructure):** two generations of the main database do not fit on the three launch machines (Hetzner plan)
+- test(databases), docs: the environment's file says every case of its Elasticsearch — generations, one address, a second database, Kibana (databases plan, phase 1)
+- **docs(infrastructure):** the Hetzner proposal — production on 3 machines growing to 6, a staging of virtual machines, the costs and what the code lacks
+- **feat(payment schedules):** the form asks each payment for what it needs; Vrbo and HomeToGo take the fixed amount and always a payment at booking (client 1.5.391, Vrbo 0.11.24, HomeToGo 0.4.19)
+- **feat(payment schedules):** a fixed amount and the original's seven terms, in the form, on the website, in the charges and at the channels (hostifyListings 1.74.0, hostifyApps 1.29.0, hostifyAutomations 1.62.0, hostifyLegacyMigration 1.50.0, build-config 1.0.588, D31, D127 / plan 7.2d)
+- **fix(payments):** Stripe and PayPal say until when a hold stands, and its type is asked for (Stripe 1.3.0, PayPal 1.2.0, payments-shared 2.3.0, client 1.5.390)
+- **fix(payments):** a hold ends when its processor says, and one payment's event no longer stops the processor account (hostifyReservations 1.70.0, hostifyAutomations 1.61.1, hostifyLegacyMigration 1.49.0, build-config 1.0.587, D125, D126)
+- **feat(automated payments):** the form asks for what the server reads, and how a deposit is taken (client 1.5.389)
+- **feat(automated payments):** a rule can charge the deposit, and a deposit is held after the stay is paid (hostifyAutomations 1.61.0, hostifyReservations 1.69.1, hostifyLegacyMigration 1.48.0, build-config 1.0.586, D47 / plan 7.2c)
+- **docs(databases):** the plan — a database moved off the machine into a container, updated, on one machine or three, two side by side
+- **feat(messages):** the HTML of an e-mail in the forms of the messages, and the automated message's form asks for what the server reads (client 1.5.388)
+- **feat(messages):** an automated and a mass message can be an HTML e-mail, and the migration carries the original's (hostifyAutomations 1.60.0, hostifyLegacyMigration 1.47.0, build-config 1.0.585, D46 / plan 7.2b)
+- **feat(mass messages):** a text in every language of the guests, its form and the generated files (client 1.5.387)
+- **feat(mass messages):** a guest receives the text in their language, and the migration carries the translations (hostifyAutomations 1.59.0, hostifyLegacyMigration 1.46.0, D35 / plan 7.2a)
+- **docs(legacy migration):** 8.9 closed — the rehearsal with 1.45.0 on the restarted API misses nothing (plan)
+- **docs(legacy migration):** 8.9e — the build with 1.45.0 is clean, and it makes of the local customer what the last live version makes (plan)
+- **feat(legacy migration):** the content and the channels of a listing on Content v2 come from the documents that hold them (hostifyLegacyMigration 1.45.0)
+- document taxanomy plan
+- **feat(legacy migration):** a connection takes what Content v2 publishes of it, and every Cal2 collection has its mapper (hostifyLegacyMigration 1.45.0, D108, D118–D121 / plan 8.9c)
+- **feat(legacy migration):** the content of a listing on Content v2 comes from the documents that hold it (hostifyLegacyMigration 1.44.0, D108, D113 / plan 8.9b)
+- **fix(legacy migration):** a stay names its channel listing by the id that listing has; the plan names a relation to a record nobody makes (hostifyLegacyMigration 1.43.0, D117)
+- **docs(machine move):** release 1.0.101 made — what its build proves of 10C.8–10C.11 and what the next one shows (plan)
+
+---
+
+Правило: преди пуск на нова версия агентът чете този файл, казва кои страници и спекове засягат промените (по имена на менюта, същности и поправки) и ги пуска първи; познатите казуси от предишната версия се проверяват дали са отстранени.
