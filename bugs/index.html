@@ -21,9 +21,9 @@ section h2{font-size:17px;margin:28px 0 12px;padding-left:10px;border-left:4px s
 .bug details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.bug summary{cursor:pointer;font-weight:600;font-size:14px}
 .bug footer{margin-top:10px;color:var(--muted);font-size:12px}.empty{color:var(--muted);padding:40px 0;text-align:center}
 </style></head><body>
-<div class="top"><h1>Hostify QA — казуси</h1><span class="muted">генерирано 22.12.26 г., 12:22 · версии: 1.0.92, 1.0.91, 1.0.88, 1.0.87, 1.0.86, 1.0.85, 1.0.79, 1.0.76, 1.0.63, 1.0.6, 1.0.52, 1.0.51, 1.0.5, 1.0.49, 1.0.48, 1.0.47, 1.0.46, 1.0.42, 1.0.37, 1.0.36, 1.0.31, 1.0.29, 1.0.28, 1.0.27, 1.0.26, 1.0.21, 1.0.20, 1.0.19, 1.0.15, 1.0.14, 1.0.102, 1.0.101, 1.0.10</span>
-<div class="chips"><button class="chip" data-filter="new" aria-pressed="true">Нови (31)</button><button class="chip" data-filter="needs-new-fix" aria-pressed="true">За нов фикс (0)</button><button class="chip" data-filter="for-verification" aria-pressed="false">За проверка (29)</button><button class="chip" data-filter="verified" aria-pressed="false">Проверени (144)</button><button class="chip" data-filter="declined" aria-pressed="false">Отхвърлени (428)</button><button class="chip" data-filter="all" aria-pressed="false">всички (632)</button></div></div>
-<main><section data-state="new"><h2 style="--c:#d4380d">Нови <small>31 · намерени от тестовете, чакат разработчик</small></h2><article class="bug" id="7d862059" data-state="new">
+<div class="top"><h1>Hostify QA — казуси</h1><span class="muted">генерирано 22.12.26 г., 12:24 · версии: 1.0.92, 1.0.91, 1.0.88, 1.0.87, 1.0.86, 1.0.85, 1.0.79, 1.0.76, 1.0.63, 1.0.6, 1.0.52, 1.0.51, 1.0.5, 1.0.49, 1.0.48, 1.0.47, 1.0.46, 1.0.42, 1.0.37, 1.0.36, 1.0.31, 1.0.29, 1.0.28, 1.0.27, 1.0.26, 1.0.21, 1.0.20, 1.0.19, 1.0.15, 1.0.14, 1.0.102, 1.0.101, 1.0.10</span>
+<div class="chips"><button class="chip" data-filter="new" aria-pressed="true">Нови (19)</button><button class="chip" data-filter="needs-new-fix" aria-pressed="true">За нов фикс (0)</button><button class="chip" data-filter="for-verification" aria-pressed="false">За проверка (40)</button><button class="chip" data-filter="verified" aria-pressed="false">Проверени (144)</button><button class="chip" data-filter="declined" aria-pressed="false">Отхвърлени (429)</button><button class="chip" data-filter="all" aria-pressed="false">всички (632)</button></div></div>
+<main><section data-state="new"><h2 style="--c:#d4380d">Нови <small>19 · намерени от тестовете, чакат разработчик</small></h2><article class="bug" id="7d862059" data-state="new">
   <header>
     <span class="state" style="--c:#d4380d">Нови</span> <span class="label confirmed" title="прочетено през API: телефоните +1 и +44 на демо данните са без „.test“">потвърден</span>
     <h3>QA-762 · 511-settings-demo-data-phones — every phone of the demo guests, owners and people ends in „.test“ (counts per country code only)</h3>
@@ -71,26 +71,6 @@ section h2{font-size:17px;margin:28px 0 12px;padding-left:10px;border-left:4px s
 </ul></details>
   <footer><code>1.0.87--003-admin-login--the-account-administrator-signs-in--3c6c1196.md</code></footer>
 </article>
-<article class="bug" id="2d4cba05" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="резервацията копира етикетите на обявата и после етикетът не може да се изтрие">кандидат</span>
-    <h3>QA-747 · 110-settings-listing-tags — the page opens through the menu and the Create form behaves</h3>
-    <div class="meta">версия <b>1.0.87</b> · Settings › Listing tags: форма, записи през формата, сортиране и филтър по колони, табове, броене · акаунт QA Automation · намерен by-hand-2026-12-17</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
-<li>Спек: <code>tests/e2e/110-settings-listing-tags.spec.ts</code> — Settings › Listing tags: форма, записи през формата, сортиране и филтър по колони, табове, броене</li>
-<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2020:51" target="_blank">reports/issues/1.0.87/2026-12-16 20:51</a></li>
-</ul>
-<p><strong>Какво:</strong> нощта 16.12, проход 2 — 110 трие своя етикет „QA Tag Pet friendly“ (<code>DELETE /api/listingTag?id=KRG1f6IBUPaxmUxWy9Tz</code>) → <code>{&quot;error&quot;:-7,&quot;message&quot;:&quot;Can</code>t remove an item with db relations&quot;,&quot;reason&quot;:&quot;[{\&quot;key\&quot;:\&quot;hostify2-reservation\&quot;,\&quot;doc_count\&quot;:1}]&quot;}<code>. Нашата (отменена) резервация D000332 носи етикета в </code>listingTags<code> и </code>effectiveTags` — копие от обявата „QA G1 CalView Listing 1216-1928“ (251).</p>
-<p><strong>Очаквано:</strong> въпрос към програмиста (feedback/2026-12-17-1-0-87-reservation-inherits-listing-tags.md) — нарочно ли е копието и трябва ли то (и отменена резервация) да спира изтриването; съобщението не казва коя резервация.</p>
-<p><strong>Как се повтаря:</strong> етикет на обява → резервация на обявата → изтриване на етикета.</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 09:44 — намерен в пуска by-hand-2026-12-17</li>
-</ul></details>
-  <footer><code>1.0.87--110-settings-listing-tags--the-page-opens-through-the-menu-and-the-create-for--2d4cba05.md</code></footer>
-</article>
 <article class="bug" id="ef8e4bd0" data-state="new">
   <header>
     <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="manager: помощникът създава АКТИВНА обява при изключено „Activate now“ (admin — неактивна)">кандидат</span>
@@ -115,28 +95,6 @@ section h2{font-size:17px;margin:28px 0 12px;padding-left:10px;border-left:4px s
 </ul></details>
   <footer><code>1.0.87--211-listing-wizard--rights-the-manager-creates-a-listing-through-the-w--ef8e4bd0.md</code></footer>
 </article>
-<article class="bug" id="e5c6a867" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="всяко отваряне на Listing FAQs създава 4 нови записа на изгледи — растат без край">кандидат</span>
-    <h3>QA-749 · 214-listing-faqs — a FAQ goes through its form</h3>
-    <div class="meta">версия <b>1.0.87</b> · Listings › Listing FAQs: формата и записите · акаунт QA Automation · намерен by-hand-2026-12-17</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
-<li>Спек: <code>tests/e2e/214-listing-faqs.spec.ts</code> — Listings › Listing FAQs: формата и записите</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> QA Admin има за грида listingFaq <strong>231</strong> записа на изгледи (<code>gridDecorator</code>, userId на QA Admin): „All“ ×126, „Default“ ×52, „Learned, to review“ ×53 — всички <code>system: true</code>. Едно отваряне на Listings › Listing FAQs (17.12 11:0x) → приложението само праща <code>POST /api/gridDecorator</code> за „Default“, „All“, „Learned, to review“, „All“ → <strong>235</strong> (+4). Другите гридове на същия човек не растат (listing 8, task 9, review 14). Спек 214 само отваря страницата и минава през формата — не създава изгледи.</p>
-<p><strong>Същото и при други гридове (17.12 12:01, по едно отваряне):</strong> Reporting › Listing benchmarks (<code>listingBenchmark</code>) 194 → 199 (+5: Default, Last 90 days, Next 90 days, All, All); Inbox › Conversation scores (<code>conversationScore</code>) 190 → 195 (+5: Default, Needs a look, Not resolved, All, All). Не растат: AI usage 61, Listings 8, Reservations 12. Най-много записи за изгледи на QA Admin (1779 общо): табът Reviews на резервация 238, listingFaq 235, табът Tasks на резервация 210, listingBenchmark 194, conversationScore 190.</p>
-<p><strong>Очаквано:</strong> изгледите на грида се създават веднъж за човек и после се четат (както при другите гридове); записите не растат с всяко отваряне.</p>
-<p><strong>Как се повтаря:</strong> брой <code>GET /api/gridDecorator/search?userId=&lt;QA Admin&gt;&amp;parent=listingFaq</code> (всички страници) → отваряне на /app/listingsMenu/listingFaqs → брой пак (+4). Акаунт QA Automation, 1.0.87.</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 12:04 — добавени listingBenchmark и conversationScore (растат с +5 при всяко отваряне)</li>
-<li>2026-12-17 10:57 — намерен в пуска by-hand-2026-12-17</li>
-</ul></details>
-  <footer><code>1.0.87--214-listing-faqs--a-faq-goes-through-its-form--e5c6a867.md</code></footer>
-</article>
 <article class="bug" id="ddbce480" data-state="new">
   <header>
     <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="празна цена в Rates: отказът е правилен, но страницата хвърля необработено изключение">кандидат</span>
@@ -156,153 +114,6 @@ section h2{font-size:17px;margin:28px 0 12px;padding-left:10px;border-left:4px s
 <li>2026-12-17 14:22 — намерен в пуска by-hand-2026-12-17</li>
 </ul></details>
   <footer><code>1.0.87--221-listing-nightly-price--rates-an-empty-price-refused-max-stay-5-a-weekly-d--ddbce480.md</code></footer>
-</article>
-<article class="bug" id="bf8a4c32" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="логата на плъгините пренасочват към стария адрес hostify.bioseek.eu, който вече не съществува">кандидат</span>
-    <h3>QA-750 · 504-settings-companies — a Client company goes through its form; its switches stay off</h3>
-    <div class="meta">версия <b>1.0.87</b> · Settings › Companies · акаунт QA Automation · намерен by-hand-2026-12-17</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
-<li>Спек: <code>tests/e2e/504-settings-companies.spec.ts</code> — Settings › Companies</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> проба на 504 (17.12 11:31): 16 неуспешни заявки <code>net::ERR_NAME_NOT_RESOLVED</code> към <code>https://hostify.bioseek.eu/app/app-logos/channels/&lt;канал&gt;.png</code> (Agoda, Airbnb, Booking.com, Expedia, Google Vacation Rentals, Holidu, HomeToGo, Housing Anywhere, Marriott, Plum Guide …). В трасето: приложението иска <code>https://next-&lt;плъгин&gt;.server-0ec.workers.dev/logo.png</code>, плъгинът отговаря <strong>302</strong> към стария адрес. Проверено в 12:10 с <code>curl</code> (само GET на логото): expedia → 302 → hostify.bioseek.eu/…/expedia.png, vrbo → 302 → …/vrbo.png, airbnb → <strong>404</strong>; <code>host hostify.bioseek.eu</code> → NXDOMAIN; на новия адрес <code>https://next.hostify.com/app/app-logos/channels/expedia.png</code> → 200. Логата на каналите липсват на страниците, които ги показват.</p>
-<p><strong>Какво още сочи към стария адрес (17.12 12:20, само четене):</strong> нищо. Отговорите на API при отваряне на Listings, Reservations, Channels, Companies, Inbox, Settings › Account и таблото — 0 отговора със „hostify.bioseek.eu“, 0 заявки към него. Данните на акаунта през API (обяви 81, резервации 19, гости 17, шаблони за имейли 16, потребители 10, аларми 12, нишки, отговори, документи, фирми, пътеводители, договори) — 0 записа със стария адрес (снимки, прикачени файлове, линкове). Остава само пренасочването на логата на плъгините. Логата не се зареждат на всяко отваряне (504 в 11:31 — 16 неуспешни; 504 в 12:16 — нито една). Нощта 16.12 — нито една (тогава старият адрес още е отговарял).</p>
-<p><strong>В пусковете (от 17.12):</strong> неуспешна заявка към hostify.bioseek.eu с net::ERR_NAME_NOT_RESOLVED (и редът в конзолата за нея) се записва „известен бъг QA-750“ със страницата, не като провал — само този адрес (tests/helpers/channel-guard.ts → oldHostFailure).</p>
-<p><strong>Очаквано:</strong> плъгините пренасочват към новия адрес (или връщат логото си); airbnb — лого, не 404.</p>
-<p><strong>Как се повтаря:</strong> <code>curl -s -o /dev/null -w &quot;%{http_code} %{redirect_url}&quot; <a href="https://next-expedia.server-0ec.workers.dev/logo.png" target="_blank">https://next-expedia.server-0ec.workers.dev/logo.png</a></code>.</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 12:19 — проверено с четене: нищо друго не сочи към стария адрес; в пусковете — известен бъг, не провал</li>
-<li>2026-12-17 12:04 — намерен в пуска by-hand-2026-12-17</li>
-</ul></details>
-  <footer><code>1.0.87--504-settings-companies--a-client-company-goes-through-its-form-its-switche--bf8a4c32.md</code></footer>
-</article>
-<article class="bug" id="c7a07588" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="отказът на комисионна извън 0–100 % показва „Bad Request -394“ вместо ясна грешка при полето">кандидат</span>
-    <h3>QA-748 · 506-settings-reservation-sources — a QA source goes through its form and is offered to a new reservation; the system sources by their state</h3>
-    <div class="meta">версия <b>1.0.87</b> · Settings › Reservation sources: формата, отказите, източникът в нова резервация · акаунт QA Automation · намерен by-hand-2026-12-17</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
-<li>Спек: <code>tests/e2e/506-settings-reservation-sources.spec.ts</code> — Settings › Reservation sources: формата, отказите, източникът в нова резервация</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> Settings › Reservation sources › Create: Name, Source type Direct, Default commission percent <strong>150</strong> (после <strong>−5</strong>) → Save. Формата праща <code>POST /api/reservationSource</code> и сървърът отказва (400, <code>{&quot;error&quot;:-394,&quot;message&quot;:&quot;The default commission must be between 0 and 100 %.&quot;}</code>). На екрана: известие със заглавие <strong>„Bad Request -394“</strong> и текст „The default commission must be between 0 and 100 %.“; полето не се отбелязва.</p>
-<p><strong>Очаквано:</strong> отказ без технически код („Bad Request -394“) — като на 1.0.85, когато формата сама спираше стойността при полето, без заявка (в записа на нощта 15.12 няма <code>POST /reservationSource</code>).</p>
-<p><strong>Смяна на поведението:</strong> на 1.0.85 формата сама спираше 150 / −5 при полето, без заявка към сървъра (записът на нощта 15.12: няма <code>POST /api/reservationSource</code>); на 1.0.87 стойностите се изпращат и отказът идва от сървъра като „Bad Request -394“.</p>
-<p><strong>Как се повтаря:</strong> горното, акаунт QA Automation, 1.0.87 (оглед 17.12 10:58, нищо не е записано — Cancel; броят на източниците е същият).</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 10:57 — добавено от QA: на 1.0.85 формата спираше стойностите сама, без заявка — смяна на поведението в 1.0.87</li>
-<li>2026-12-17 10:54 — намерен в пуска by-hand-2026-12-17</li>
-</ul></details>
-  <footer><code>1.0.87--506-settings-reservation-sources--a-qa-source-goes-through-its-form-and-is-offered-t--c7a07588.md</code></footer>
-</article>
-<article class="bug" id="e604c899" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="филтърът на колоната PMS Services по „Inactive“ оставя и активна обява">кандидат</span>
-    <h3>QA-727 · 218-listings-grid — every column sorts and filters (Default view)</h3>
-    <div class="meta">версия <b>1.0.86</b> · Listings › списъкът — изгледи, колони, Export, права · акаунт QA Automation · намерен by-hand-2026-12-16</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
-<li>Спек: <code>tests/e2e/218-listings-grid.spec.ts</code> — Listings › списъкът — изгледи, колони, Export, права</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> Listings › Listings (Default) — филтър на колоната PMS Services със стойност „Inactive“ (стойността на първия ред). След търсенето в списъка остава ред с PMS Services „Active“ (нашата „QA G1 List … Active“).</p>
-<p><strong>Очаквано:</strong> остават само неактивните обяви.</p>
-<p><strong>Как се повтаря:</strong> 218 › every column sorts and filters (пробата 16.12 15:10, сама, 1.0.86). (Capacity и Bedrooms по точна стойност → 0 реда — това е известният QA-690.)</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 09:40 — видян от проверката на 218 в нощта 2026-12-16 (1.0.87, проход 1 — записан като QA-730, дубликат); в проход 2 проверката на филтъра мина</li>
-<li>2026-12-16 15:59 — намерен в пуска by-hand-2026-12-16</li>
-</ul></details>
-  <footer><code>1.0.86--218-listings-grid--every-column-sorts-and-filters-default-view--e604c899.md</code></footer>
-</article>
-<article class="bug" id="eddc7154" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="страницата на обявата иска Listing links за роля, която няма право на тях → 403">кандидат</span>
-    <h3>QA-726 · 228-listing-content — rights: housekeeper only reads Rooms</h3>
-    <div class="meta">версия <b>1.0.86</b> · Обявата — съдържанието: Rooms и Descriptions, правата по роли · акаунт QA Automation · намерен by-hand-2026-12-16</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
-<li>Спек: <code>tests/e2e/228-listing-content.spec.ts</code> — Обявата — съдържанието: Rooms и Descriptions, правата по роли</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> вход като QA Housekeeper → Listings › наша обява › Rooms. Страницата сама праща <code>GET /api/listingLink/search?targetListing=&lt;обявата&gt;&amp;size=20</code> → <strong>403</strong>; в конзолата и „Active workflow runs: load failed — Failed to fetch“.</p>
-<p><strong>Очаквано:</strong> за роля без Listing links (inventory: admin, manager, revenue manager; Housekeeper е отказан на страницата) страницата не иска връзките — или ги пропуска без грешка.</p>
-<p><strong>Как се повтаря:</strong> 228 › rights: housekeeper only reads Rooms (пробите на 16.12, 1.0.86, сам, два пъти).</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-18 17:59 — видян отново в пуска 2026-12-18_14-04-09 на 1.0.91 (записан като QA-758, дубликат — отхвърлен)</li>
-<li>2026-12-16 15:59 — намерен в пуска by-hand-2026-12-16</li>
-</ul></details>
-  <footer><code>1.0.86--228-listing-content--rights-housekeeper-only-reads-rooms--eddc7154.md</code></footer>
-</article>
-<article class="bug" id="563f75a3" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="ролята Revenue Manager има „listing: read + update“ (Settings › Roles, прочетено през API), а в Rooms на обявата няма Edit">кандидат</span>
-    <h3>QA-723 · 228-listing-content — rights: revenueManager edits Rooms</h3>
-    <div class="meta">версия <b>1.0.86</b> · Обявата — съдържанието: Rooms и Descriptions, правата по роли · акаунт QA Automation · намерен by-hand-2026-12-16</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
-<li>Спек: <code>tests/e2e/228-listing-content.spec.ts</code> — Обявата — съдържанието: Rooms и Descriptions, правата по роли</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> Revenue Manager (QA Revenue Manager) отваря Listings › обява › Rooms — бутонът Edit (<code>listing-content-edit</code>) липсва.</p>
-<p><strong>Очаквано:</strong> ролята в акаунта дава на Revenue Manager права над обявата „read + update“ (Manager „all“ — Edit има; Property Manager също „read + update“). Мениджърът вижда Edit, Booking Agent / Accountant / Housekeeper („read“) — не.</p>
-<p><strong>Как се повтаря:</strong> вход като QA Revenue Manager → Listings › наша обява › Rooms. Проверката: 228 › rights: revenueManager edits Rooms (пробите на 16.12, 1.0.86).</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
-</ul></details>
-  <footer><code>1.0.86--228-listing-content--rights-revenuemanager-edits-rooms--563f75a3.md</code></footer>
-</article>
-<article class="bug" id="c8acbcd4" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="формата „Create auto pricing rule“ от таба Smart calendar rules на обявата показва в Listings суровия id (UUID), не името">кандидат</span>
-    <h3>QA-725 · 229-listing-fees-min-stay — the auto pricing rule form names its listing</h3>
-    <div class="meta">версия <b>1.0.86</b> · Обявата — Smart calendar rules (оглед) · акаунт QA Automation · намерен by-hand-2026-12-16</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
-<li>Спек: <code>tests/e2e/229-listing-fees-min-stay.spec.ts</code> — Обявата — Smart calendar rules (оглед)</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> Listings › обява › Smart calendar rules › „Create a new auto pricing rule“ — полето Listings е попълнено с обявата, но показва „306be0c8-f8f3-4fa5-815c-e7dfdf013092 + 0 …“ вместо името на обявата.</p>
-<p><strong>Очаквано:</strong> името на обявата (както в другите полета за обява).</p>
-<p><strong>Как се повтаря:</strong> отвори формата от таба на наша обява (само оглед, затворена с Cancel — 16.12, 1.0.86).</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
-</ul></details>
-  <footer><code>1.0.86--229-listing-fees-min-stay--the-auto-pricing-rule-form-names-its-listing--c8acbcd4.md</code></footer>
-</article>
-<article class="bug" id="a9fd465a" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="събитие „цял ден“ се вижда в изгледа Month, а в Day (колоната на човека) — не">кандидат</span>
-    <h3>QA-724 · 253-operations-calendar-event — an all-day event is drawn in the Day view</h3>
-    <div class="meta">версия <b>1.0.86</b> · Operations › Calendar — събитие през формата · акаунт QA Automation · намерен by-hand-2026-12-16</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
-<li>Спек: <code>tests/e2e/253-operations-calendar-event.spec.ts</code> — Operations › Calendar — събитие през формата</li>
-<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
-</ul>
-<p><strong>Какво:</strong> Operations › Calendar — събитие „QA Meeting …“ (Meeting, QA Admin, All day, утре; API: period 17.12 00:00 → 18.12 00:00 по София). В изгледа <strong>Month</strong> е на 17-и; в <strong>Day</strong> на 17-и колоната QA Admin е празна (и редът за целия ден горе).</p>
-<p><strong>Очаквано:</strong> събитието се вижда и в Day — в колоната на QA Admin, на реда за целия ден.</p>
-<p><strong>Как се повтаря:</strong> създай събитие All day за утре → Day → утре. (Пробите на 253, 16.12, 1.0.86; събитията се трият в края.)</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
-</ul></details>
-  <footer><code>1.0.86--253-operations-calendar-event--an-all-day-event-is-drawn-in-the-day-view--a9fd465a.md</code></footer>
 </article>
 <article class="bug" id="0e61aa91" data-state="new">
   <header>
@@ -811,190 +622,6 @@ Received array: []</pre>
 <li>2026-12-18 16:09 — намерен в пуска 2026-12-18_14-04-09</li>
 </ul></details>
   <footer><code>1.0.91--251-calendar-views-filters--the-other-filters-active-inactive-listings-and-cit--b34ad31e.md</code></footer>
-</article>
-<article class="bug" id="2bc5e794" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="грешка в конзолата на формата на роля: Duplicated form item name: undefined">бъг</span>
-    <h3>QA-729 · 113-settings-roles-clone — Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted</h3>
-    <div class="meta">версия <b>1.0.87</b> · Settings › Roles — копие на Manager, правата за каналите и плъгините, двойно име се отказва; копието се трие · акаунт QA Automation · намерен 2026-12-16_17-20-13 · видян 4 пъти, последно 2026-12-18_14-04-09</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
-<li>Спек: <code>tests/e2e/113-settings-roles-clone.spec.ts</code> — Settings › Roles — копие на Manager, правата за каналите и плъгините, двойно име се отказва; копието се трие</li>
-<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
-</ul>
-<h5>Какво се обърка</h5>
-<pre>Error: The page reported 1 error(s) — API answers, failed requests, console errors:
-- [console.error] Duplicated form item name: undefined @ https://next.hostify.com/app/static/js/main.15075190.js?1.0.87</pre>
-<ul>
-<li>конзола: Duplicated form item name: undefined — <code>/app/static/js/main.15075190.js?1.0.87</code></li>
-</ul>
-<p>### Неуспешни заявки (от trace-а, без тайни)</p>
-<p>Trace: <code>113_Clone_of_Manager_keeps_the_channel_and_plugin_rights_a_second_role_of_the_same_n__trace.zip</code> · 19 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
-<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
-<p>|---|---|---|---|---|---|---|</p>
-<p>| 18:56:29.013 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.015 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.023 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
-<p>| 18:56:29.029 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 18:56:29.033 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.036 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.043 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.058 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.061 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.063 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.378 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 18:56:29.381 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 18:56:29.383 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 18:56:29.401 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;9oSk1Ezx&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:29.007Z&quot;,&quot;durationMs&quot;:7111},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:29.007Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
-<p>| 18:56:37.027 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;_Y63609w&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:32.945Z&quot;,&quot;durationMs&quot;:3873},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:32.946Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
-<p>| 18:56:48.845 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;9Z9LvpqE&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:41.314Z&quot;,&quot;durationMs&quot;:4379},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:41.314Z&quot;,&quot;route&quot;:&quot;/app/settings/securityGr…</code> | — |</p>
-<p>| 18:56:55.244 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;2VyrLzGz&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:52.612Z&quot;,&quot;durationMs&quot;:3866},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:52.612Z&quot;,&quot;route&quot;:&quot;/app/settings/securityGr…</code> | — |</p>
-<p>| 18:57:30.478 | POST | <code>/api/securityGroup</code> | 200 | 301 | <code>{&quot;name_en&quot;:&quot;QA Clone of Manager&quot;,&quot;portal&quot;:&quot;admin&quot;,&quot;appliesListingScope&quot;:true,&quot;defaultRights&quot;:&quot;denied&quot;}</code> | <code>{&quot;error&quot;:-8,&quot;message&quot;:&quot;Field should be unique&quot;,&quot;reason&quot;:&quot;name_en - QA Clone of Manager&quot;}</code> |</p>
-<p>| 18:57:55.252 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;00qU0l2G&quot;,&quot;events&quot;:[{&quot;kind&quot;:&quot;sessionEnd&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:57:55.241Z&quot;,&quot;durationMs&quot;:56671}]}</code> | — |</p>
-<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 18:56:29 — презареждане на страницата.</p>
-<h5>Грешки в конзолата в същия trace</h5>
-<ul>
-<li>18:57:02.602 — Duplicated form item name: undefined</li>
-<li>18:57:02.609 — Duplicated form item name: undefined</li>
-<li>18:57:02.611 — Duplicated form item name: undefined</li>
-<li>18:57:02.613 — Duplicated form item name: undefined</li>
-<li>18:57:02.614 — Duplicated form item name: undefined</li>
-<li>18:57:02.616 — Duplicated form item name: undefined</li>
-<li>18:57:02.619 — Duplicated form item name: undefined</li>
-<li>18:57:02.624 — Duplicated form item name: undefined</li>
-<li>18:57:02.625 — Duplicated form item name: undefined</li>
-<li>18:57:02.626 — Duplicated form item name: undefined</li>
-<li>18:57:02.627 — Duplicated form item name: undefined</li>
-<li>18:57:02.628 — Duplicated form item name: undefined</li>
-<li>18:57:02.629 — Duplicated form item name: undefined</li>
-<li>18:57:02.630 — Duplicated form item name: undefined</li>
-<li>18:57:02.631 — Duplicated form item name: undefined</li>
-<li>18:57:02.631 — Duplicated form item name: undefined</li>
-<li>18:57:02.632 — Duplicated form item name: undefined</li>
-<li>18:57:02.635 — Duplicated form item name: undefined</li>
-<li>18:57:02.636 — Duplicated form item name: undefined</li>
-<li>18:57:02.637 — Duplicated form item name: undefined</li>
-<li>18:57:02.639 — Duplicated form item name: undefined</li>
-<li>18:57:02.641 — Duplicated form item name: undefined</li>
-<li>18:57:02.642 — Duplicated form item name: undefined</li>
-<li>18:57:02.643 — Duplicated form item name: undefined</li>
-<li>18:57:02.643 — Duplicated form item name: undefined</li>
-<li>18:57:02.644 — Duplicated form item name: undefined</li>
-<li>18:57:02.645 — Duplicated form item name: undefined</li>
-<li>18:57:02.646 — Duplicated form item name: undefined</li>
-<li>18:57:02.647 — Duplicated form item name: undefined</li>
-<li>18:57:02.647 — Duplicated form item name: undefined</li>
-<li>18:57:02.648 — Duplicated form item name: undefined</li>
-<li>18:57:02.649 — Duplicated form item name: undefined</li>
-<li>18:57:02.650 — Duplicated form item name: undefined</li>
-<li>18:57:02.651 — Duplicated form item name: undefined</li>
-<li>18:57:02.653 — Duplicated form item name: undefined</li>
-<li>18:57:02.653 — Duplicated form item name: undefined</li>
-<li>18:57:02.654 — Duplicated form item name: undefined</li>
-<li>18:57:02.655 — Duplicated form item name: undefined</li>
-<li>18:57:02.657 — Duplicated form item name: undefined</li>
-<li>18:57:02.657 — Duplicated form item name: undefined</li>
-</ul>
-<h5>Как да се възпроизведе</h5>
-<ol>
-<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
-<li>Страница: <a href="https://next.hostify.com/app/settings/securityGroups" target="_blank">https://next.hostify.com/app/settings/securityGroups</a></li>
-<li>Спек <code>tests/e2e/113-settings-roles-clone.spec.ts</code>, проверка „Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted“ — стъпките:</li>
-<li>Clone in the row of Manager makes the copy; it is named „QA Clone of Manager“</li>
-<li>the copy has the channel and plugin rights of Manager, Booking Agent has not (1.0.11)</li>
-<li>a second role „QA Clone of Manager“ is refused (role names are unique, 1.0.1)</li>
-<li>Developer tools › Console показва грешките по-горе.</li>
-</ol>
-<h5>Скрийншоти</h5>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/113-settings-roles-clone-1-screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/113-settings-roles-clone-1-screenshot.png" alt="113-settings-roles-clone-1-screenshot.png" loading="lazy"></a></p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-18 15:39 — видян отново в пуска 2026-12-18_14-04-09 (версия 1.0.91, акаунт „QA Automation“), папка <code>reports/issues/1.0.91/2026-12-18 14:04</code></li>
-<li>2026-12-17 10:54 — видян отново на 1.0.87 (17.12, ръчната проверка на QA-534…537: оглед на формата Settings › User roles › Create): конзола „Duplicated form item name: undefined“ @ main.15075190.js</li>
-<li>2026-12-17 00:10 — видян отново в пуска 2026-12-17_00-08-18 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-17 00:08</code></li>
-<li>2026-12-16 22:18 — видян отново в пуска 2026-12-16_20-51-12 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-16 20:51</code></li>
-<li>2026-12-16 18:58 — намерен в пуска 2026-12-16_17-20-13</li>
-</ul></details>
-  <footer><code>1.0.87--113-settings-roles-clone--clone-of-manager-keeps-the-channel-and-plugin-righ--2bc5e794.md</code></footer>
-</article>
-<article class="bug" id="4a7e8721" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="поле на гости вече не може да е колона в списъка — „Show as list column“ е скрито">бъг</span>
-    <h3>QA-737 · 503-settings-custom-fields — a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required</h3>
-    <div class="meta">версия <b>1.0.87</b> · Settings › Custom fields — поле „QA Guest note …“ за гостите (никога задължително): отказ на празна, запис, API, в Data shape и в изгледа Guests, стойност на наш гост (форма, API, колона), редакция, изтриване — полето изчезва от формата на госта · акаунт QA Automation · намерен 2026-12-16_17-20-13 · видян 3 пъти, последно 2026-12-18_14-04-09</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
-<li>Спек: <code>tests/e2e/503-settings-custom-fields.spec.ts</code> — Settings › Custom fields — поле „QA Guest note …“ за гостите (никога задължително): отказ на празна, запис, API, в Data shape и в изгледа Guests, стойност на наш гост (форма, API, колона), редакция, изтриване — полето изчезва от формата на госта</li>
-<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
-</ul>
-<h5>Какво се обърка</h5>
-<pre>TimeoutError: locator.click: Timeout 20000ms exceeded.
-Call log:
-  - waiting for locator('.ant-drawer-section, .ant-drawer-content, .ant-modal-content, .form-page').filter({ has: getByText('Create custom field', { exact: true }) }).last().locator('[data-test=&quot;showAsListColumn&quot;]')
-    - locator resolved to &lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked=&quot;false&quot; id=&quot;showAsListColumn&quot; data-test=&quot;showAsListColumn&quot; class=&quot;ant-switch css-ry7cab css-var-_r_5_&quot;&gt;…&lt;/button&gt;
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is not visible
-    - retrying click action
-    - waiting 20ms
-    2 × waiting for element to be visible, enabled and stable
-      - element is not visible
-    - retrying click action</pre>
-<p>### Неуспешни заявки (от trace-а, без тайни)</p>
-<p>Trace: <code>503_a_guests_field_Data_shape_a_value_on_our_guest_its_column_removed_from_the_guest__trace.zip</code> · 14 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
-<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
-<p>|---|---|---|---|---|---|---|</p>
-<p>| 19:50:30.081 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.085 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.091 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
-<p>| 19:50:30.094 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 19:50:30.097 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.105 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.110 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.113 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.122 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.127 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.427 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 19:50:30.429 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 19:50:30.432 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 19:50:30.563 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;u_nGN0BK&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T17:50:30.071Z&quot;,&quot;durationMs&quot;:6869},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T17:50:30.071Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
-<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 19:50:30 — презареждане на страницата.</p>
-<h5>Как да се възпроизведе</h5>
-<ol>
-<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
-<li>Страница: <a href="https://next.hostify.com/app/settings/customFields" target="_blank">https://next.hostify.com/app/settings/customFields</a></li>
-<li>Спек <code>tests/e2e/503-settings-custom-fields.spec.ts</code>, проверка „a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required“ — стъпките:</li>
-<li>the page opens through the menu; an empty form is refused</li>
-<li>&quot;QA Guest note 1216-1950&quot; is created through the form and read back through the API</li>
-</ol>
-<h5>Скрийншоти</h5>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-gridCustomField-grid.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-gridCustomField-grid.png" alt="503-settings-custom-fields-1-shot-gridCustomField-grid.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-form-gridCustomField.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-form-gridCustomField.png" alt="503-settings-custom-fields-1-shot-form-gridCustomField.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-screenshot.png" alt="503-settings-custom-fields-1-screenshot.png" loading="lazy"></a></p>
-<h4>Анализ на QA (2026-12-17 11:28)</h4>
-<p>Settings › Custom fields › Guests › Create: превключвателят „Show as list column“ (<code>data-test=&quot;showAsListColumn&quot;</code>) е в DOM-а, но скрит (<code>display: none</code> на реда на формата); при Listings се вижда. Връзката с QA-696 по версии (записите на 503):</p>
-<ul>
-<li><strong>1.0.51 – 1.0.63</strong> (пусковете 03.12–09.12): за поле на гости се вижда — тестът го включва, полето се записва (падаше по-късно, на QA-637);</li>
-<li><strong>1.0.76, 1.0.79, 1.0.85</strong> (11.12, 15.12): във формата за гости го няма изобщо (<code>getAttribute</code> на <code>showAsListColumn</code> изтича) — същият</li>
-</ul>
-<p>  симптом като QA-696 („a field of no record kind, its switches hidden“), който беше описан за поле на обяви;</p>
-<ul>
-<li><strong>1.0.87</strong>: поправката на QA-696 („Create from Settings › Custom fields › Listings starts as a listings field“) върна превключвателя за</li>
-</ul>
-<p>  обявите (QA-696 потвърден в нощта 16.12), а за гостите той е в DOM-а, но скрит.</p>
-<p>Тоест поправката на QA-696 е покрила само обявите; поле на гости не може да е колона в списъка от 1.0.76 насам. (Сутрешният ред</p>
-<p>„на 1.0.76/1.0.79/1.0.85 стъпката минаваше“ беше погрешен — поправен тук.) Ако колони само за обяви е нарочно — отказ с причината.</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-18 16:25 — видян отново в пуска 2026-12-18_14-04-09 (версия 1.0.91, акаунт „QA Automation“), папка <code>reports/issues/1.0.91/2026-12-18 14:04</code></li>
-<li>2026-12-17 12:12 — анализът поправен: видим за гости на 1.0.51–1.0.63, липсва на 1.0.76–1.0.85 (симптомът на QA-696), скрит на 1.0.87 — поправката на QA-696 покрива само обявите</li>
-<li>2026-12-17 11:28 — разгледан от QA: бъг, среден</li>
-<li>2026-12-16 23:08 — видян отново в пуска 2026-12-16_20-51-12 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-16 20:51</code></li>
-<li>2026-12-16 19:51 — намерен в пуска 2026-12-16_17-20-13</li>
-</ul></details>
-  <footer><code>1.0.87--503-settings-custom-fields--a-guests-field-data-shape-a-value-on-our-guest-its--4a7e8721.md</code></footer>
 </article>
 <article class="bug" id="89055896" data-state="new">
   <header>
@@ -1562,160 +1189,23 @@ Call log:
 <p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/227-pricing-dependencies-1-screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/227-pricing-dependencies-1-screenshot.png" alt="227-pricing-dependencies-1-screenshot.png" loading="lazy"></a></p>
 <h4>Анализ на QA (2026-12-17 11:28)</h4>
 <p>Повторено три пъти (двата прохода на нощта 16.12 и пробата 17.12 11:08). Стъпка 5: редът на зависимостта е в списъка, менюто му е „Audit log, Remove“ (Edit вече не се предлага — QA-664). После редакция през API <code>PUT /api/pricingDependency {id, markup: 20}</code> → 400, −1227 „A dependency cannot be edited; delete it and create a new one.“ (очакван отказ). След нея, при същото търсене „QA G8 Follower Listing …“, таблицата показва „No data“, а картата „Pricing dependencies“ брои 1 и записът се чете през API. Тестът не е сменял нищо в грида (търсенето е същото). Очаквано: отказана редакция не маха реда от списъка.</p></div>
-  
+  <details class="fix" open><summary>Поправка</summary><p><strong>не се възпроизвежда локално</strong> (1.0.94, 18.12). Опитано: зависимост „Baiona Harbour Apartment follows Alfama</p>
+<p>Studio (10%)“ в Pricing dependencies, търсене по последващата обява, менюто на реда („Audit log, Remove“ — както при QA),</p>
+<p>после <code>PUT /api/pricingDependency {id, markup: 20}</code> → 400 −1229 „A dependency cannot be edited…“. След 20 s редът е</p>
+<p>още в списъка, а по socket-а за pricingDependency не идва нищо. На снимката на QA картата горе брои 1 „in this view“ при</p>
+<p>същото търсене, а таблицата е празна: редовете на таблицата са изпразнени в браузъра, сървърът не ги е загубил. В трасето</p>
+<p>има и презареждане на страницата в 19:20:34 (16 файла прекъснати), около 30 s преди отказа.</p>
+<p>Възможна причина, непотвърдена: състезание между две четения на грида (по-стар отговор презаписва по-нов —</p>
+<p><code>useGridController</code> <code>_read</code> няма защита за това, за разлика от агрегациите). Без да се възпроизведе, не я сменям (правило:</p>
+<p>не се прави промяна в енджина само на теория).</p>
+<p><strong>Остава в <code>new</code></strong> — въпрос към разработчика дали да се премести.</p></details>
   <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — не се възпроизвежда локално (1.0.94); въпрос към разработчика дали да се премести</li>
 <li>2026-12-17 11:28 — разгледан от QA: бъг, нисък</li>
 <li>2026-12-16 22:40 — видян отново в пуска 2026-12-16_20-51-12 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-16 20:51</code></li>
 <li>2026-12-16 19:22 — намерен в пуска 2026-12-16_17-20-13</li>
 </ul></details>
   <footer><code>1.0.87--227-pricing-dependencies--our-listing-b-follows-our-listing-a-with-a-markup---42f8d5bd.md</code></footer>
-</article>
-<article class="bug" id="4bce1209" data-state="new">
-  <header>
-    <span class="state" style="--c:#d4380d">Нови</span> <span class="label candidate" title="филтрите Is contract и Index на страниците на документите не предлагат нищо, а редовете имат стойности">бъг</span>
-    <h3>QA-740 · 600-documents-menu-look — administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written</h3>
-    <div class="meta">версия <b>1.0.87</b> · Documents — само гледане: менюто Other features › Documents при администратора и 4 роли, всяка от 10-те страници се отваря и оглежда, колоните и изгледите; качване на документ никога (AI кредит) · акаунт QA Automation · намерен 2026-12-16_17-20-13</div>
-  </header>
-  <div class="body"><ul>
-<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
-<li>Спек: <code>tests/e2e/600-documents-menu-look.spec.ts</code> — Documents — само гледане: менюто Other features › Documents при администратора и 4 роли, всяка от 10-те страници се отваря и оглежда, колоните и изгледите; качване на документ никога (AI кредит)</li>
-<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
-</ul>
-<h5>Какво се обърка</h5>
-<pre>Error: documentCategories: the filter „isContract“ speaks Yes / No (not a translation key)
-
-expect(received).toEqual(expected) // deep equality
-
-- Expected  - 1
-+ Received  + 3
-
-- Array []
-+ Array [
-+   &quot;(no value)&quot;,
-+ ]</pre>
-<h5>Още 3 грешк(и) в същата проверка (меки)</h5>
-<pre>Error: documentCustomFields: the column /^HOSTIFY TYPE$/i
-
-expect(received).toBe(expected) // Object.is equality
-
-Expected: true
-Received: false</pre>
-<pre>Error: the column &quot;Name&quot; sorted descend
-
-expect(received).toBe(expected) // Object.is equality
-
-Expected: &quot;in order&quot;
-Received: &quot;column \&quot;Name\&quot; is not sorted descend: \&quot;myDATA document type\&quot; before \&quot;myDATA MARK\&quot; (rows 3, 4)&quot;</pre>
-<pre>Error: the filter „Index“ offers the index of the fields (document), not „No data“
-
-expect(received).toBe(expected) // Object.is equality
-
-Expected: true
-Received: false</pre>
-<p>### Неуспешни заявки (от trace-а, без тайни)</p>
-<p>Trace: <code>600_administrator_the_Documents_group_holds_the_ten_pages_each_opens_is_presentable___trace.zip</code> · 15 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
-<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
-<p>|---|---|---|---|---|---|---|</p>
-<p>| 20:00:37.221 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.224 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.233 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
-<p>| 20:00:37.236 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 20:00:37.240 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.244 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.248 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.253 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.259 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.263 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.570 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 20:00:37.574 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
-<p>| 20:00:37.578 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
-<p>| 20:00:37.719 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;t06CXXoK&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:00:37.214Z&quot;,&quot;durationMs&quot;:6739},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:00:37.215Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
-<p>| 20:02:24.817 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;DyhxGL9i&quot;,&quot;events&quot;:[{&quot;kind&quot;:&quot;menuClick&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:22.938Z&quot;,&quot;route&quot;:&quot;/app/ourFeatures/documentManagement/documentCustomFields&quot;,&quot;target&quot;:&quot;Document relations&quot;},{&quot;kind&quot;:&quot;pageOpen&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:23.033Z&quot;,&quot;route&quot;:&quot;/app/ourFeatures/documentManagement/documentRelations&quot;,&quot;durationMs&quot;:33132},{&quot;kind&quot;:&quot;sessionEnd&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:24.814Z&quot;,&quot;durationM…</code> | — |</p>
-<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 20:00:37 — презареждане на страницата.</p>
-<h5>Как да се възпроизведе</h5>
-<ol>
-<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
-<li>Страница: <a href="https://next.hostify.com/app/ourFeatures/documentManagement/documents/documentUpload" target="_blank">https://next.hostify.com/app/ourFeatures/documentManagement/documents/documentUpload</a></li>
-<li>Спек <code>tests/e2e/600-documents-menu-look.spec.ts</code>, проверка „administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written“ — стъпките:</li>
-<li>the menu: Other features › Documents holds the ten pages</li>
-<li>documents: opens through the menu and is looked at</li>
-<li>documentExpectations: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>documentErrorReports: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>filesAndFolders: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>contracts: opens through the menu and is looked at</li>
-<li>contractLifecycle: opens through the menu and is looked at</li>
-<li>contractStatuses: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>sort the column &quot;Parent item&quot; ascending (click its header)</li>
-<li>sort the column &quot;Parent item&quot; descending (click its header)</li>
-<li>sort the column &quot;Name&quot; ascending (click its header)</li>
-<li>sort the column &quot;Name&quot; descending (click its header)</li>
-<li>filter the column &quot;Name&quot; by &quot;Terminated&quot; (its filter icon), then Clear all</li>
-<li>sort the column &quot;Active&quot; ascending (click its header)</li>
-<li>sort the column &quot;Active&quot; descending (click its header)</li>
-<li>sort the column &quot;Required&quot; ascending (click its header)</li>
-<li>sort the column &quot;Required&quot; descending (click its header)</li>
-<li>contractStatuses: the filter „active“ offers Yes and No, and Yes leaves only Yes</li>
-<li>contractStatuses: the filter „required“ offers Yes and No, and Yes leaves only Yes</li>
-<li>documentCategories: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>sort the column &quot;Name&quot; ascending (click its header)</li>
-<li>sort the column &quot;Name&quot; descending (click its header)</li>
-<li>filter the column &quot;Name&quot; by &quot;order&quot; (its filter icon), then Clear all</li>
-<li>filter the column &quot;Parent item&quot; by &quot;Vendor&quot; (its filter icon), then Clear all</li>
-<li>sort the column &quot;Is contract&quot; ascending (click its header)</li>
-<li>sort the column &quot;Is contract&quot; descending (click its header)</li>
-<li>sort the column &quot;Active&quot; ascending (click its header)</li>
-<li>sort the column &quot;Active&quot; descending (click its header)</li>
-<li>documentCategories: the filter „isContract“ offers Yes and No, and Yes leaves only Yes</li>
-<li>documentCategories: the filter „active“ offers Yes and No, and Yes leaves only Yes</li>
-<li>documentCustomFields: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>sort the column &quot;Name&quot; ascending (click its header)</li>
-<li>sort the column &quot;Name&quot; descending (click its header)</li>
-<li>filter the column &quot;Name&quot; by &quot;ΑΤΑΚ&quot; (its filter icon), then Clear all</li>
-<li>sort the column &quot;Field type&quot; ascending (click its header)</li>
-<li>sort the column &quot;Field type&quot; descending (click its header)</li>
-<li>sort the column &quot;Index&quot; ascending (click its header)</li>
-<li>sort the column &quot;Index&quot; descending (click its header)</li>
-<li>sort the column &quot;Required&quot; ascending (click its header)</li>
-<li>sort the column &quot;Required&quot; descending (click its header)</li>
-<li>sort the column &quot;Show as list column&quot; ascending (click its header)</li>
-<li>sort the column &quot;Show as list column&quot; descending (click its header)</li>
-<li>sort the column &quot;Inherit to child listings&quot; ascending (click its header)</li>
-<li>sort the column &quot;Inherit to child listings&quot; descending (click its header)</li>
-<li>sort the column &quot;Date created&quot; ascending (click its header)</li>
-<li>sort the column &quot;Date created&quot; descending (click its header)</li>
-<li>filter the column &quot;Date created&quot; by &quot;2026&quot; (its filter icon), then Clear all</li>
-<li>documentCustomFields: the filter „required“ offers Yes and No, and Yes leaves only Yes</li>
-<li>documentRelations: opens through the menu and is looked at</li>
-<li>every column has a header and the actions column is the last one</li>
-<li>Add documents: the drop zone is there; Browse files and Upload folder are read, never pressed (the AI credit)</li>
-</ol>
-<h5>Скрийншоти</h5>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documents.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documents.png" alt="600-documents-menu-look-1-_shot-documents-documents.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentExpectations.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentExpectations.png" alt="600-documents-menu-look-1-_shot-documents-documentExpectations.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentErrorReports.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentErrorReports.png" alt="600-documents-menu-look-1-_shot-documents-documentErrorReports.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-filesAndFolders.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-filesAndFolders.png" alt="600-documents-menu-look-1-_shot-documents-filesAndFolders.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contracts.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contracts.png" alt="600-documents-menu-look-1-_shot-documents-contracts.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractLifecycle.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractLifecycle.png" alt="600-documents-menu-look-1-_shot-documents-contractLifecycle.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractStatuses.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractStatuses.png" alt="600-documents-menu-look-1-_shot-documents-contractStatuses.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCategories.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCategories.png" alt="600-documents-menu-look-1-_shot-documents-documentCategories.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCustomFields.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCustomFields.png" alt="600-documents-menu-look-1-_shot-documents-documentCustomFields.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentRelations.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentRelations.png" alt="600-documents-menu-look-1-_shot-documents-documentRelations.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-upload.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-upload.png" alt="600-documents-menu-look-1-_shot-documents-upload.png" loading="lazy"></a></p>
-<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_screenshot.png" alt="600-documents-menu-look-1-_screenshot.png" loading="lazy"></a></p>
-<h4>Анализ на QA (2026-12-17 11:28)</h4>
-<p>Пробата на 600 (17.12 11:26) и нощта 16.12: Documents › Document categories — филтърът на колоната Is contract показва „No data“, а 100-те категории имат isContract (Yes 10, No 90 — прочетено през API); Document custom fields — филтърът Index показва „No data“, а 200-те полета имат index „document“. И двата вида записи са на платформата (без <code>tid</code>) — вероятно филтърът събира стойностите само от записите на акаунта. (Текстът „(no value)“ в грешката е на теста — така той казва, че филтърът не предлага нищо.)</p></div>
-  
-  <details class="history"><summary>История</summary><ul>
-<li>2026-12-17 11:28 — разгледан от QA: бъг, нисък</li>
-<li>2026-12-16 20:16 — намерен в пуска 2026-12-16_17-20-13</li>
-</ul></details>
-  <footer><code>1.0.87--600-documents-menu-look--administrator-the-documents-group-holds-the-ten-pa--4bce1209.md</code></footer>
 </article>
 <article class="bug" id="83a390fb" data-state="new">
   <header>
@@ -1973,7 +1463,7 @@ Call log:
   <footer><code>1.0.52--230-guests--a-guest-goes-through-her-form-refused-empty-create--75b1ebbd.md</code></footer>
 </article></section>
 
-<section data-state="for-verification"><h2 style="--c:#0958d9">За проверка <small>29 · поправени, чакат следващия пуск</small></h2><article class="bug" id="4235ea63" data-state="for-verification">
+<section data-state="for-verification"><h2 style="--c:#0958d9">За проверка <small>40 · поправени, чакат следващия пуск</small></h2><article class="bug" id="4235ea63" data-state="for-verification">
   <header>
     <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="съветът „dismiss“ е невъзможен за решен проблем">кандидат</span>
     <h3>QA-574 · 338-tasks-issues-expenses — the refusal to delete a resolved issue advises „dismiss the issue instead“, which a resolved issue cannot do</h3>
@@ -2421,6 +1911,363 @@ Call log:
 </ul></details>
   <footer><code>1.0.42--103-channels-by-role--overview-sends-post-partnerenabled-at-once-without--501aa31a.md</code></footer>
 </article>
+<article class="bug" id="2d4cba05" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="резервацията копира етикетите на обявата и после етикетът не може да се изтрие">кандидат</span>
+    <h3>QA-747 · 110-settings-listing-tags — the page opens through the menu and the Create form behaves</h3>
+    <div class="meta">версия <b>1.0.87</b> · Settings › Listing tags: форма, записи през формата, сортиране и филтър по колони, табове, броене · акаунт QA Automation · намерен by-hand-2026-12-17</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
+<li>Спек: <code>tests/e2e/110-settings-listing-tags.spec.ts</code> — Settings › Listing tags: форма, записи през формата, сортиране и филтър по колони, табове, броене</li>
+<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2020:51" target="_blank">reports/issues/1.0.87/2026-12-16 20:51</a></li>
+</ul>
+<p><strong>Какво:</strong> нощта 16.12, проход 2 — 110 трие своя етикет „QA Tag Pet friendly“ (<code>DELETE /api/listingTag?id=KRG1f6IBUPaxmUxWy9Tz</code>) → <code>{&quot;error&quot;:-7,&quot;message&quot;:&quot;Can</code>t remove an item with db relations&quot;,&quot;reason&quot;:&quot;[{\&quot;key\&quot;:\&quot;hostify2-reservation\&quot;,\&quot;doc_count\&quot;:1}]&quot;}<code>. Нашата (отменена) резервация D000332 носи етикета в </code>listingTags<code> и </code>effectiveTags` — копие от обявата „QA G1 CalView Listing 1216-1928“ (251).</p>
+<p><strong>Очаквано:</strong> въпрос към програмиста (feedback/2026-12-17-1-0-87-reservation-inherits-listing-tags.md) — нарочно ли е копието и трябва ли то (и отменена резервация) да спира изтриването; съобщението не казва коя резервация.</p>
+<p><strong>Как се повтаря:</strong> етикет на обява → резервация на обявата → изтриване на етикета.</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> id-то на етикета стои в <code>tid</code> на всеки престой, който го носи (собствените етикети, скритите</p>
+<p>етикети на обявата, действащите етикети), и общата проверка преди изтриване брои всеки такъв запис. Затова една</p>
+<p>отменена резервация спираше изтриването (−7). В оригинала <code>Customer::delete_tag</code> трие етикета, каквото и да го носи.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-config/models/listingTag/000_listingTag.ts</code>: <code>ignoreRemoveWarning</code> добавя <code>reservation</code>, <code>reservationNight</code>,</li>
+</ul>
+<p>  <code>paymentTransaction</code> (правило, което назовава етикета — автоматизации, ценови правила, масови съобщения — още спира);</p>
+<ul>
+<li><code>_build-config/code-generator-config/eventEmitter/hooks/afterRemove/listingTag/removeFromListings.ts</code>: след обявите</li>
+</ul>
+<p>  етикетът се маха и от престоите (минали и отменени също; нощувките следват престоя си);</p>
+<ul>
+<li><code>_build-config/code-generator-config/services/hostifyReservations/lib/tagRemoval.ts</code> (нов),</li>
+</ul>
+<p>  <code>_build-config/code-generator-config/services/hostifyReservations/lib/stayEdits.ts</code> (<code>removeTagFromStays</code>) и копията</p>
+<p>  <code>project/server/services/hostifyReservations/lib/tagRemoval.ts</code>, <code>project/server/services/hostifyReservations/lib/stayEdits.ts</code>;</p>
+<p>  генерираните <code>project/server/config/ignoreRemoveWarning/ignoreRemoveWarning.json</code>, <code>project/server/config/eventEmitter/afterRemove.ts</code>;</p>
+<ul>
+<li>тест (червен преди поправката): <code>tests/unit/server/listingTags/tagRemovalAndStays.test.ts</code>;</li>
+<li><code>_build-config/code-generator-config/services/hostifyReservations/package.json</code> и <code>CHANGELOG.md</code> (1.68.1, и копията в</li>
+</ul>
+<p>  <code>project/server/services/hostifyReservations/</code>); <code>_build-config/package.json</code> и <code>_build-config/CHANGELOG.md</code> (1.0.565).</p>
+<p><strong>Версии:</strong> hostifyReservations 1.68.1, build-config 1.0.565. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 110 — изтриването на „QA Tag Pet friendly“ минава, и когато наша (отменена) резервация го носи;</p>
+<p>после резервацията го няма в <code>tags</code> / <code>effectiveTags</code>. (Локално: етикет на обява с 4 бъдещи престоя и 1 минал → изтрит,</p>
+<p>никой престой не го носи.)</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (hostifyReservations 1.68.1, build-config 1.0.565), за проверка</li>
+<li>2026-12-17 09:44 — намерен в пуска by-hand-2026-12-17</li>
+</ul></details>
+  <footer><code>1.0.87--110-settings-listing-tags--the-page-opens-through-the-menu-and-the-create-for--2d4cba05.md</code></footer>
+</article>
+<article class="bug" id="e5c6a867" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="всяко отваряне на Listing FAQs създава 4 нови записа на изгледи — растат без край">кандидат</span>
+    <h3>QA-749 · 214-listing-faqs — a FAQ goes through its form</h3>
+    <div class="meta">версия <b>1.0.87</b> · Listings › Listing FAQs: формата и записите · акаунт QA Automation · намерен by-hand-2026-12-17</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
+<li>Спек: <code>tests/e2e/214-listing-faqs.spec.ts</code> — Listings › Listing FAQs: формата и записите</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> QA Admin има за грида listingFaq <strong>231</strong> записа на изгледи (<code>gridDecorator</code>, userId на QA Admin): „All“ ×126, „Default“ ×52, „Learned, to review“ ×53 — всички <code>system: true</code>. Едно отваряне на Listings › Listing FAQs (17.12 11:0x) → приложението само праща <code>POST /api/gridDecorator</code> за „Default“, „All“, „Learned, to review“, „All“ → <strong>235</strong> (+4). Другите гридове на същия човек не растат (listing 8, task 9, review 14). Спек 214 само отваря страницата и минава през формата — не създава изгледи.</p>
+<p><strong>Същото и при други гридове (17.12 12:01, по едно отваряне):</strong> Reporting › Listing benchmarks (<code>listingBenchmark</code>) 194 → 199 (+5: Default, Last 90 days, Next 90 days, All, All); Inbox › Conversation scores (<code>conversationScore</code>) 190 → 195 (+5: Default, Needs a look, Not resolved, All, All). Не растат: AI usage 61, Listings 8, Reservations 12. Най-много записи за изгледи на QA Admin (1779 общо): табът Reviews на резервация 238, listingFaq 235, табът Tasks на резервация 210, listingBenchmark 194, conversationScore 190.</p>
+<p><strong>Очаквано:</strong> изгледите на грида се създават веднъж за човек и после се четат (както при другите гридове); записите не растат с всяко отваряне.</p>
+<p><strong>Как се повтаря:</strong> брой <code>GET /api/gridDecorator/search?userId=&lt;QA Admin&gt;&amp;parent=listingFaq</code> (всички страници) → отваряне на /app/listingsMenu/listingFaqs → брой пак (+4). Акаунт QA Automation, 1.0.87.</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> генерираният изглед „All“ (без филтри) на шест списъка (Listing FAQs, Listing benchmarks, AI credit,</p>
+<p>AI usage, AI work, Conversation scores) нямаше <code>identifier</code>. Клиентът свързва копието на човека с изгледа на системата по</p>
+<p><code>identifier</code>, не намираше копие и при всяко отваряне създаваше изгледа наново; сървърът му даваше пореден номер, така че</p>
+<p>следващото отваряне пак не го намираше. При над 100 изгледа на човека (страница от 100) се пресъздаваха и „Default“ и</p>
+<p>„Learned, to review“. Възпроизведено локално: всяко отваряне на Listing FAQs пращаше <code>POST /gridDecorator</code> „All“ и табовете</p>
+<p>„All“ ставаха 12.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-engine/code_generator/generators/110_defaultGridDecorator.ts</code>: изглед без филтри получава идентификатор от името</li>
+</ul>
+<p>  си (<code>all</code>), уникален в грида (<code>namedViewIdentifier</code>);</p>
+<ul>
+<li>генерираното <code>project/client/src/hydra/resources/gridDecorator/defaultGridDecorator.json</code> (шестте „All“ с <code>identifier: &quot;all&quot;</code>);</li>
+<li><code>_build-config/localization/desktop/{en,es,fr,pt}/gridDecorator.json</code> и <code>_build-config/localization/desktop/.snapshot/en.json</code></li>
+</ul>
+<p>  (ключовете на изгледите <code>….all</code>), генерираните <code>project/client/public/locales/*/_bundle.json</code>;</p>
+<ul>
+<li>нова обработка на данните <code>project/server/config/dbUpdate/001_gridViewCopies.ts</code> (върви с издаването): за всеки човек,</li>
+</ul>
+<p>  грид и системен изглед остава един (активният или най-старият), копията се махат, запазеното „All“ получава</p>
+<p>  идентификатора си; локално — 69 системни изгледа, 13 копия махнати;</p>
+<ul>
+<li>документация: <code>_build-engine/docs/model/gridConfig/gridConfig.md</code> (идентификаторът на изглед без филтри), <code>_build-engine/docs/log.md</code>;</li>
+<li>тестове (червени преди поправката): <code>tests/unit/build/gridDecorator/filterlessViewIdentifier.test.ts</code>,</li>
+</ul>
+<p>  <code>tests/unit/server/dbUpdate/001_gridViewCopies.test.ts</code>;</p>
+<ul>
+<li><code>_build-engine/package.json</code> и <code>_build-engine/CHANGELOG.md</code> (1.5.494), <code>_build-config/package.json</code> и</li>
+</ul>
+<p>  <code>_build-config/CHANGELOG.md</code> (1.0.565).</p>
+<p><strong>Версии:</strong> build-engine 1.5.494, build-config 1.0.565, обработка на данните 001. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 214 — Listings › Listing FAQs, отворена няколко пъти: табовете Default, All, Learned, to review по</p>
+<p>веднъж; при отваряне няма <code>POST /api/gridDecorator</code>; записите на изгледите на QA Admin за listingFaq са 3.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (engine 1.5.494, build-config 1.0.565, данни 001_gridViewCopies), за проверка</li>
+<li>2026-12-17 12:04 — добавени listingBenchmark и conversationScore (растат с +5 при всяко отваряне)</li>
+<li>2026-12-17 10:57 — намерен в пуска by-hand-2026-12-17</li>
+</ul></details>
+  <footer><code>1.0.87--214-listing-faqs--a-faq-goes-through-its-form--e5c6a867.md</code></footer>
+</article>
+<article class="bug" id="bf8a4c32" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="логата на плъгините пренасочват към стария адрес hostify.bioseek.eu, който вече не съществува">кандидат</span>
+    <h3>QA-750 · 504-settings-companies — a Client company goes through its form; its switches stay off</h3>
+    <div class="meta">версия <b>1.0.87</b> · Settings › Companies · акаунт QA Automation · намерен by-hand-2026-12-17</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
+<li>Спек: <code>tests/e2e/504-settings-companies.spec.ts</code> — Settings › Companies</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> проба на 504 (17.12 11:31): 16 неуспешни заявки <code>net::ERR_NAME_NOT_RESOLVED</code> към <code>https://hostify.bioseek.eu/app/app-logos/channels/&lt;канал&gt;.png</code> (Agoda, Airbnb, Booking.com, Expedia, Google Vacation Rentals, Holidu, HomeToGo, Housing Anywhere, Marriott, Plum Guide …). В трасето: приложението иска <code>https://next-&lt;плъгин&gt;.server-0ec.workers.dev/logo.png</code>, плъгинът отговаря <strong>302</strong> към стария адрес. Проверено в 12:10 с <code>curl</code> (само GET на логото): expedia → 302 → hostify.bioseek.eu/…/expedia.png, vrbo → 302 → …/vrbo.png, airbnb → <strong>404</strong>; <code>host hostify.bioseek.eu</code> → NXDOMAIN; на новия адрес <code>https://next.hostify.com/app/app-logos/channels/expedia.png</code> → 200. Логата на каналите липсват на страниците, които ги показват.</p>
+<p><strong>Какво още сочи към стария адрес (17.12 12:20, само четене):</strong> нищо. Отговорите на API при отваряне на Listings, Reservations, Channels, Companies, Inbox, Settings › Account и таблото — 0 отговора със „hostify.bioseek.eu“, 0 заявки към него. Данните на акаунта през API (обяви 81, резервации 19, гости 17, шаблони за имейли 16, потребители 10, аларми 12, нишки, отговори, документи, фирми, пътеводители, договори) — 0 записа със стария адрес (снимки, прикачени файлове, линкове). Остава само пренасочването на логата на плъгините. Логата не се зареждат на всяко отваряне (504 в 11:31 — 16 неуспешни; 504 в 12:16 — нито една). Нощта 16.12 — нито една (тогава старият адрес още е отговарял).</p>
+<p><strong>В пусковете (от 17.12):</strong> неуспешна заявка към hostify.bioseek.eu с net::ERR_NAME_NOT_RESOLVED (и редът в конзолата за нея) се записва „известен бъг QA-750“ със страницата, не като провал — само този адрес (tests/helpers/channel-guard.ts → oldHostFailure).</p>
+<p><strong>Очаквано:</strong> плъгините пренасочват към новия адрес (или връщат логото си); airbnb — лого, не 404.</p>
+<p><strong>Как се повтаря:</strong> <code>curl -s -o /dev/null -w &quot;%{http_code} %{redirect_url}&quot; <a href="https://next-expedia.server-0ec.workers.dev/logo.png" target="_blank">https://next-expedia.server-0ec.workers.dev/logo.png</a></code>.</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> Worker-ите на плъгините пренасочваха <code>/logo.png</code> към <code>HOSTIFY_URL</code>, който още беше старият адрес</p>
+<p>hostify.bioseek.eu. Бъгът е намерен в 12:04 на 17.12; в 12:20 същия ден тайната <code>HOSTIFY_URL</code> на 24-те Worker-а на</p>
+<p>каналите и 63-те на плъгините е сменена на <a href="https://next.hostify.com" target="_blank">https://next.hostify.com</a> (project commit 0bcd8b71d, channels 0.35.253,</p>
+<p>partner-plugins 1.13.3). Промяна в кода сега не е нужна.</p>
+<p><strong>Проверено (18.12 21:20, само GET на логото):</strong> next-expedia и next-vrbo → 302 към</p>
+<p><code>https://next.hostify.com/app/app-logos/channels/&lt;канал&gt;.png</code>; next-airbnb-res, next-airbnb-content и next-booking-res →</p>
+<p>302 към next.hostify.com. <code>next-airbnb</code> и <code>next-booking</code> дават 404, защото такива Worker-и няма: каналите са разделени по</p>
+<p>роли (<code>-res</code>, <code>-rates</code>, <code>-content</code>, <code>-msg</code>), а приложението иска логото от регистрирания адрес на ролята, не от</p>
+<p><code>next-airbnb</code>. Командата за повторение в бъга (<code>next-airbnb…/logo.png</code>) затова дава 404.</p>
+<p><strong>Как го вижда QA:</strong> 504 — няма неуспешни заявки към hostify.bioseek.eu; логата на каналите се зареждат.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — отстранен на 17.12 12:20 (channels 0.35.253 — тайните HOSTIFY_URL на Worker-ите), за проверка</li>
+<li>2026-12-17 12:19 — проверено с четене: нищо друго не сочи към стария адрес; в пусковете — известен бъг, не провал</li>
+<li>2026-12-17 12:04 — намерен в пуска by-hand-2026-12-17</li>
+</ul></details>
+  <footer><code>1.0.87--504-settings-companies--a-client-company-goes-through-its-form-its-switche--bf8a4c32.md</code></footer>
+</article>
+<article class="bug" id="c7a07588" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="отказът на комисионна извън 0–100 % показва „Bad Request -394“ вместо ясна грешка при полето">кандидат</span>
+    <h3>QA-748 · 506-settings-reservation-sources — a QA source goes through its form and is offered to a new reservation; the system sources by their state</h3>
+    <div class="meta">версия <b>1.0.87</b> · Settings › Reservation sources: формата, отказите, източникът в нова резервация · акаунт QA Automation · намерен by-hand-2026-12-17</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-17</li>
+<li>Спек: <code>tests/e2e/506-settings-reservation-sources.spec.ts</code> — Settings › Reservation sources: формата, отказите, източникът в нова резервация</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> Settings › Reservation sources › Create: Name, Source type Direct, Default commission percent <strong>150</strong> (после <strong>−5</strong>) → Save. Формата праща <code>POST /api/reservationSource</code> и сървърът отказва (400, <code>{&quot;error&quot;:-394,&quot;message&quot;:&quot;The default commission must be between 0 and 100 %.&quot;}</code>). На екрана: известие със заглавие <strong>„Bad Request -394“</strong> и текст „The default commission must be between 0 and 100 %.“; полето не се отбелязва.</p>
+<p><strong>Очаквано:</strong> отказ без технически код („Bad Request -394“) — като на 1.0.85, когато формата сама спираше стойността при полето, без заявка (в записа на нощта 15.12 няма <code>POST /reservationSource</code>).</p>
+<p><strong>Смяна на поведението:</strong> на 1.0.85 формата сама спираше 150 / −5 при полето, без заявка към сървъра (записът на нощта 15.12: няма <code>POST /api/reservationSource</code>); на 1.0.87 стойностите се изпращат и отказът идва от сървъра като „Bad Request -394“.</p>
+<p><strong>Как се повтаря:</strong> горното, акаунт QA Automation, 1.0.87 (оглед 17.12 10:58, нищо не е записано — Cancel; броят на източниците е същият).</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> процентът на комисионата (и процентът на правилото за автоматично плащане) нямаше проверка във</p>
+<p>формата — само сървърът отказваше 150 или −5, а екранът показваше „Bad Request -394“.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li>нов валидатор <code>percent</code> (число от 0 до 100; празно минава): <code>_build-engine/code-generator-config/client/src/hydra/components/form/formValidator/percent.ts</code></li>
+</ul>
+<p>  и копието <code>project/client/src/hydra/components/form/formValidator/percent.ts</code>; името е известно на проверките на</p>
+<p>  енджина: <code>_build-engine/types/model.ts</code>, <code>_build-engine/code_generator/generators/check/configJsonSchema.json</code>,</p>
+<p>  <code>_build-engine/code-generator-config/server/enums/formValidator.json</code>,</p>
+<p>  <code>_build-engine/code-generator-config/client/localization/en/lookup.json</code>,</p>
+<p>  <code>_build-engine/code-generator-config/client/localization/en/formError.json</code>;</p>
+<p>  документация <code>_build-engine/docs/model/db_schema/formValidator.md</code>, <code>_build-engine/code-generator-config/claude/skills/hydra-form/reference.md</code>;</p>
+<ul>
+<li>моделите <code>_build-config/models/reservationSource/000_reservationSource.ts</code> (<code>defaultCommissionPercent</code>) и</li>
+</ul>
+<p>  <code>_build-config/models/autoPaymentRule/000_autoPaymentRule.ts</code> (<code>percentage</code>) носят валидатора; текстът</p>
+<p>  <code>_build-config/localization/desktop/{en,es,fr,pt}/formError.json</code> (<code>percent</code>); генерираните</p>
+<p>  <code>project/client/src/hydra/resources/formConfig/reservationSource.ts</code>, <code>project/client/src/hydra/resources/formConfig/autoPaymentRule.ts</code>,</p>
+<p>  <code>project/client/src/hydra/interface/enums.ts</code>, <code>project/client/src/hydra/resources/lookups.ts</code>;</p>
+<ul>
+<li><code>_build-engine/docs/log.md</code> (записът за документацията);</li>
+<li>тест (червен преди поправката): <code>tests/unit/client/forms/percentFieldValidator.test.ts</code>;</li>
+<li><code>_build-engine/code-generator-config/client/main/package.json</code> и <code>CHANGELOG.md</code> (1.5.253), <code>project/client/package.json</code>;</li>
+</ul>
+<p>  <code>_build-engine/package.json</code> и <code>_build-engine/CHANGELOG.md</code> (1.5.494); <code>_build-config/package.json</code> и <code>_build-config/CHANGELOG.md</code> (1.0.565).</p>
+<p><strong>Версии:</strong> client/main 1.5.253, build-engine 1.5.494, build-config 1.0.565. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 506 — Settings › Reservation sources › Create, Default commission percent 150 (и −5) → Save: полето</p>
+<p>казва „Enter a percentage between 0 and 100“, формата не праща заявка.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (client/main 1.5.253, build-engine 1.5.494, build-config 1.0.565), за проверка</li>
+<li>2026-12-17 10:57 — добавено от QA: на 1.0.85 формата спираше стойностите сама, без заявка — смяна на поведението в 1.0.87</li>
+<li>2026-12-17 10:54 — намерен в пуска by-hand-2026-12-17</li>
+</ul></details>
+  <footer><code>1.0.87--506-settings-reservation-sources--a-qa-source-goes-through-its-form-and-is-offered-t--c7a07588.md</code></footer>
+</article>
+<article class="bug" id="e604c899" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="филтърът на колоната PMS Services по „Inactive“ оставя и активна обява">кандидат</span>
+    <h3>QA-727 · 218-listings-grid — every column sorts and filters (Default view)</h3>
+    <div class="meta">версия <b>1.0.86</b> · Listings › списъкът — изгледи, колони, Export, права · акаунт QA Automation · намерен by-hand-2026-12-16</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
+<li>Спек: <code>tests/e2e/218-listings-grid.spec.ts</code> — Listings › списъкът — изгледи, колони, Export, права</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> Listings › Listings (Default) — филтър на колоната PMS Services със стойност „Inactive“ (стойността на първия ред). След търсенето в списъка остава ред с PMS Services „Active“ (нашата „QA G1 List … Active“).</p>
+<p><strong>Очаквано:</strong> остават само неактивните обяви.</p>
+<p><strong>Как се повтаря:</strong> 218 › every column sorts and filters (пробата 16.12 15:10, сама, 1.0.86). (Capacity и Bedrooms по точна стойност → 0 реда — това е известният QA-690.)</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> изгледът Default на Listings има собствен филтър по същото поле (PMS Services ∈ Active, Inactive — без</p>
+<p>архивираните), а заявката на грида слагаше филтрите на изгледа ВЪРХУ филтъра на колоната. Затова „Inactive“ изобщо не</p>
+<p>стигаше до сървъра. Възпроизведено локално: изборът на Inactive пращаше пак <code>status=_or&amp;status=active&amp;status=inactive</code>.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-engine/code-generator-config/client/src/hydra/components/grid/hooks/searchFilters.ts</code> (нов, <code>mergedFilters</code>) и</li>
+</ul>
+<p>  <code>_build-engine/code-generator-config/client/src/hydra/components/grid/hooks/useGridController.ts</code>: важат и двата — по едно</p>
+<p>  поле остават стойностите на човека, които изгледът позволява; копията</p>
+<p>  <code>project/client/src/hydra/components/grid/hooks/searchFilters.ts</code>, <code>project/client/src/hydra/components/grid/hooks/useGridController.ts</code>;</p>
+<ul>
+<li>документация: <code>_build-engine/docs/model/gridConfig/gridConfig.md</code> (филтър на колоната в рамките на филтъра на изгледа), <code>_build-engine/docs/log.md</code>;</li>
+<li>тест (червен преди поправката): <code>tests/unit/client/grid/viewFilterAndColumnFilter.test.ts</code>;</li>
+<li><code>_build-engine/code-generator-config/client/main/package.json</code> и <code>CHANGELOG.md</code> (1.5.253), <code>project/client/package.json</code>.</li>
+</ul>
+<p><strong>Версии:</strong> client/main 1.5.253. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 218 — Listings (Default), филтър PMS Services = Inactive: остават само неактивните (локално: 1 от 42).</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (client/main 1.5.253), за проверка</li>
+<li>2026-12-17 09:40 — видян от проверката на 218 в нощта 2026-12-16 (1.0.87, проход 1 — записан като QA-730, дубликат); в проход 2 проверката на филтъра мина</li>
+<li>2026-12-16 15:59 — намерен в пуска by-hand-2026-12-16</li>
+</ul></details>
+  <footer><code>1.0.86--218-listings-grid--every-column-sorts-and-filters-default-view--e604c899.md</code></footer>
+</article>
+<article class="bug" id="eddc7154" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="страницата на обявата иска Listing links за роля, която няма право на тях → 403">кандидат</span>
+    <h3>QA-726 · 228-listing-content — rights: housekeeper only reads Rooms</h3>
+    <div class="meta">версия <b>1.0.86</b> · Обявата — съдържанието: Rooms и Descriptions, правата по роли · акаунт QA Automation · намерен by-hand-2026-12-16</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
+<li>Спек: <code>tests/e2e/228-listing-content.spec.ts</code> — Обявата — съдържанието: Rooms и Descriptions, правата по роли</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> вход като QA Housekeeper → Listings › наша обява › Rooms. Страницата сама праща <code>GET /api/listingLink/search?targetListing=&lt;обявата&gt;&amp;size=20</code> → <strong>403</strong>; в конзолата и „Active workflow runs: load failed — Failed to fetch“.</p>
+<p><strong>Очаквано:</strong> за роля без Listing links (inventory: admin, manager, revenue manager; Housekeeper е отказан на страницата) страницата не иска връзките — или ги пропуска без грешка.</p>
+<p><strong>Как се повтаря:</strong> 228 › rights: housekeeper only reads Rooms (пробите на 16.12, 1.0.86, сам, два пъти).</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> табовете Rooms / Content на обявата и картата „Incoming links“ четяха <code>listingLink</code> за всяка роля.</p>
+<p>Housekeeper (и Maintenance, Team supervisor) нямат право да ги четат → 403.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>project/client/src/page/listing/tabs/content/listingLinkRights.ts</code> (нов: <code>readsListingLinks(role)</code> по правата на ролята),</li>
+</ul>
+<p>  <code>project/client/src/page/listing/tabs/ListingContentTab.tsx</code>, <code>project/client/src/page/listing/tabs/IncomingLinksCard.tsx</code>:</p>
+<p>  без правото за четене връзките не се искат;</p>
+<ul>
+<li>тест (червен преди поправката): <code>tests/unit/client/listing/listingLinksByRights.test.ts</code>;</li>
+<li><code>project/client/CHANGELOG.md</code> (1.5.375).</li>
+</ul>
+<p><strong>Версии:</strong> client 1.5.375. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 228 › rights: housekeeper only reads Rooms — като QA Housekeeper Listings › наша обява › Rooms: няма</p>
+<p><code>GET /api/listingLink/search</code> и няма 403. (Локално проверено като housekeeper.)</p>
+<p><strong>Целият клас (решение на разработчика от 2026-12-18: таб без право за четене се скрива):</strong> обходих страницата на</p>
+<p>обявата по роли, всеки таб на собствения му адрес. Табове, които ролята не може да чете, вече не се показват; същото</p>
+<p>важи за отделна контрола в таба. Част от таба без право не се иска. Housekeeper и Maintenance виждат Info, Units,</p>
+<p>Rooms, Photos, Amenities, Descriptions, Fees, Seasonal policy, Channels, Channel Publishing, FAQ и Guest guide; няма</p>
+<p>нито един 403 за никоя роля.</p>
+<ul>
+<li><code>project/client/src/page/listing/tabs/listingTabRights.ts</code> (нов: какво чете всеки таб, <code>listingTabsByRights</code>,</li>
+</ul>
+<p>  <code>automationKindsOf</code>, <code>readsEntity</code>), <code>project/client/src/page/Listing.tsx</code>;</p>
+<ul>
+<li><code>project/client/src/page/listing/tabs/ListingAutomationTab.tsx</code> (само видовете правила, които ролята чете),</li>
+</ul>
+<p>  <code>project/client/src/page/listing/tabs/ListingCalendarTab.tsx</code> (месечните цифри само с <code>reservationNight</code>),</p>
+<p>  <code>project/client/src/page/listing/tabs/ListingChannelPublishing.tsx</code> (сайтовете за резервации само с <code>bookingApiClient</code>);</p>
+<ul>
+<li>енджин (Communications и Audit log на всяка страница на запис):</li>
+</ul>
+<p>  <code>_build-engine/code-generator-config/client/src/hydraExtension/crossCutting/crossCuttingRights.ts</code> (нов),</p>
+<p>  <code>_build-engine/code-generator-config/client/src/hydraExtension/crossCutting/useCrossCuttingTabs.tsx</code>, копията им в</p>
+<p>  <code>project/client/src/hydraExtension/crossCutting/</code>, <code>_build-engine/code-generator-config/client/main/CHANGELOG.md</code></p>
+<p>  (1.5.253), <code>_build-engine/docs/model/hydra/hydra.md</code>, <code>_build-engine/docs/log.md</code>, <code>_build-engine/CHANGELOG.md</code>;</p>
+<ul>
+<li><code>docs/security/roles-and-access.md</code>, <code>docs/log.md</code>, <code>docs/index.md</code>;</li>
+<li>тест (червен преди поправката): <code>tests/unit/client/listing/listingTabsByRights.test.ts</code>;</li>
+<li>версии: client 1.5.375, client/main 1.5.253.</li>
+</ul></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (client 1.5.375), за проверка</li>
+<li>2026-12-18 17:59 — видян отново в пуска 2026-12-18_14-04-09 на 1.0.91 (записан като QA-758, дубликат — отхвърлен)</li>
+<li>2026-12-16 15:59 — намерен в пуска by-hand-2026-12-16</li>
+</ul></details>
+  <footer><code>1.0.86--228-listing-content--rights-housekeeper-only-reads-rooms--eddc7154.md</code></footer>
+</article>
+<article class="bug" id="c8acbcd4" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="формата „Create auto pricing rule“ от таба Smart calendar rules на обявата показва в Listings суровия id (UUID), не името">кандидат</span>
+    <h3>QA-725 · 229-listing-fees-min-stay — the auto pricing rule form names its listing</h3>
+    <div class="meta">версия <b>1.0.86</b> · Обявата — Smart calendar rules (оглед) · акаунт QA Automation · намерен by-hand-2026-12-16</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
+<li>Спек: <code>tests/e2e/229-listing-fees-min-stay.spec.ts</code> — Обявата — Smart calendar rules (оглед)</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> Listings › обява › Smart calendar rules › „Create a new auto pricing rule“ — полето Listings е попълнено с обявата, но показва „306be0c8-f8f3-4fa5-815c-e7dfdf013092 + 0 …“ вместо името на обявата.</p>
+<p><strong>Очаквано:</strong> името на обявата (както в другите полета за обява).</p>
+<p><strong>Как се повтаря:</strong> отвори формата от таба на наша обява (само оглед, затворена с Cancel — 16.12, 1.0.86).</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> страницата на обявата пълнеше формите на свързаните таблици със стойност <code>{id}</code> без име, а</p>
+<p>полето Listings показва името, записано в стойността — затова се виждаше суровият id.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>project/client/src/page/listing/relatedDefaults.ts</code> (нов) и <code>project/client/src/page/Listing.tsx</code>: страницата прочита</li>
+</ul>
+<p>  името на обявата и формите (Smart calendar rules, Units, iCal subscriptions, Outgoing links, Channels, Saved replies)</p>
+<p>  започват с <code>{id, name}</code>;</p>
+<ul>
+<li>тест (червен преди поправката): <code>tests/unit/client/listing/relatedTabsListingName.test.ts</code>;</li>
+<li><code>project/client/CHANGELOG.md</code> (1.5.375).</li>
+</ul>
+<p><strong>Версии:</strong> client 1.5.375. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 229 — Listings › обява › Smart calendar rules › „Create a new auto pricing rule“: в Listings е</p>
+<p>името на обявата (локално: „Bairro Alto Rooftop“).</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (client 1.5.375), за проверка</li>
+<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
+</ul></details>
+  <footer><code>1.0.86--229-listing-fees-min-stay--the-auto-pricing-rule-form-names-its-listing--c8acbcd4.md</code></footer>
+</article>
+<article class="bug" id="a9fd465a" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="събитие „цял ден“ се вижда в изгледа Month, а в Day (колоната на човека) — не">кандидат</span>
+    <h3>QA-724 · 253-operations-calendar-event — an all-day event is drawn in the Day view</h3>
+    <div class="meta">версия <b>1.0.86</b> · Operations › Calendar — събитие през формата · акаунт QA Automation · намерен by-hand-2026-12-16</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
+<li>Спек: <code>tests/e2e/253-operations-calendar-event.spec.ts</code> — Operations › Calendar — събитие през формата</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> Operations › Calendar — събитие „QA Meeting …“ (Meeting, QA Admin, All day, утре; API: period 17.12 00:00 → 18.12 00:00 по София). В изгледа <strong>Month</strong> е на 17-и; в <strong>Day</strong> на 17-и колоната QA Admin е празна (и редът за целия ден горе).</p>
+<p><strong>Очаквано:</strong> събитието се вижда и в Day — в колоната на QA Admin, на реда за целия ден.</p>
+<p><strong>Как се повтаря:</strong> създай събитие All day за утре → Day → утре. (Пробите на 253, 16.12, 1.0.86; събитията се трият в края.)</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> при избор на ден в малкия календар отляво се пращаше новата дата със стария период. Затова в изгледа</p>
+<p>Day кликът на утре четеше днешния ден и събитията за утре не се рисуваха. В Month се виждаше, защото периодът е целият</p>
+<p>месец. Възпроизведено локално: заявката беше <code>period=&lt;днес 00:00&gt;…&lt;утре 00:00&gt;</code>.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-engine/code-generator-config/services/hydra-calendar/ui/hydraCalendar/components/calendarRange.ts</code></li>
+</ul>
+<p>  (<code>pickedDaySearch</code>) и <code>.../components/SmallCalendar.tsx</code>: избраният ден чете периода, който изгледът показва около</p>
+<p>  него (както лентата с бутони); генерираните копия <code>project/client/src/hydraPlugins/hydraCalendar/components/calendarRange.ts</code>,</p>
+<p>  <code>project/client/src/hydraPlugins/hydraCalendar/components/SmallCalendar.tsx</code>;</p>
+<ul>
+<li>тест (червен преди поправката): <code>tests/unit/client/calendar/smallCalendarDay.test.ts</code>;</li>
+<li><code>_build-engine/code-generator-config/services/hydra-calendar/package.json</code> и <code>CHANGELOG.md</code> (1.1.1).</li>
+</ul>
+<p><strong>Версии:</strong> hydra-calendar 1.1.1. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 253 — Operations › Calendar, изглед Day, клик на утре в месеца отляво: събитието за целия ден е в</p>
+<p>колоната на QA Admin (локално проверено).</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (hydra-calendar 1.1.1), за проверка</li>
+<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
+</ul></details>
+  <footer><code>1.0.86--253-operations-calendar-event--an-all-day-event-is-drawn-in-the-day-view--a9fd465a.md</code></footer>
+</article>
 <article class="bug" id="944d44f1" data-state="for-verification">
   <header>
     <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="видяно в пробата през API преди кода на група 1; решение на QA, 2026-11-26">кандидат</span>
@@ -2683,6 +2530,217 @@ Call Log:
 </ul></details>
   <footer><code>1.0.52--402-reporting-overview--this-month-before-and-after-our-stay-300-and-3-nig--a1b350ce.md</code></footer>
 </article>
+<article class="bug" id="2bc5e794" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="грешка в конзолата на формата на роля: Duplicated form item name: undefined">бъг</span>
+    <h3>QA-729 · 113-settings-roles-clone — Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted</h3>
+    <div class="meta">версия <b>1.0.87</b> · Settings › Roles — копие на Manager, правата за каналите и плъгините, двойно име се отказва; копието се трие · акаунт QA Automation · намерен 2026-12-16_17-20-13 · видян 4 пъти, последно 2026-12-18_14-04-09</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
+<li>Спек: <code>tests/e2e/113-settings-roles-clone.spec.ts</code> — Settings › Roles — копие на Manager, правата за каналите и плъгините, двойно име се отказва; копието се трие</li>
+<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
+</ul>
+<h5>Какво се обърка</h5>
+<pre>Error: The page reported 1 error(s) — API answers, failed requests, console errors:
+- [console.error] Duplicated form item name: undefined @ https://next.hostify.com/app/static/js/main.15075190.js?1.0.87</pre>
+<ul>
+<li>конзола: Duplicated form item name: undefined — <code>/app/static/js/main.15075190.js?1.0.87</code></li>
+</ul>
+<p>### Неуспешни заявки (от trace-а, без тайни)</p>
+<p>Trace: <code>113_Clone_of_Manager_keeps_the_channel_and_plugin_rights_a_second_role_of_the_same_n__trace.zip</code> · 19 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
+<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
+<p>|---|---|---|---|---|---|---|</p>
+<p>| 18:56:29.013 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.015 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.023 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
+<p>| 18:56:29.029 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 18:56:29.033 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.036 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.043 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.058 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.061 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.063 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.378 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 18:56:29.381 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 18:56:29.383 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 18:56:29.401 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;9oSk1Ezx&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:29.007Z&quot;,&quot;durationMs&quot;:7111},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:29.007Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
+<p>| 18:56:37.027 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;_Y63609w&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:32.945Z&quot;,&quot;durationMs&quot;:3873},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:32.946Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
+<p>| 18:56:48.845 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;9Z9LvpqE&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:41.314Z&quot;,&quot;durationMs&quot;:4379},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:41.314Z&quot;,&quot;route&quot;:&quot;/app/settings/securityGr…</code> | — |</p>
+<p>| 18:56:55.244 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;2VyrLzGz&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:52.612Z&quot;,&quot;durationMs&quot;:3866},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:56:52.612Z&quot;,&quot;route&quot;:&quot;/app/settings/securityGr…</code> | — |</p>
+<p>| 18:57:30.478 | POST | <code>/api/securityGroup</code> | 200 | 301 | <code>{&quot;name_en&quot;:&quot;QA Clone of Manager&quot;,&quot;portal&quot;:&quot;admin&quot;,&quot;appliesListingScope&quot;:true,&quot;defaultRights&quot;:&quot;denied&quot;}</code> | <code>{&quot;error&quot;:-8,&quot;message&quot;:&quot;Field should be unique&quot;,&quot;reason&quot;:&quot;name_en - QA Clone of Manager&quot;}</code> |</p>
+<p>| 18:57:55.252 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;00qU0l2G&quot;,&quot;events&quot;:[{&quot;kind&quot;:&quot;sessionEnd&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T16:57:55.241Z&quot;,&quot;durationMs&quot;:56671}]}</code> | — |</p>
+<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 18:56:29 — презареждане на страницата.</p>
+<h5>Грешки в конзолата в същия trace</h5>
+<ul>
+<li>18:57:02.602 — Duplicated form item name: undefined</li>
+<li>18:57:02.609 — Duplicated form item name: undefined</li>
+<li>18:57:02.611 — Duplicated form item name: undefined</li>
+<li>18:57:02.613 — Duplicated form item name: undefined</li>
+<li>18:57:02.614 — Duplicated form item name: undefined</li>
+<li>18:57:02.616 — Duplicated form item name: undefined</li>
+<li>18:57:02.619 — Duplicated form item name: undefined</li>
+<li>18:57:02.624 — Duplicated form item name: undefined</li>
+<li>18:57:02.625 — Duplicated form item name: undefined</li>
+<li>18:57:02.626 — Duplicated form item name: undefined</li>
+<li>18:57:02.627 — Duplicated form item name: undefined</li>
+<li>18:57:02.628 — Duplicated form item name: undefined</li>
+<li>18:57:02.629 — Duplicated form item name: undefined</li>
+<li>18:57:02.630 — Duplicated form item name: undefined</li>
+<li>18:57:02.631 — Duplicated form item name: undefined</li>
+<li>18:57:02.631 — Duplicated form item name: undefined</li>
+<li>18:57:02.632 — Duplicated form item name: undefined</li>
+<li>18:57:02.635 — Duplicated form item name: undefined</li>
+<li>18:57:02.636 — Duplicated form item name: undefined</li>
+<li>18:57:02.637 — Duplicated form item name: undefined</li>
+<li>18:57:02.639 — Duplicated form item name: undefined</li>
+<li>18:57:02.641 — Duplicated form item name: undefined</li>
+<li>18:57:02.642 — Duplicated form item name: undefined</li>
+<li>18:57:02.643 — Duplicated form item name: undefined</li>
+<li>18:57:02.643 — Duplicated form item name: undefined</li>
+<li>18:57:02.644 — Duplicated form item name: undefined</li>
+<li>18:57:02.645 — Duplicated form item name: undefined</li>
+<li>18:57:02.646 — Duplicated form item name: undefined</li>
+<li>18:57:02.647 — Duplicated form item name: undefined</li>
+<li>18:57:02.647 — Duplicated form item name: undefined</li>
+<li>18:57:02.648 — Duplicated form item name: undefined</li>
+<li>18:57:02.649 — Duplicated form item name: undefined</li>
+<li>18:57:02.650 — Duplicated form item name: undefined</li>
+<li>18:57:02.651 — Duplicated form item name: undefined</li>
+<li>18:57:02.653 — Duplicated form item name: undefined</li>
+<li>18:57:02.653 — Duplicated form item name: undefined</li>
+<li>18:57:02.654 — Duplicated form item name: undefined</li>
+<li>18:57:02.655 — Duplicated form item name: undefined</li>
+<li>18:57:02.657 — Duplicated form item name: undefined</li>
+<li>18:57:02.657 — Duplicated form item name: undefined</li>
+</ul>
+<h5>Как да се възпроизведе</h5>
+<ol>
+<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
+<li>Страница: <a href="https://next.hostify.com/app/settings/securityGroups" target="_blank">https://next.hostify.com/app/settings/securityGroups</a></li>
+<li>Спек <code>tests/e2e/113-settings-roles-clone.spec.ts</code>, проверка „Clone of Manager keeps the channel and plugin rights, a second role of the same name is refused, the copy is deleted“ — стъпките:</li>
+<li>Clone in the row of Manager makes the copy; it is named „QA Clone of Manager“</li>
+<li>the copy has the channel and plugin rights of Manager, Booking Agent has not (1.0.11)</li>
+<li>a second role „QA Clone of Manager“ is refused (role names are unique, 1.0.1)</li>
+<li>Developer tools › Console показва грешките по-горе.</li>
+</ol>
+<h5>Скрийншоти</h5>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/113-settings-roles-clone-1-screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/113-settings-roles-clone-1-screenshot.png" alt="113-settings-roles-clone-1-screenshot.png" loading="lazy"></a></p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> формата на ролята даваше на контролата за полетата на правилото списъка с имена в <code>settings.fields</code>;</p>
+<p>куките на формата четат <code>settings.fields</code> като вложени полета на формата и намираха полета без име →</p>
+<p>„Duplicated form item name: undefined“.</p>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-engine/code-generator-config/services/hydra-user/ui/page/securityGroup/entityRights.ts</code> и</li>
+</ul>
+<p>  <code>_build-engine/code-generator-config/services/hydra-user/ui/hydraUser/formField/AllowedFields.tsx</code>: имената вървят в</p>
+<p>  <code>settings.columns</code>; генерираните копия <code>project/client/src/hydraPlugins/hydraUser/page/securityGroup/entityRights.ts</code>,</p>
+<p>  <code>project/client/src/hydraPlugins/hydraUser/formField/AllowedFields.tsx</code>;</p>
+<ul>
+<li>тестове: <code>tests/unit/client/roles/roleFormNestedFields.test.ts</code> (нов, червен преди поправката),</li>
+</ul>
+<p>  <code>tests/unit/client/roles/roleFormFieldAccess.test.ts</code> (следва новото място);</p>
+<ul>
+<li><code>_build-engine/code-generator-config/services/hydra-user/package.json</code> и <code>CHANGELOG.md</code> (1.18.6).</li>
+</ul>
+<p><strong>Версии:</strong> hydra-user 1.18.6. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 113 — Settings › Roles › Clone на Manager: формата се отваря без грешка в конзолата.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (hydra-user 1.18.6), за проверка</li>
+<li>2026-12-18 15:39 — видян отново в пуска 2026-12-18_14-04-09 (версия 1.0.91, акаунт „QA Automation“), папка <code>reports/issues/1.0.91/2026-12-18 14:04</code></li>
+<li>2026-12-17 10:54 — видян отново на 1.0.87 (17.12, ръчната проверка на QA-534…537: оглед на формата Settings › User roles › Create): конзола „Duplicated form item name: undefined“ @ main.15075190.js</li>
+<li>2026-12-17 00:10 — видян отново в пуска 2026-12-17_00-08-18 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-17 00:08</code></li>
+<li>2026-12-16 22:18 — видян отново в пуска 2026-12-16_20-51-12 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-16 20:51</code></li>
+<li>2026-12-16 18:58 — намерен в пуска 2026-12-16_17-20-13</li>
+</ul></details>
+  <footer><code>1.0.87--113-settings-roles-clone--clone-of-manager-keeps-the-channel-and-plugin-righ--2bc5e794.md</code></footer>
+</article>
+<article class="bug" id="4a7e8721" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="поле на гости вече не може да е колона в списъка — „Show as list column“ е скрито">бъг</span>
+    <h3>QA-737 · 503-settings-custom-fields — a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required</h3>
+    <div class="meta">версия <b>1.0.87</b> · Settings › Custom fields — поле „QA Guest note …“ за гостите (никога задължително): отказ на празна, запис, API, в Data shape и в изгледа Guests, стойност на наш гост (форма, API, колона), редакция, изтриване — полето изчезва от формата на госта · акаунт QA Automation · намерен 2026-12-16_17-20-13 · видян 3 пъти, последно 2026-12-18_14-04-09</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
+<li>Спек: <code>tests/e2e/503-settings-custom-fields.spec.ts</code> — Settings › Custom fields — поле „QA Guest note …“ за гостите (никога задължително): отказ на празна, запис, API, в Data shape и в изгледа Guests, стойност на наш гост (форма, API, колона), редакция, изтриване — полето изчезва от формата на госта</li>
+<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
+</ul>
+<h5>Какво се обърка</h5>
+<pre>TimeoutError: locator.click: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('.ant-drawer-section, .ant-drawer-content, .ant-modal-content, .form-page').filter({ has: getByText('Create custom field', { exact: true }) }).last().locator('[data-test=&quot;showAsListColumn&quot;]')
+    - locator resolved to &lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked=&quot;false&quot; id=&quot;showAsListColumn&quot; data-test=&quot;showAsListColumn&quot; class=&quot;ant-switch css-ry7cab css-var-_r_5_&quot;&gt;…&lt;/button&gt;
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action</pre>
+<p>### Неуспешни заявки (от trace-а, без тайни)</p>
+<p>Trace: <code>503_a_guests_field_Data_shape_a_value_on_our_guest_its_column_removed_from_the_guest__trace.zip</code> · 14 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
+<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
+<p>|---|---|---|---|---|---|---|</p>
+<p>| 19:50:30.081 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.085 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.091 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
+<p>| 19:50:30.094 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 19:50:30.097 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.105 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.110 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.113 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.122 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.127 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.427 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 19:50:30.429 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 19:50:30.432 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 19:50:30.563 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;u_nGN0BK&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T17:50:30.071Z&quot;,&quot;durationMs&quot;:6869},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T17:50:30.071Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
+<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 19:50:30 — презареждане на страницата.</p>
+<h5>Как да се възпроизведе</h5>
+<ol>
+<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
+<li>Страница: <a href="https://next.hostify.com/app/settings/customFields" target="_blank">https://next.hostify.com/app/settings/customFields</a></li>
+<li>Спек <code>tests/e2e/503-settings-custom-fields.spec.ts</code>, проверка „a guests’ field: Data shape, a value on our guest, its column; removed from the guest form; never required“ — стъпките:</li>
+<li>the page opens through the menu; an empty form is refused</li>
+<li>&quot;QA Guest note 1216-1950&quot; is created through the form and read back through the API</li>
+</ol>
+<h5>Скрийншоти</h5>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-gridCustomField-grid.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-gridCustomField-grid.png" alt="503-settings-custom-fields-1-shot-gridCustomField-grid.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-form-gridCustomField.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-shot-form-gridCustomField.png" alt="503-settings-custom-fields-1-shot-form-gridCustomField.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/503-settings-custom-fields-1-screenshot.png" alt="503-settings-custom-fields-1-screenshot.png" loading="lazy"></a></p>
+<h4>Анализ на QA (2026-12-17 11:28)</h4>
+<p>Settings › Custom fields › Guests › Create: превключвателят „Show as list column“ (<code>data-test=&quot;showAsListColumn&quot;</code>) е в DOM-а, но скрит (<code>display: none</code> на реда на формата); при Listings се вижда. Връзката с QA-696 по версии (записите на 503):</p>
+<ul>
+<li><strong>1.0.51 – 1.0.63</strong> (пусковете 03.12–09.12): за поле на гости се вижда — тестът го включва, полето се записва (падаше по-късно, на QA-637);</li>
+<li><strong>1.0.76, 1.0.79, 1.0.85</strong> (11.12, 15.12): във формата за гости го няма изобщо (<code>getAttribute</code> на <code>showAsListColumn</code> изтича) — същият</li>
+</ul>
+<p>  симптом като QA-696 („a field of no record kind, its switches hidden“), който беше описан за поле на обяви;</p>
+<ul>
+<li><strong>1.0.87</strong>: поправката на QA-696 („Create from Settings › Custom fields › Listings starts as a listings field“) върна превключвателя за</li>
+</ul>
+<p>  обявите (QA-696 потвърден в нощта 16.12), а за гостите той е в DOM-а, но скрит.</p>
+<p>Тоест поправката на QA-696 е покрила само обявите; поле на гости не може да е колона в списъка от 1.0.76 насам. (Сутрешният ред</p>
+<p>„на 1.0.76/1.0.79/1.0.85 стъпката минаваше“ беше погрешен — поправен тук.) Ако колони само за обяви е нарочно — отказ с причината.</p></div>
+  <details class="fix" open><summary>Поправка</summary><p><strong>Какво беше:</strong> дефект на проверката. За поле на гостите „Show as list column“ не се предлага нарочно: всяко поле на</p>
+<p>гостите е колона в Guests (<code>project/client/src/page/gridCustomField/formRules.ts</code>: превключвателят е само за полетата на</p>
+<p>обявите и резервациите, които избират). Локално проверено: поле „QA Fix Guest Note“ за гости е колона „QA FIX GUEST NOTE“</p>
+<p>в Guests и е в Customize view. Спекът кликаше скрития превключвател.</p>
+<p><strong>Какво е променено (qa-test):</strong> <code>tests/e2e/503-settings-custom-fields.spec.ts</code> — проверява, че превключвателят НЕ се</p>
+<p>предлага за поле на гостите, и не очаква <code>showAsListColumn</code> в записа. Колоната се проверява както досега в грида</p>
+<p>Guests (стойността на нашия гост).</p>
+<p><strong>Как го вижда QA:</strong> 503 минава; стойността на полето е в колоната на Guests.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — дефект на проверката (503), поправен в qa-test, за проверка</li>
+<li>2026-12-18 16:25 — видян отново в пуска 2026-12-18_14-04-09 (версия 1.0.91, акаунт „QA Automation“), папка <code>reports/issues/1.0.91/2026-12-18 14:04</code></li>
+<li>2026-12-17 12:12 — анализът поправен: видим за гости на 1.0.51–1.0.63, липсва на 1.0.76–1.0.85 (симптомът на QA-696), скрит на 1.0.87 — поправката на QA-696 покрива само обявите</li>
+<li>2026-12-17 11:28 — разгледан от QA: бъг, среден</li>
+<li>2026-12-16 23:08 — видян отново в пуска 2026-12-16_20-51-12 (версия 1.0.87, акаунт „QA Automation“), папка <code>reports/issues/1.0.87/2026-12-16 20:51</code></li>
+<li>2026-12-16 19:51 — намерен в пуска 2026-12-16_17-20-13</li>
+</ul></details>
+  <footer><code>1.0.87--503-settings-custom-fields--a-guests-field-data-shape-a-value-on-our-guest-its--4a7e8721.md</code></footer>
+</article>
 <article class="bug" id="2ec0a6e1" data-state="for-verification">
   <header>
     <span class="state" style="--c:#0958d9">За проверка</span> <span class="label confirmed" title="отказът е в trace-а (-7 db relations, hostify-notification); засяга и клиенти, които трият служител с известия">потвърден</span>
@@ -2829,6 +2887,186 @@ Call log:
 <li>2026-12-01 20:27 — намерен в пуска 2026-12-01_18-30-45</li>
 </ul></details>
   <footer><code>1.0.48--111-user-telemetry--after-a-record-is-opened-from-settings-the-activit--22169116.md</code></footer>
+</article>
+<article class="bug" id="4bce1209" data-state="for-verification">
+  <header>
+    <span class="state" style="--c:#0958d9">За проверка</span> <span class="label candidate" title="филтрите Is contract и Index на страниците на документите не предлагат нищо, а редовете имат стойности">бъг</span>
+    <h3>QA-740 · 600-documents-menu-look — administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written</h3>
+    <div class="meta">версия <b>1.0.87</b> · Documents — само гледане: менюто Other features › Documents при администратора и 4 роли, всяка от 10-те страници се отваря и оглежда, колоните и изгледите; качване на документ никога (AI кредит) · акаунт QA Automation · намерен 2026-12-16_17-20-13</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.87</strong> · Акаунт: QA Automation · Намерен в пуска 2026-12-16_17-20-13</li>
+<li>Спек: <code>tests/e2e/600-documents-menu-look.spec.ts</code> — Documents — само гледане: менюто Other features › Documents при администратора и 4 роли, всяка от 10-те страници се отваря и оглежда, колоните и изгледите; качване на документ никога (AI кредит)</li>
+<li>Папка на пуска: <a href="../reports/issues/1.0.87/2026-12-16%2017:20" target="_blank">reports/issues/1.0.87/2026-12-16 17:20</a></li>
+</ul>
+<h5>Какво се обърка</h5>
+<pre>Error: documentCategories: the filter „isContract“ speaks Yes / No (not a translation key)
+
+expect(received).toEqual(expected) // deep equality
+
+- Expected  - 1
++ Received  + 3
+
+- Array []
++ Array [
++   &quot;(no value)&quot;,
++ ]</pre>
+<h5>Още 3 грешк(и) в същата проверка (меки)</h5>
+<pre>Error: documentCustomFields: the column /^HOSTIFY TYPE$/i
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false</pre>
+<pre>Error: the column &quot;Name&quot; sorted descend
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: &quot;in order&quot;
+Received: &quot;column \&quot;Name\&quot; is not sorted descend: \&quot;myDATA document type\&quot; before \&quot;myDATA MARK\&quot; (rows 3, 4)&quot;</pre>
+<pre>Error: the filter „Index“ offers the index of the fields (document), not „No data“
+
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false</pre>
+<p>### Неуспешни заявки (от trace-а, без тайни)</p>
+<p>Trace: <code>600_administrator_the_Documents_group_holds_the_ten_pages_each_opens_is_presentable___trace.zip</code> · 15 заявки · време — Европа/София · пароли, бисквитки, Authorization и токени махнати</p>
+<p>| Час | Метод | Адрес | Код | мс | Тяло на заявката | Отговор |</p>
+<p>|---|---|---|---|---|---|---|</p>
+<p>| 20:00:37.221 | GET | <code>/api/demoData/status</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.224 | GET | <code>/api/alert/latest?size=1&amp;page=1</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.233 | POST | <code>/api/inboxThread/inbox</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;state&quot;:&quot;open&quot;,&quot;sort&quot;:&quot;newest&quot;,&quot;page&quot;:1,&quot;size&quot;:1}</code> | — |</p>
+<p>| 20:00:37.236 | POST | <code>/api/review/channels</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 20:00:37.240 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.244 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.248 | GET | <code>/api/tenant?id=f2b3ad65-0d9a-4992-929c-3abe4823df98</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.253 | GET | <code>/api/supportConversation/mine</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.259 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.263 | GET | <code>/api/partnerEnabled/search?tenant=f2b3ad65-0d9a-4992-929c-3abe4823df98&amp;active=true&amp;size=100</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.570 | POST | <code>/api/assistant/credit</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 20:00:37.574 | POST | <code>/api/assistant/attachments</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{}</code> | — |</p>
+<p>| 20:00:37.578 | GET | <code>/api/notification</code> | прекъсната (net::ERR_ABORTED) | -1 | — | — |</p>
+<p>| 20:00:37.719 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;t06CXXoK&quot;,&quot;context&quot;:{&quot;platform&quot;:&quot;desktop&quot;,&quot;appVersion&quot;:&quot;1.0.87&quot;,&quot;device&quot;:{&quot;os&quot;:&quot;Windows&quot;,&quot;osVersion&quot;:&quot;10&quot;,&quot;browser&quot;:&quot;Chrome&quot;,&quot;browserVersion&quot;:&quot;147&quot;,&quot;screen&quot;:&quot;1600x1000&quot;,&quot;locale&quot;:&quot;en-GB&quot;,&quot;timezone&quot;:&quot;Europe/Sofia&quot;}},&quot;events&quot;:[{&quot;kind&quot;:&quot;appStart&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:00:37.214Z&quot;,&quot;durationMs&quot;:6739},{&quot;kind&quot;:&quot;signIn&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:00:37.215Z&quot;,&quot;route&quot;:&quot;/app/&quot;},{&quot;kind&quot;:&quot;pageOpe…</code> | — |</p>
+<p>| 20:02:24.817 | POST | <code>/api/userEvent/collect</code> | прекъсната (net::ERR_ABORTED) | -1 | <code>{&quot;sid&quot;:&quot;DyhxGL9i&quot;,&quot;events&quot;:[{&quot;kind&quot;:&quot;menuClick&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:22.938Z&quot;,&quot;route&quot;:&quot;/app/ourFeatures/documentManagement/documentCustomFields&quot;,&quot;target&quot;:&quot;Document relations&quot;},{&quot;kind&quot;:&quot;pageOpen&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:23.033Z&quot;,&quot;route&quot;:&quot;/app/ourFeatures/documentManagement/documentRelations&quot;,&quot;durationMs&quot;:33132},{&quot;kind&quot;:&quot;sessionEnd&quot;,&quot;occurredAt&quot;:&quot;2026-12-16T18:02:24.814Z&quot;,&quot;durationM…</code> | — |</p>
+<p>Освен тях: 16 файла на приложението (js / css / изображения), прекъснати в 20:00:37 — презареждане на страницата.</p>
+<h5>Как да се възпроизведе</h5>
+<ol>
+<li>Влез в <a href="https://next.hostify.com/app/" target="_blank">https://next.hostify.com/app/</a> като администратор на акаунта (qa.admin@hostify-qa.test).</li>
+<li>Страница: <a href="https://next.hostify.com/app/ourFeatures/documentManagement/documents/documentUpload" target="_blank">https://next.hostify.com/app/ourFeatures/documentManagement/documents/documentUpload</a></li>
+<li>Спек <code>tests/e2e/600-documents-menu-look.spec.ts</code>, проверка „administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written“ — стъпките:</li>
+<li>the menu: Other features › Documents holds the ten pages</li>
+<li>documents: opens through the menu and is looked at</li>
+<li>documentExpectations: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>documentErrorReports: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>filesAndFolders: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>contracts: opens through the menu and is looked at</li>
+<li>contractLifecycle: opens through the menu and is looked at</li>
+<li>contractStatuses: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>sort the column &quot;Parent item&quot; ascending (click its header)</li>
+<li>sort the column &quot;Parent item&quot; descending (click its header)</li>
+<li>sort the column &quot;Name&quot; ascending (click its header)</li>
+<li>sort the column &quot;Name&quot; descending (click its header)</li>
+<li>filter the column &quot;Name&quot; by &quot;Terminated&quot; (its filter icon), then Clear all</li>
+<li>sort the column &quot;Active&quot; ascending (click its header)</li>
+<li>sort the column &quot;Active&quot; descending (click its header)</li>
+<li>sort the column &quot;Required&quot; ascending (click its header)</li>
+<li>sort the column &quot;Required&quot; descending (click its header)</li>
+<li>contractStatuses: the filter „active“ offers Yes and No, and Yes leaves only Yes</li>
+<li>contractStatuses: the filter „required“ offers Yes and No, and Yes leaves only Yes</li>
+<li>documentCategories: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>sort the column &quot;Name&quot; ascending (click its header)</li>
+<li>sort the column &quot;Name&quot; descending (click its header)</li>
+<li>filter the column &quot;Name&quot; by &quot;order&quot; (its filter icon), then Clear all</li>
+<li>filter the column &quot;Parent item&quot; by &quot;Vendor&quot; (its filter icon), then Clear all</li>
+<li>sort the column &quot;Is contract&quot; ascending (click its header)</li>
+<li>sort the column &quot;Is contract&quot; descending (click its header)</li>
+<li>sort the column &quot;Active&quot; ascending (click its header)</li>
+<li>sort the column &quot;Active&quot; descending (click its header)</li>
+<li>documentCategories: the filter „isContract“ offers Yes and No, and Yes leaves only Yes</li>
+<li>documentCategories: the filter „active“ offers Yes and No, and Yes leaves only Yes</li>
+<li>documentCustomFields: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>sort the column &quot;Name&quot; ascending (click its header)</li>
+<li>sort the column &quot;Name&quot; descending (click its header)</li>
+<li>filter the column &quot;Name&quot; by &quot;ΑΤΑΚ&quot; (its filter icon), then Clear all</li>
+<li>sort the column &quot;Field type&quot; ascending (click its header)</li>
+<li>sort the column &quot;Field type&quot; descending (click its header)</li>
+<li>sort the column &quot;Index&quot; ascending (click its header)</li>
+<li>sort the column &quot;Index&quot; descending (click its header)</li>
+<li>sort the column &quot;Required&quot; ascending (click its header)</li>
+<li>sort the column &quot;Required&quot; descending (click its header)</li>
+<li>sort the column &quot;Show as list column&quot; ascending (click its header)</li>
+<li>sort the column &quot;Show as list column&quot; descending (click its header)</li>
+<li>sort the column &quot;Inherit to child listings&quot; ascending (click its header)</li>
+<li>sort the column &quot;Inherit to child listings&quot; descending (click its header)</li>
+<li>sort the column &quot;Date created&quot; ascending (click its header)</li>
+<li>sort the column &quot;Date created&quot; descending (click its header)</li>
+<li>filter the column &quot;Date created&quot; by &quot;2026&quot; (its filter icon), then Clear all</li>
+<li>documentCustomFields: the filter „required“ offers Yes and No, and Yes leaves only Yes</li>
+<li>documentRelations: opens through the menu and is looked at</li>
+<li>every column has a header and the actions column is the last one</li>
+<li>Add documents: the drop zone is there; Browse files and Upload folder are read, never pressed (the AI credit)</li>
+</ol>
+<h5>Скрийншоти</h5>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documents.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documents.png" alt="600-documents-menu-look-1-_shot-documents-documents.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentExpectations.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentExpectations.png" alt="600-documents-menu-look-1-_shot-documents-documentExpectations.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentErrorReports.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentErrorReports.png" alt="600-documents-menu-look-1-_shot-documents-documentErrorReports.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-filesAndFolders.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-filesAndFolders.png" alt="600-documents-menu-look-1-_shot-documents-filesAndFolders.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contracts.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contracts.png" alt="600-documents-menu-look-1-_shot-documents-contracts.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractLifecycle.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractLifecycle.png" alt="600-documents-menu-look-1-_shot-documents-contractLifecycle.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractStatuses.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-contractStatuses.png" alt="600-documents-menu-look-1-_shot-documents-contractStatuses.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCategories.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCategories.png" alt="600-documents-menu-look-1-_shot-documents-documentCategories.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCustomFields.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentCustomFields.png" alt="600-documents-menu-look-1-_shot-documents-documentCustomFields.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentRelations.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-documentRelations.png" alt="600-documents-menu-look-1-_shot-documents-documentRelations.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-upload.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_shot-documents-upload.png" alt="600-documents-menu-look-1-_shot-documents-upload.png" loading="lazy"></a></p>
+<p><a class="shot" href="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_screenshot.png" target="_blank"><img src="../reports/issues/1.0.87/2026-12-16%2017:20/600-documents-menu-look-1-_screenshot.png" alt="600-documents-menu-look-1-_screenshot.png" loading="lazy"></a></p>
+<h4>Анализ на QA (2026-12-17 11:28)</h4>
+<p>Пробата на 600 (17.12 11:26) и нощта 16.12: Documents › Document categories — филтърът на колоната Is contract показва „No data“, а 100-те категории имат isContract (Yes 10, No 90 — прочетено през API); Document custom fields — филтърът Index показва „No data“, а 200-те полета имат index „document“. И двата вида записи са на платформата (без <code>tid</code>) — вероятно филтърът събира стойностите само от записите на акаунта. (Текстът „(no value)“ в грешката е на теста — така той казва, че филтърът не предлага нищо.)</p></div>
+  <details class="fix" open><summary>Поправка</summary><h5>Какво беше (три различни неща):</h5>
+<ol>
+<li><strong>Index (Document custom fields):</strong> списъчен филтър на обикновено поле (без <code>aggName</code> и без <code>lookup</code>) никога не искаше</li>
+</ol>
+<p>   стойностите си, затова казваше „No data“ завинаги. Сървърът ги дава (локално <code>agg=index</code> → document 1531). Хипотезата</p>
+<p>   за <code>tid</code> отпада: агрегацията на сървъра брои и записите на платформата.</p>
+<ol>
+<li><strong>Is contract (Document categories):</strong> локално стойностите идват (No / Yes). Докато зареждаха, списъкът показваше</li>
+</ol>
+<p>   „No data“ под въртящия се знак и проверката приемаше това за отговор.</p>
+<ol>
+<li><strong>HOSTIFY TYPE:</strong> колоната е преименувана нарочно на „Field type“ (build-config 1.0.316, 09.12). Спекът е от 08.12 —</li>
+</ol>
+<p>   <strong>дефект на проверката</strong>, поправен в <code>tests/e2e/600-documents-menu-look.spec.ts</code>.</p>
+<ol>
+<li>Сортирането на Name е QA-693 (Elasticsearch сортира по кода на знаците) — отделен бъг, още отворен.</li>
+</ol>
+<h5>Какво е променено:</h5>
+<ul>
+<li><code>_build-engine/code-generator-config/client/src/hydra/components/grid/gridFilter/filterValues.ts</code> (нов),</li>
+</ul>
+<p>  <code>.../grid/hooks/useGridFilters.tsx</code>, <code>.../grid/gridFilter/SingleSelect.tsx</code>, <code>.../grid/gridFilter/MultiSelect.tsx</code></p>
+<p>  (под <code>_build-engine/code-generator-config/client/src/hydra/components/</code>): всеки списъчен филтър зарежда стойностите си;</p>
+<p>  докато ги няма — само въртящ се знак; копията под <code>project/client/src/hydra/components/grid/</code>;</p>
+<ul>
+<li>документация: <code>_build-engine/docs/model/db_schema/gridConfig.md</code> (списъчният филтър зарежда стойностите си), <code>_build-engine/docs/log.md</code>;</li>
+<li>тест (червен преди поправката): <code>tests/unit/client/grid/listFilterValues.test.ts</code>;</li>
+<li><code>_build-engine/code-generator-config/client/main/package.json</code> и <code>CHANGELOG.md</code> (1.5.253), <code>project/client/package.json</code>;</li>
+<li>qa-test: <code>tests/e2e/600-documents-menu-look.spec.ts</code> — колоната е <code>FIELD TYPE</code>.</li>
+</ul>
+<p><strong>Версии:</strong> client/main 1.5.253. Влизат със следващото издаване (локално проверено на 1.0.94).</p>
+<p><strong>Как го вижда QA:</strong> 600 — Document custom fields › филтър Index предлага „document“; Document categories › Is contract —</p>
+<p>Yes / No; колоната FIELD TYPE е налице. Сортирането на Name остава като QA-693.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — поправен (client/main 1.5.253) + дефект на проверката (600 HOSTIFY TYPE), за проверка</li>
+<li>2026-12-17 11:28 — разгледан от QA: бъг, нисък</li>
+<li>2026-12-16 20:16 — намерен в пуска 2026-12-16_17-20-13</li>
+</ul></details>
+  <footer><code>1.0.87--600-documents-menu-look--administrator-the-documents-group-holds-the-ten-pa--4bce1209.md</code></footer>
 </article>
 <article class="bug" id="787c9d4f" data-state="for-verification">
   <header>
@@ -18777,7 +19015,7 @@ Received string:    &quot;Pets are welcome&quot;</pre>
 </ul></details>
   <footer><code>1.0.5--005-platform-pages--paymentprocessoraccounts-opens-app-apps-paymentpro--b525490e.md</code></footer>
 </article></section>
-<section data-state="declined"><h2 style="--c:#595959">Отхвърлени <small>428 · не е дефект — с причината</small></h2><article class="bug" id="45119a25" data-state="declined">
+<section data-state="declined"><h2 style="--c:#595959">Отхвърлени <small>429 · не е дефект — с причината</small></h2><article class="bug" id="45119a25" data-state="declined">
   <header>
     <span class="state" style="--c:#595959">Отхвърлени</span> <span class="label candidate" title="рамката на бутона на Google нарушава политиката frame-ancestors (report-only) — грешка в конзолата">кандидат</span>
     <h3>QA-577 · 003-admin-login — the sign-in page's „Sign in with Google“ frame raises no console error</h3>
@@ -18826,6 +19064,35 @@ Received string:    &quot;Pets are welcome&quot;</pre>
 <li>2026-12-01 11:59 — намерен в пуска trial-2026-12-01</li>
 </ul></details>
   <footer><code>1.0.47--003-admin-login--the-sign-in-page-s-sign-in-with-google-frame-raise--45119a25.md</code></footer>
+</article>
+<article class="bug" id="563f75a3" data-state="declined">
+  <header>
+    <span class="state" style="--c:#595959">Отхвърлени</span> <span class="label candidate" title="ролята Revenue Manager има „listing: read + update“ (Settings › Roles, прочетено през API), а в Rooms на обявата няма Edit">кандидат</span>
+    <h3>QA-723 · 228-listing-content — rights: revenueManager edits Rooms</h3>
+    <div class="meta">версия <b>1.0.86</b> · Обявата — съдържанието: Rooms и Descriptions, правата по роли · акаунт QA Automation · намерен by-hand-2026-12-16</div>
+  </header>
+  <div class="body"><ul>
+<li>Версия на приложението: <strong>1.0.86</strong> · Акаунт: QA Automation · Намерен в пуска by-hand-2026-12-16</li>
+<li>Спек: <code>tests/e2e/228-listing-content.spec.ts</code> — Обявата — съдържанието: Rooms и Descriptions, правата по роли</li>
+<li>Папка на пуска: <a href="../test-results" target="_blank">test-results</a></li>
+</ul>
+<p><strong>Какво:</strong> Revenue Manager (QA Revenue Manager) отваря Listings › обява › Rooms — бутонът Edit (<code>listing-content-edit</code>) липсва.</p>
+<p><strong>Очаквано:</strong> ролята в акаунта дава на Revenue Manager права над обявата „read + update“ (Manager „all“ — Edit има; Property Manager също „read + update“). Мениджърът вижда Edit, Booking Agent / Accountant / Housekeeper („read“) — не.</p>
+<p><strong>Как се повтаря:</strong> вход като QA Revenue Manager → Listings › наша обява › Rooms. Проверката: 228 › rights: revenueManager edits Rooms (пробите на 16.12, 1.0.86).</p></div>
+  <details class="fix" open><summary>Поправка</summary><p>не е дефект — по замисъл Revenue Manager <strong>не</strong> редактира Rooms. Когато стаите, снимките, описанията, таксите и</p>
+<p>сезонните политики станаха части от обявата (28.09), всяка част запази правата, които имаше като отделен запис:</p>
+<p>Revenue Manager имаше само четене на стаи / снимки / описания / такси и създаване / промяна на сезонните политики.</p>
+<p>Сървърът го пази (<code>_build-config/code-generator-config/eventEmitter/hooks/beforeUpdate/listing/c_sectionRights.ts</code>:</p>
+<p>промяна на друга част се отказва), а екранът не предлага Edit (<code>project/client/src/page/listing/tabs/ListingContentTab.tsx</code>,</p>
+<p><code>WRITABLE_BY_ROLE = {revenueManager: [&quot;seasonalPolicies&quot;]}</code>). Правото „update“ на ролята върху обявата важи за</p>
+<p>останалото (цени, правила и т.н.).</p>
+<p><strong>Как го вижда QA:</strong> като Revenue Manager — Rooms без Edit, Seasonal policy с Edit. Ако QA смята, че Revenue Manager</p>
+<p>трябва да редактира и стаите, върнете бъга в <code>new</code> с това искане.</p></details>
+  <details class="history"><summary>История</summary><ul>
+<li>2026-12-18 21:50 — не е дефект — Revenue Manager редактира само Seasonal policy (решение 28.09)</li>
+<li>2026-12-16 14:53 — намерен в пуска by-hand-2026-12-16</li>
+</ul></details>
+  <footer><code>1.0.86--228-listing-content--rights-revenuemanager-edits-rooms--563f75a3.md</code></footer>
 </article>
 <article class="bug" id="0d533357" data-state="declined">
   <header>

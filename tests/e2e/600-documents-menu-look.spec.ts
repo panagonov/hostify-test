@@ -45,7 +45,8 @@ const PAGES: {id: string; entity: string; grid: boolean; columns: RegExp[]; view
     {id: 'contractLifecycle', entity: 'document', grid: false, columns: []},
     {id: 'contractStatuses', entity: 'contractStatus', grid: true, columns: [/^NAME$/i, /^ACTIVE$/i, /^REQUIRED$/i]},
     {id: 'documentCategories', entity: 'documentCategory', grid: true, columns: [/^NAME$/i, /^DOCUMENT COUNT$/i, /^IS CONTRACT$/i, /^ACTIVE$/i]},
-    {id: 'documentCustomFields', entity: 'gridCustomField', grid: true, columns: [/^NAME$/i, /^HOSTIFY TYPE$/i, /^PLACEHOLDER KEY$/i, /^REQUIRED$/i, /^AI SIGNIFICANT$/i]},
+    // the type's column is „Field type“ since build-config 1.0.316 (2026-12-09: „Hostify type“ renamed) — QA-740
+    {id: 'documentCustomFields', entity: 'gridCustomField', grid: true, columns: [/^NAME$/i, /^FIELD TYPE$/i, /^PLACEHOLDER KEY$/i, /^REQUIRED$/i, /^AI SIGNIFICANT$/i]},
     {id: 'documentRelations', entity: 'documentRelation', grid: true, columns: [/^SOURCE DOCUMENT$/i, /^TARGET DOCUMENT$/i, /^RELATION TYPE$/i, /^STATUS$/i]}
 ];
 const ALL = PAGES.map(p => p.id);
