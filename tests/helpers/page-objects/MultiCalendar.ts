@@ -38,11 +38,23 @@ export class MultiCalendar extends BasePage {
     get selectionNights(): Locator { return this.locator('mc-selection-nights'); }
 
     /** The first day the grid shows (its first night cell's date; 251). */
+    /**
+     * The first night ON SCREEN. Since the Calendar scrolls without end (client 1.5.413) it draws a few days more than the
+     * screen shows, and the days scroll under the listing's name: the first night drawn is not the first one seen. The
+     * first seen is the first whose left edge is not under the row's sticky name cell — on the paged Calendar before it,
+     * simply the first night.
+     */
     async firstDay(): Promise<string> {
         await this.page.waitForTimeout(800);
         const cell = this.page.locator('td[data-test="mc-cell"]').first();
         await expect(cell, 'a night in the grid').toBeVisible({timeout: 20_000});
-        return (await cell.getAttribute('data-date')) || '';
+        return cell.evaluate((first: Element) => {
+            const row = first.parentElement!;
+            const sticky = Array.from(row.children).find(td => getComputedStyle(td).position === 'sticky');
+            const edge = sticky ? sticky.getBoundingClientRect().right - 1 : -Infinity;
+            const seen = Array.from(row.querySelectorAll('td[data-test="mc-cell"]')).find(td => td.getBoundingClientRect().left >= edge);
+            return (seen || first).getAttribute('data-date') || '';
+        });
     }
 
     /** The View panel (`mc-display` → `mc-view-panel`, 1.0.86) and its switches: `mc-show-prices`, `mc-show-minstay`,
