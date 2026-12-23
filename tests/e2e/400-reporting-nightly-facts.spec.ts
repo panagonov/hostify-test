@@ -46,7 +46,17 @@ test.describe('400 reporting › nightly facts', () => {
                 await grid.waitLoaded();
                 expectPresentable(await probePage(page, testInfo, 'reservationNights'));
                 await grid.search(stay.listing.nickname);
-                await expect.poll(async () => grid.rows.count(), {message: `our ${NIGHTS} nights in the grid`, timeout: 30_000}).toBeGreaterThanOrEqual(NIGHTS);
+                // only the rows of OUR listing count: the search finds every word, and the account holds the demo nights of the
+                // QA person since 2026-12-21
+                // the BOOKED rows only: since 1.0.102 the facts hold the listing's free nights too („available“, no reservation — read
+                // through the API on 2026-12-22: every listing of ours has them), so the listing has more rows than our 3 nights
+                // the page says so itself: „One reporting row per booked or free unit-night“. Its view „Booked nights“ holds ours
+                // (the person's view is put back by the grid state guard)
+                await grid.openView(/^\s*Booked nights\s*$/);
+                await grid.waitLoaded();
+                await grid.search(stay.listing.nickname); // each view keeps its own search
+                await expect.poll(async () => grid.rows.filter({hasText: stay.listing.nickname}).count(), {message: `our ${NIGHTS} nights in the view „Booked nights“ (rows naming our listing)`, timeout: 30_000}).toBe(NIGHTS);
+                await grid.openView(/^\s*Default\s*$/);
                 // 1.0.71 / 1.0.73: „Reporting › Nightly facts … the page offers no create“ — the platform super admin's (the QA person,
                 // 2026-12-11); before, the create form was refused empty and closed with Cancel
                 await expect(grid.createButton, 'no Create for the account\'s administrator (1.0.71 / 1.0.73)').toBeHidden();

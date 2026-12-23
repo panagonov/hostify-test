@@ -115,9 +115,13 @@ test.describe('335 automations › automated tasks', () => {
             });
             await test.step('a reservation of our listing gets a task from our rule', async () => {
                 const res: any = await seed.reservation({listing, guest, inDays: 60, nights: 2});
-                const made = async () => (await adminApi.search<any>('task', {size: 100})).filter(t => String(t.reservation?.id ?? t.reservation) === res.id);
+                // by our reservation (the account holds 1218 demo tasks since 2026-12-21 — never „among the first 100“)
+                const made = async () => (await adminApi.search<any>('task', {reservation: res.id, size: 100})).filter(t => String(t.reservation?.id ?? t.reservation) === res.id);
                 const tasks = await expect.poll(async () => (await made()).length, {message: 'a task from our rule', timeout: 240_000, intervals: [10_000]}).toBeGreaterThan(0).then(() => made(), () => made());
                 for (const t of tasks) seed.adoptRecord('task', t.id, t.title || 'a task of the rule');
+                // the filter by reservation must really filter — else „no task while the rule is off“ below proves nothing
+                const byReservation = await adminApi.search<any>('task', {reservation: res.id, size: 100});
+                expect(byReservation.every(t => String(t.reservation?.id ?? t.reservation) === res.id), 'the API filters the tasks by our reservation (only ours come back)').toBe(true);
                 testInfo.annotations.push({type: 'задача от правилото', description: tasks.length ? tasks.map(t => `${t.title} (${t.origin || ''}, ${String(t.due_date || '').slice(0, 10)})`).join('; ') : 'НЯМА задача — записва се'});
                 expect.soft(tasks.length, 'our rule made a task for our reservation').toBeGreaterThan(0);
                 if (tasks.length) expect.soft(String(tasks[0].template?.id ?? tasks[0].template), 'from our template').toBe(tpl.id);
@@ -135,7 +139,7 @@ test.describe('335 automations › automated tasks', () => {
                 expect((await adminApi.read<any>('autoTaskRule', ruleId))?.active, 'Active OFF').toBe(false);
                 const res2: any = await seed.reservation({listing, guest, inDays: 70, nights: 2});
                 await page.waitForTimeout(90_000);
-                const tasks = (await adminApi.search<any>('task', {size: 100})).filter(t => String(t.reservation?.id ?? t.reservation) === res2.id);
+                const tasks = (await adminApi.search<any>('task', {reservation: res2.id, size: 100})).filter(t => String(t.reservation?.id ?? t.reservation) === res2.id);
                 for (const t of tasks) seed.adoptRecord('task', t.id, t.title || 'a task of the rule');
                 expect(tasks.length, 'no task from the rule while it is off').toBe(0);
             });

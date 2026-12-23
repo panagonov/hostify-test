@@ -159,7 +159,7 @@ const askVersionOnce = async () => {
     const result = {version: 'unknown', releases: [], checkedAt: new Date().toISOString(), baseUrl: base};
     const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
     try {
-        const login = await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-demo-data': '1'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)});
+        const login = await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)});
         const body = await login.json();
         if (body?.version) result.version = String(body.version);
         const token = body?.data?.token;
@@ -191,7 +191,7 @@ const versionProbe = () => {
     const who = env.QA_SUPERADMIN_EMAIL ? {email: env.QA_SUPERADMIN_EMAIL, password: env.QA_SUPERADMIN_PASSWORD} : {email: env.QA_ADMIN_EMAIL, password: env.QA_ADMIN_PASSWORD};
     let token = null;
     const signIn = async () => {
-        const body = await (await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-demo-data': '1'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)})).json();
+        const body = await (await fetch(`${base}/user/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(who), signal: AbortSignal.timeout(ASK_MS)})).json();
         token = body?.data?.token || null;
         return body?.version ? String(body.version) : 'unknown';
     };
@@ -352,7 +352,7 @@ const descriptionOf = file => ((fs.readFileSync(path.join(E2E, file), 'utf8').ma
  * does not start and says so — the QA person decides first (another --until, --until none, or --skip). --plan prints the
  * night and runs nothing. `qa.mjs stop` stops the night and the run it is in.
  */
-const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
+const nightRun = async ({files, skipList, headless, tolerate, rest, brakes = false}) => {
     const untilFlag = flag('--until');
     const until = untilFlag !== undefined && untilFlag !== true ? String(untilFlag) : night.NIGHT_DEFAULT_UNTIL;
     const deadline = night.deadlineOf(until);
@@ -426,7 +426,7 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     const onSignal = () => { stopped = true; if (child) { try { process.kill(child.pid, 'SIGTERM'); } catch { /* gone */ } } };
     process.on('SIGTERM', onSignal);
     process.on('SIGINT', onSignal);
-    const common = ['--until', until, ...(headless ? ['--headless'] : []), ...(tolerate ? ['--tolerate', String(tolerate)] : []), ...(skipList.length ? ['--skip', skipList.join(',')] : [])];
+    const common = ['--until', until, ...(brakes ? ['--brakes'] : []), ...(headless ? ['--headless'] : []), ...(tolerate ? ['--tolerate', String(tolerate)] : []), ...(skipList.length ? ['--skip', skipList.join(',')] : [])];
     const tail = rest.length ? ['--', ...rest] : [];
     const part = (label, more) => new Promise(resolve => {
         console.log(`\n══════ ${label} ══════`);
@@ -435,12 +435,21 @@ const nightRun = async ({files, skipList, headless, tolerate, rest}) => {
     });
     const done = [];
     const ended = code => code === 0 || code === 1; // 1: the run ended with issues
+    // a version released between the passes stops the night (the QA person, 2026-12-21): the second pass must see the version
+    // of the first
+    const versionNow = async () => (await withRetries('версията на приложението', askVersionOnce, r => r.version !== 'unknown')).version;
+    const v1 = await versionNow();
     let code = await part(`Нощта — проход 1 от ${passes}: ${pass1.length} спек(а)`, ['--only', pass1.map(specName).join(','), '--tenant', mode]);
-    done.push(`проход 1: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
-    if (passes === 1) done.push('проход 2: не е поискан (--passes 1)');
+    done.push(`проход 1: ${ended(code) ? 'завърши' : code === 4 ? 'СТОП — спирачка' : `спря (код ${code})`}`);
+    const v2 = passes === 2 && !stopped && ended(code) ? await versionNow() : v1;
+    if (v2 !== v1) {
+        console.log(`\n✋ Версията се смени между проходите (${v1} → ${v2}) — нощта спира, проход 2 не започва.`);
+        done.push(`проход 2: не е пуснат — версията се смени (${v1} → ${v2})`);
+        code = 5;
+    } else if (passes === 1) done.push('проход 2: не е поискан (--passes 1)');
     else if (!stopped && ended(code)) {
         code = await part(`Нощта — проход 2 от 2: ${pass2.length} спек(а)`, ['--only', pass2.map(specName).join(','), '--tenant', 'continue']);
-        done.push(`проход 2: ${ended(code) ? 'завърши' : `спря (код ${code})`}`);
+        done.push(`проход 2: ${ended(code) ? 'завърши' : code === 4 ? 'СТОП — спирачка' : `спря (код ${code})`}`);
     } else done.push('проход 2: не е пуснат');
     if (!stopped && ended(code) && restFiles.length) {
         code = await part(`Нощта — 3) с останалото време: ${restFiles.length} спек(а)`, ['--night-rest', pass1.map(specName).join(','), '--tenant', 'continue']);
@@ -462,6 +471,7 @@ const run = async () => {
     const from = flag('--from');
     const to = flag('--to');
     const skip = flag('--skip');
+    const brakesFlag = flag('--brakes');
     const tolerate = flag('--tolerate');
     const rest = args.includes('--') ? args.slice(args.indexOf('--') + 1) : [];
     let files = specFiles();
@@ -483,7 +493,7 @@ const run = async () => {
         files = files.filter(f => night.LEVELS[level].includes(night.levelOf(E2E, f)));
     }
     // --night is the night's own process: it starts the night's runs one after another (nightRun, 2026-12-01)
-    if (flag('--night')) return nightRun({files, skipList, headless, tolerate, rest});
+    if (flag('--night')) return nightRun({files, skipList, headless, tolerate, rest, brakes: !!brakesFlag});
     // --night-rest <specs that already ran>: part 3) of the night — the regression and the night's share, without them
     const nightRest = flag('--night-rest');
     const isNight = nightRest !== undefined;
@@ -681,8 +691,26 @@ const run = async () => {
     const allIssues = [];
     const toleratedIndex = [];
     const passedTolerated = []; // bugs whose check passed with only other bugs' tolerated records (2026-11-24)
+    // the brakes (the QA person, 2026-12-21): a read-only check of the account after EVERY spec (tools/brakes.mjs) — an e-mail
+    // outside .test, a channel command, sync activity, an automated message carried out, an automation on our record, a refusal
+    // of the message guard, a change of a kind of real demo data — a brake is a STOP of the run (and of the night)
+    const useBrakes = !!brakesFlag;
+    let braked = null;
+    const brakes = (what) => new Promise(resolve => {
+        const child = spawn(process.execPath, [path.join(ROOT, 'tools', 'brakes.mjs'), what], {cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe']});
+        let out = '';
+        child.stdout.on('data', c => { out += c; });
+        child.stderr.on('data', c => { out += c; });
+        child.on('close', code => { for (const l of secrets.maskSecrets(out).split('\n').filter(Boolean)) console.log(`   ${l}`); resolve(code); });
+    });
+    if (useBrakes && await brakes('reset') !== 0) { console.log('✋ СТОП — спирачките не можаха да запишат началната снимка; пускът не започва.'); process.exit(4); }
     for (const [fileIndex, file] of files.entries()) {
         if (stopped) break;
+        if (braked) {
+            notRun = files.slice(fileIndex).map(specName);
+            console.log(`\n✋ СТОП на пуска — спирачка след ${braked}; непуснати: ${notRun.join(', ')}`);
+            break;
+        }
         if (timeUp || (soft && new Date() >= soft)) {
             notRun = files.slice(fileIndex).map(specName);
             console.log(`\n⏰ след ${night.hhmm(soft)} не започва нов спек; непуснати: ${notRun.join(', ')}`);
@@ -695,11 +723,20 @@ const run = async () => {
         const vBefore = await askVersion();
         const specStart = Date.now();
         await new Promise(resolve => {
-            current = spawn(cli, ['test', `tests/e2e/${file}`, ...rest], {cwd: ROOT, env, stdio: 'inherit', detached: true});
-            current.on('exit', () => resolve());
+            // the terminal and the night's log never show a secret (the QA person, 2026-12-17): Playwright's output, line by line,
+            // through maskSecrets
+            current = spawn(cli, ['test', `tests/e2e/${file}`, ...rest], {cwd: ROOT, env, stdio: ['inherit', 'pipe', 'pipe'], detached: true});
+            for (const [from, to] of [[current.stdout, process.stdout], [current.stderr, process.stderr]]) {
+                let partial = '';
+                from.setEncoding('utf8');
+                from.on('data', chunk => { const lines = (partial + chunk).split('\n'); partial = lines.pop(); for (const l of lines) to.write(secrets.maskSecrets(l) + '\n'); });
+                from.on('end', () => { if (partial) to.write(secrets.maskSecrets(partial)); });
+            }
+            current.on('close', () => resolve());
         });
         current = null;
         currentName = null;
+        if (useBrakes && !stopped && await brakes('check') !== 0) braked = name;
         // the spec's real time, for the next estimates (night.timeOf; the QA person, 2026-12-03) — a stopped spec is not one
         if (!stopped && !(timeUp && interrupted === name)) night.recordTime(QA_DIR, file, (Date.now() - specStart) / 60_000, 'run');
         const vAfter = await askVersion();
@@ -893,6 +930,14 @@ const run = async () => {
     if (index.length) console.log(`Казусите: reports/issues/${info.version}/${path.basename(issuesDir)}/ (README.md е списъкът); бъговете по състояние: bugs/new, bugs/for-verification, bugs/verified, bugs/needs-new-fix. Отчетът: reports/runs/${runId}/summary.md`);
     else console.log(`Отчетът: reports/runs/${runId}/summary.md`);
     console.log(`Акаунт: ${tenants.describe(tenants.active(ROOT))}`);
+    if (braked) {
+        const section = `\n## ✋ СТОП — спирачка\n\nСпирачката спря пуска след ${braked} (подробно — в конзолата на пуска, редовете „[спирачки]“). Непуснати: ${notRun.join(', ') || '—'}.\n`;
+        fs.mkdirSync(runDir, {recursive: true});
+        fs.appendFileSync(path.join(runDir, 'README.md'), section);
+        if (fs.existsSync(issuesDir)) fs.appendFileSync(path.join(issuesDir, 'README.md'), section);
+        console.log(`\n✋ СТОП — спирачка след ${braked}. Нищо не е пускано след него.`);
+        process.exit(4);
+    }
     process.exit(totals.issues ? 1 : 0);
 };
 

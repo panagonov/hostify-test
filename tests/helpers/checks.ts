@@ -314,14 +314,21 @@ export async function expectCreatedCount(api: ApiHelper, entity: string, spec: s
     const mine = createdIn(entity, spec);
     expect(mine.length, `records of ${entity} registered by ${spec}`).toBeGreaterThan(0);
     for (const record of mine) expect(await api.read(entity, record.id), `${entity} "${record.name}" (${record.id}) exists`).toBeTruthy();
-    const found = (await api.search<any>(entity, {searchTerm, size: 200})).filter(r => mine.some(m => m.id === r.id || m.name === r.name));
-    expect(found.length, `${entity} records named by the suite`).toBe(mine.length);
+    // by the exact names of the manifest, page by page (the account holds the QA person's demo data since 2026-12-21 —
+    // never „among the first 200“ of a search that finds every word); `searchTerm` is kept for the callers, not needed
+    void searchTerm;
+    const found = new Set<string>();
+    for (const name of [...new Set(mine.map(m => m.name))])
+        for (const r of await api.findExact<any>(entity, 'name', name)) found.add(String(r.id));
+    expect(found.size, `${entity} records named by the suite (by their exact names)`).toBe(mine.length);
 }
 
 /** Finds the id of the record just saved through the form (by the name typed into it) — for the manifest. */
 export async function idOfSaved(api: ApiHelper, entity: string, name: string, field = 'name'): Promise<string> {
-    const rows = await api.search<any>(entity, {searchTerm: name, size: 50});
-    const hit = rows.find(r => r[field] === name) || rows.find(r => JSON.stringify(r).includes(name));
+    // by the EXACT name, page by page (2026-12-21: the demo data of the account crowd a search that finds every word)
+    // a field that is not a plain string of the record (a nested label) falls back to the old match inside the record
+    const hit = (await api.findExact<any>(entity, field, name))[0]
+        || (await api.search<any>(entity, {searchTerm: name, size: 100})).find(r => JSON.stringify(r).includes(name));
     expect(hit?.id, `${entity} "${name}" is readable through the API after Save`).toBeTruthy();
     return hit.id;
 }
@@ -347,7 +354,10 @@ export async function checkYesNoFilter(grid: GridPage, testInfo: TestInfo, pageI
     await test.step(`${pageId}: the filter „${key}“ offers Yes and No, and Yes leaves only Yes`, async () => {
         const options = await grid.filterOptions(key);
         testInfo.annotations.push({type: `${pageId} › ${key} — филтър`, description: options.join('; ') || 'No data'});
-        expect.soft(options.map(o => o.replace(/\s*\(\d+\)$/, '')).sort(), `${pageId}: the filter „${key}“ speaks Yes / No (not a translation key)`).toEqual(['No', 'Yes']);
+        // the filter lists the values the rows hold (the developer's fix of QA-673, 2026-12-16: one value is enough — every daily
+        // view „No“ in cta / ctd, the night of 2026-12-16): every value it offers is Yes or No, and it offers one at least
+        const labels = options.map(o => o.replace(/\s*\(\d+\)$/, ''));
+        expect.soft(labels.length ? labels.filter(l => l !== 'Yes' && l !== 'No') : ['(no value)'], `${pageId}: the filter „${key}“ speaks Yes / No (not a translation key)`).toEqual([]);
         const yes = options.some(o => /^Yes\b/.test(o)) ? /^Yes\b/ : options.some(o => /yesNo\._1/.test(o)) ? /yesNo\._1/ : null;
         if (!yes) {
             testInfo.annotations.push({type: `${pageId} › ${key}`, description: 'филтърът няма стойност „Да“ — филтриране по „Да“ не се проверява'});

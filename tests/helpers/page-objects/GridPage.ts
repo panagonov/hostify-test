@@ -142,10 +142,12 @@ export class GridPage extends BasePage {
     /** The visible texts of one column, row by row. */
     async cellTexts(key: string): Promise<string[]> {
         // 1.0.86: a value set by a person carries its provenance — the person's avatar („QA“) inside `.cc-prov-cell` (Listings ›
-        // PMS Services: „Inactive“ + „QA“) — not part of the value: left out (look of 2026-12-16)
+        // PMS Services: „Inactive“ + „QA“) — not part of the value: left out (look of 2026-12-16). Likewise the initials of a
+        // person's avatar before the name (Settings › Users: „LM“ + „Laura Martínez“ read „LMLaura Martínez“ and sorted by the
+        // initials — hidden while every name was „QA …“, seen with the demo people on 2026-12-21)
         return this.rows.locator(`td.${key}`).evaluateAll(tds => tds.map(td => {
             const copy = td.cloneNode(true) as HTMLElement;
-            copy.querySelectorAll('.cc-prov-cell .ant-avatar').forEach(a => a.remove());
+            copy.querySelectorAll('.ant-avatar').forEach(a => a.remove());
             return (copy.textContent || '').replace(/\s+/g, ' ').trim();
         }));
     }
@@ -395,7 +397,9 @@ export class GridPage extends BasePage {
         await this.page.locator('.ant-table-thead .ant-table-selection-extra').first().click();
         const items = this.page.locator('.ant-dropdown:visible .ant-dropdown-menu-item');
         await expect(items.first(), 'the selection menu opens').toBeVisible({timeout: 10_000});
-        const texts = (await items.allInnerTexts()).map(t => t.trim());
+        // read once its items have settled: the night of 2026-12-16 (218, pass 2) read [] while the menu was drawn again
+        let texts: string[] = [];
+        await expect.poll(async () => (texts = (await items.allInnerTexts()).map(t => t.trim()).filter(Boolean)).length, {message: 'the selection menu holds its items', timeout: 10_000}).toBeGreaterThan(0);
         await this.page.keyboard.press('Escape');
         return texts;
     }
@@ -419,6 +423,23 @@ export class GridPage extends BasePage {
     }
 
     /**
+     * The first view (Default), searched for `term`, and STILL the first view a moment later: 1.0.87 brought back the person's
+     * earlier view („Archived“, kept from an earlier spec) after the grid was opened from a record page — in 228 and 231 the
+     * rows were looked for in Archived (the night of 2026-12-16 and the trials of 2026-12-17). Up to three tries; then it fails.
+     */
+    async searchInFirstView(term: string) {
+        const first = this.viewTabs.getByRole('tab').first();
+        for (let k = 0; k < 3; k++) {
+            await this.openFirstView();
+            await this.search(term);
+            await this.waitLoaded();
+            await this.page.waitForTimeout(2000);
+            if ((await first.count()) === 0 || (await first.getAttribute('aria-selected')) === 'true') return;
+        }
+        await expect(first, 'the first view stays the selected one').toHaveAttribute('aria-selected', 'true');
+    }
+
+    /**
      * Opens a view of the grid by its tab's name (group 7) and waits for its rows. A grid with many views (Reviews: 14)
      * keeps the tabs that do not fit in antd's overflow menu („…“) and moves the bar with a transform — such a tab is in the
      * DOM but not on screen (520, 2026-12-02): it is picked from the menu. Then it MUST be the selected tab — a click that did
@@ -435,13 +456,20 @@ export class GridPage extends BasePage {
             const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
             return r.width > 0 && r.left >= w.left - 1 && r.right <= w.right + 1;
         });
-        if (onBar) await tab.click();
-        else {
-            await this.viewTabs.locator('.ant-tabs-nav-more').first().click();
-            await this.page.locator('.ant-tabs-dropdown:visible .ant-tabs-dropdown-menu-item').filter({hasText: name}).first().click();
-        }
-        await expect(tab, `the view „${name}“ is the selected one`).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
-        await this.waitLoaded();
+        const pick = async () => {
+            if (onBar) await tab.click();
+            else {
+                await this.viewTabs.locator('.ant-tabs-nav-more').first().click();
+                await this.page.locator('.ant-tabs-dropdown:visible .ant-tabs-dropdown-menu-item').filter({hasText: name}).first().click();
+            }
+            await expect(tab, `the view „${name}“ is the selected one`).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+            await this.waitLoaded();
+        };
+        await pick();
+        // the person's saved grid state (view, search) can arrive AFTER the first answer and switch the view back (1.0.87,
+        // the night of 2026-12-16: 228 and 231 found „Archived“ with an old search after Default was picked) — looked at again
+        await this.page.waitForTimeout(1500);
+        if ((await tab.getAttribute('aria-selected')) !== 'true') await pick();
     }
 
     /** Filters a column whose filter is a LIST of values (Reviews › Channel: no text input) by one of them, then Search. */

@@ -16,7 +16,9 @@ import * as path from 'node:path';
 
 export const MASK = '***';
 const SECRET_ENV = /(PASSWORD|TOKEN|SECRET|_KEY)$/i;
-const SECRET_NAME = '(?:access_?token|refresh_?token|id_?token|token|authorization|set-cookie|cookie|password|api_?key|x-api-key)';
+// the QA person, 2026-12-17 (a look printed the administrator's password from a login body): every field named password, pass,
+// passwd, token, secret, apiKey, authorization … — in requests, answers, the console, reports, traces and the terminal
+const SECRET_NAME = '(?:access_?token|refresh_?token|id_?token|auth_?token|token|authorization|set-cookie|cookie|password|passwd|pass|client_?secret|secret|api_?key|x-api-key)';
 
 /** The secret values of `.env` (and of the process's environment) — at least 6 characters, longest first. */
 export const envSecrets = (root = process.cwd()) => {
@@ -34,9 +36,10 @@ export const envSecrets = (root = process.cwd()) => {
 
 const PATTERNS = [
     [/\bBearer\s+(?!\*\*\*)[\w.~+/=-]{8,}/gi, `Bearer ${MASK}`],
+    [/\bBasic\s+(?!\*\*\*)[\w+/=]{6,}/gi, `Basic ${MASK}`],
     [/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]+/g, MASK],
     // "token": "…" · token: … · token=… (a header line of a call log, a JSON key, a query parameter)
-    [new RegExp(`(["']?\\b${SECRET_NAME}["']?\\s*[:=]\\s*["']?)(?!\\*\\*\\*|Bearer\\b)([^\\s"'&,;}\\\\]{6,})`, 'gi'), `$1${MASK}`]
+    [new RegExp(`(["']?\\b${SECRET_NAME}["']?\\s*[:=]\\s*["']?)(?!\\*\\*\\*|Bearer\\b|Basic\\b)([^\\s"'&,;}\\\\]{1,})`, 'gi'), `$1${MASK}`]
 ];
 
 let cached = null;

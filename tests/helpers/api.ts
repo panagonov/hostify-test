@@ -15,8 +15,8 @@ export interface ApiAnswer<T = any> {
 
 /**
  * Thin client of the Hydra REST API, signed in as one user (POST /user/login → bearer token). Used for SETUP and
- * VERIFICATION only — the journeys themselves go through the forms. Every call carries `x-demo-data: 1`, the same
- * header the browser sends (playwright.config.ts), so a record created here is a demo record too.
+ * VERIFICATION only — the journeys themselves go through the forms. No `x-demo-data` header (removed 2026-12-21, as in
+ * playwright.config.ts): a record created here is the suite's, not a demo record.
  */
 export class ApiHelper {
     /** The application's version, as the last answer reported it (every Hydra answer carries `version`). */
@@ -29,7 +29,7 @@ export class ApiHelper {
     ) {}
 
     static async login(email: string, password: string): Promise<ApiHelper> {
-        const ctx = await request.newContext({extraHTTPHeaders: {'x-demo-data': '1'}});
+        const ctx = await request.newContext();
         // a network error's call log is masked: no password or token in a report (the QA person, 2026-12-04)
         const res = await ctx.post(`${CONFIG.apiUrl}/user/login`, {data: {email, password}}).catch(e => { throw maskedError(e, [password]); });
         const body = await res.json().catch(() => ({}));
@@ -99,6 +99,22 @@ export class ApiHelper {
         return Array.isArray(res.data) ? res.data : [];
     }
 
+    /**
+     * Every record whose `field` is EXACTLY `value` (the QA person, 2026-12-21): the search goes page by page (100 a page,
+     * `page` = 1, 2, …) until the pages end — never „among the first 20 / 50 / 200“, since the account holds the QA person's
+     * demo data and a search finds every word of the term. `maxPages` bounds it (20 pages = 2 000 rows).
+     */
+    async findExact<T = any>(entity: string, field: string, value: string, query: Record<string, string | number | boolean> = {}, maxPages = 20): Promise<T[]> {
+        const hits: T[] = [];
+        const seen = new Set<string>();
+        for (let page = 1; page <= maxPages; page++) {
+            const rows = await this.search<any>(entity, {searchTerm: value, ...query, size: 100, page});
+            for (const r of rows) if (r?.[field] === value && !seen.has(String(r.id))) { seen.add(String(r.id)); hits.push(r); }
+            if (rows.length < 100) break;
+        }
+        return hits;
+    }
+
     /** GET /<entity>/search → the exact count the server reports for the query. */
     async count(entity: string, query: Record<string, string | number | boolean> = {}): Promise<number> {
         const res = await this.get<any[]>(`/${entity}/search`, {size: 1, ...query});
@@ -115,10 +131,13 @@ export class ApiHelper {
     }
 
     /** DELETE /<entity>?id= → true when the server removed it (or it was already gone). */
-    async remove(entity: string, id: string): Promise<{ok: boolean; message?: string}> {
-        const res = await this.delete(`/${entity}`, {id});
+    /** `reason`: what the server names as the relation that keeps the record (`-7 Can't remove an item with db relations`,
+     *  e.g. `hostify-notification`, `hostify-address`) — known leftovers are filed by it (cleanup.ts). */
+    async remove(entity: string, id: string): Promise<{ok: boolean; message?: string; reason?: string}> {
+        const res: any = await this.delete(`/${entity}`, {id});
         if (res.success || res.status === 404) return {ok: true};
-        return {ok: false, message: res.message || `HTTP ${res.status}`};
+        const reason = res.reason ?? res.data?.reason ?? res.error?.reason;
+        return {ok: false, message: res.message || `HTTP ${res.status}`, ...(reason ? {reason: String(reason)} : {})};
     }
 
     async dispose() {

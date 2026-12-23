@@ -1,5 +1,6 @@
 import {test, expect} from '../helpers/fixtures';
 import {BasePage} from '../helpers/page-objects/BasePage';
+import {OperationsCalendar} from '../helpers/page-objects/OperationsCalendar';
 import {probePage, type ProbeResult} from '../helpers/probe';
 import {pageForRole, signOut, settleBeforeLeaving} from '../helpers/roles';
 import {Seed, reportLeftovers} from '../helpers/seed';
@@ -64,10 +65,27 @@ test.describe('333 tasks › the task where it should be seen', () => {
             await test.step('Operations calendar on tomorrow shows the task', async () => {
                 await base.goto('/operations/calendar');
                 await base.settle();
-                // the calendar remembers the day last seen (the person's view): „Today“ first, then the arrow after it — one day on
-                const today = page.getByRole('button', {name: /^\s*Today\s*$/});
+                // ‹ Today › checked in full (the QA person, 2026-12-17): today's day is reached first (Today, when it is not there
+                // already), › moves the shown date on (Today enabled), Today brings today's date back (Today disabled) — then ›
+                // once more: tomorrow, the task's day. The Day view is set HERE (it moves one day per ›) — the person's own view is
+                // put back by the grid state guard at the end (gridState.ts), never counted on.
+                const ops = new OperationsCalendar(page);
+                await ops.setView('Day');
+                const today = ops.today, next = ops.next, label = ops.dateLabel;
+                const todayLabel = OperationsCalendar.dayLabel(new Date());
+                await expect(today, 'the calendar\'s Today').toBeVisible({timeout: 20_000});
+                if (await today.isEnabled()) { await today.click(); await base.settle(); }
+                await expect(label, 'the calendar shows today').toHaveText(todayLabel, {timeout: 15_000});
+                await expect(today, 'on today, „Today“ is disabled').toBeDisabled();
+                await next.click();
+                await expect(label, '› moves the date on').not.toHaveText(todayLabel, {timeout: 15_000});
+                const moved = (await label.innerText()).trim();
+                testInfo.annotations.push({type: '‹ Today ›', description: `днес „${todayLabel}“ → › „${moved}“ → Today`});
+                await expect(today, 'away from today, „Today“ is enabled').toBeEnabled();
                 await today.click();
-                await today.locator('xpath=following-sibling::button[1]').click();
+                await expect(label, 'Today brings today\'s date back').toHaveText(todayLabel, {timeout: 15_000});
+                await expect(today, 'back on today, „Today“ is disabled again').toBeDisabled();
+                await next.click();
                 await base.settle();
                 presentable(await probePage(page, testInfo, 'operations-calendar-tomorrow'));
                 expect.soft(await seenIn('Operations calendar (утре)'), 'the task on the Operations calendar').toBe(true);

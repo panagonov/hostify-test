@@ -72,6 +72,9 @@ export class MultiCalendar extends BasePage {
     async setDisplayOption(dataTest: string, on: boolean) {
         const sw = await this.viewSwitch(dataTest);
         if (((await sw.getAttribute('aria-checked')) === 'true') !== on) await sw.click();
+        // „Show the legend“ opens the legend's strip above the calendar and the panel moves with it: a click in that moment
+        // can miss (look 2026-12-17) — one more click when the state did not change in 5 s
+        if (!(await expect(sw).toHaveAttribute('aria-checked', String(on), {timeout: 5_000}).then(() => true, () => false))) await sw.click();
         await expect(sw, `${dataTest} ${on ? 'on' : 'off'}`).toHaveAttribute('aria-checked', String(on));
         await this.closeViewPanel();
     }
@@ -94,6 +97,64 @@ export class MultiCalendar extends BasePage {
         await this.page.keyboard.press('Escape');
         await this.page.waitForTimeout(1500);
     }
+    /** Filters › City (`mc-filters` → `mc-city`, 1.0.87): the options read (the dropdown closed again), one picked, cleared —
+     *  like the Tag (a multiple select; look 2026-12-17). */
+    async cityOptions(): Promise<string[]> {
+        if (!(await this.locator('mc-city').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        await this.locator('mc-city').click();
+        const list = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option');
+        await expect(list.first(), 'the city filter offers cities').toBeVisible({timeout: 15_000});
+        const texts = (await list.allInnerTexts()).map(t => t.trim());
+        await this.page.keyboard.press('Escape');
+        return texts;
+    }
+    /** Whether the city filter offers `name`: typed into its search, since the dropdown draws only the rows in view (a virtual
+     *  list — with the demo data's 30+ cities „Sofia“ is not drawn; the night of 2026-12-21). */
+    async offersCity(name: string): Promise<boolean> {
+        if (!(await this.locator('mc-city').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        await this.locator('mc-city').click();
+        // fill, not type: a text left in the search by an earlier look would add up („SofiaSofia“ — trial 2026-12-22)
+        await this.locator('mc-city').locator('input').first().fill(name);
+        const o = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        const offered = await o.waitFor({state: 'visible', timeout: 10_000}).then(() => true, () => false);
+        await this.locator('mc-city').locator('input').first().fill('');
+        await this.page.keyboard.press('Escape');
+        return offered;
+    }
+    async filterCity(name: string) {
+        if (!(await this.locator('mc-city').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        await this.locator('mc-city').click();
+        // typed first: the dropdown draws only the rows in view (offersCity)
+        // fill, not type: a text left in the search by an earlier look would add up („SofiaSofia“ — trial 2026-12-22)
+        await this.locator('mc-city').locator('input').first().fill(name);
+        const o = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        await expect(o, `the city „${name}“`).toBeVisible({timeout: 15_000});
+        await o.click();
+        await this.page.keyboard.press('Escape');
+        await this.page.waitForTimeout(1500);
+    }
+    async clearCity() {
+        if (!(await this.locator('mc-city').isVisible().catch(() => false))) await this.locator('mc-filters').click();
+        const input = this.locator('mc-city').locator('input').first();
+        for (let k = 0; k < 5 && await this.locator('mc-city').locator('.ant-select-selection-item, .ant-select-content-item:not(.ant-select-content-item-prefix):not(.ant-select-content-item-suffix)').count(); k++) {
+            await input.click();
+            await this.page.keyboard.press('Backspace');
+        }
+        await this.page.keyboard.press('Escape');
+        await expect(this.locator('mc-city').locator('.ant-select-placeholder'), 'no city left in the filter').toBeVisible({timeout: 10_000});
+        await this.page.waitForTimeout(1500);
+    }
+    /** The listings' view of the toolbar (`mc-view`): All / Active / Inactive listings. */
+    async listingsView(): Promise<string> { return (await this.locator('mc-view').innerText()).trim(); }
+    async setListingsView(name: 'All listings' | 'Active listings' | 'Inactive listings' | string) {
+        await this.locator('mc-view').click();
+        const o = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        await expect(o, `the view „${name}“`).toBeVisible({timeout: 15_000});
+        await o.click();
+        await expect(this.locator('mc-view'), `the view „${name}“ is chosen`).toContainText(name, {timeout: 10_000});
+        await this.page.waitForTimeout(1500);
+    }
+
     /** The tags the filter offers (only tags some listing carries — trial 2026-12-16); the dropdown closed again. */
     async tagOptions(): Promise<string[]> {
         if (!(await this.locator('mc-tag').isVisible().catch(() => false))) await this.locator('mc-filters').click();
@@ -168,6 +229,14 @@ export class UpdateCalendar extends BasePage {
         }
         await expect(this.periodStart, 'the period starts').not.toHaveValue('');
         await expect(this.periodEnd, 'the period ends').not.toHaveValue('');
+    }
+    /** The End date of the period typed (YYYY-MM-DD) whatever the dialog filled in — the listing's Calendar tab opens the dialog
+     *  of ONE clicked day (236, the look of 2026-12-22). */
+    async setPeriodEnd(toIso: string) {
+        await this.periodEnd.click();
+        await this.periodEnd.fill(toIso);
+        await this.page.keyboard.press('Enter');
+        await expect(this.periodEnd, 'the period ends on the chosen day').toHaveValue(toIso);
     }
     async pickBlockReason(): Promise<string> {
         await this.blockReason.click();

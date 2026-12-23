@@ -99,6 +99,14 @@ export class FormDrawer extends BasePage {
     }
 
     /** A select (lookup or relation list): open it, pick the option, close the dropdown. */
+    /** A date / time picker emptied with its own ✕ (antd `.ant-picker-clear`, shown on hover) — 228 Communications, 2026-12-17. */
+    async clearPicker(dataTest: string) {
+        const item = this.root.locator('.ant-form-item').filter({has: this.page.locator(`[data-test="${dataTest}"]`)}).first();
+        await item.locator('.ant-picker').first().hover();
+        await item.locator('.ant-picker-clear').first().click();
+        await expect(item.locator('input').first(), `${dataTest} is empty`).toHaveValue('');
+    }
+
     async pickSelect(dataTest: string, option: string | RegExp) {
         const control = this.control(dataTest);
         await control.click();
@@ -167,7 +175,12 @@ export class FormDrawer extends BasePage {
         await this.closedDropdowns();
         await this.control(dataTest).click();
         // a relation (search) select loads its options only once something is typed
-        if (term) await this.page.keyboard.type(term, {delay: 40});
+        // the term REPLACES what the box holds: an edit opens with the saved value in it (504, the night of 2026-12-16: „Bulgaria“
+        // typed after „Bulgaria“ → „BulgariaBulgaria“, no option)
+        if (term) {
+            await this.page.keyboard.press('ControlOrMeta+A');
+            await this.page.keyboard.type(term, {delay: 40});
+        }
         const list = this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option');
         const choice = (option ? list.filter({hasText: option}) : list).first();
         await expect(choice, `the first option of ${dataTest}`).toBeVisible({timeout: 20_000});
@@ -261,7 +274,34 @@ export class FormDrawer extends BasePage {
     }
 
     /** A switch (boolean field): sets it to `on`. */
+    /**
+     * A control of a form in sections (1.0.103: „The field · Where it shows · Rules“ over the form — only the chosen section is
+     * shown): when the control is hidden, the section buttons over the form are pressed one by one until it shows. A form without
+     * sections is left as it is.
+     */
+    async reveal(dataTest: string) {
+        const control = this.control(dataTest);
+        if (await control.isVisible()) return;
+        // the jump buttons over the form (`.form-jump-nav .form-jump-btn` — no data-test, GAP; the look of 2026-12-22)
+        const nav = this.root.locator('.form-jump-nav .form-jump-btn');
+        const n = await nav.count();
+        for (let i = 0; i < n && !(await control.isVisible()); i++) {
+            await nav.nth(i).click();
+            await this.page.waitForTimeout(300);
+        }
+    }
+
+    /** Opens one section of a form with jump buttons (1.0.102: „The field · Where it shows · Rules“) by its button's text —
+     *  a check that a control is NOT offered is made with its section open, else it proves nothing. */
+    async openSection(title: RegExp) {
+        const button = this.root.locator('.form-jump-nav .form-jump-btn').filter({hasText: title});
+        await expect(button, `the form's section ${title}`).toHaveCount(1);
+        await button.click();
+        await this.page.waitForTimeout(300);
+    }
+
     async setSwitch(dataTest: string, on: boolean) {
+        await this.reveal(dataTest);
         const control = this.control(dataTest);
         const checked = (await control.getAttribute('aria-checked')) === 'true';
         if (checked !== on) await control.click();

@@ -45,7 +45,11 @@ test.describe('503 settings › custom fields', () => {
             return form;
         };
         const inDataShape = async (label: string) => {
-            await page.goto('/app/settings/dataShape'); // TODO trial: the route and the Guests model's node (a page object if it is a map)
+            // 1.0.103 (the look of 2026-12-22): Data shape lists the models with their counts („Guest · 40 fields · 6 links“); a
+            // click on a model shows its fields on the right — a field is counted there, once a standard one („Last name“) shows
+            await page.goto('/app/settings/dataShape');
+            await page.getByText('Guest', {exact: true}).first().click();
+            await expect(page.getByText('Last name', {exact: true}).first(), 'Data shape › Guest shows its fields').toBeVisible({timeout: 30_000});
             return page.getByText(label, {exact: true}).count();
         };
         try {
@@ -61,7 +65,9 @@ test.describe('503 settings › custom fields', () => {
                     await form.pickSelect('type', /^String$/);
                     // a guests' field is always a column of the Guests list: „Show as list column“ is offered only for the
                     // listings' and the reservations' fields, which choose (QA-737, the developer 2026-12-18) — the column is
-                    // checked below, in the Guests grid
+                    // checked below, in the Guests grid; looked for in its own section „Where it shows“ (1.0.102 sections), where a
+                    // listings' field has it (the next test)
+                    await form.openSection(/Where it shows/i);
                     await expect(form.control('showAsListColumn'), '„Show as list column“ is not offered for a guests’ field').toBeHidden({timeout: 10_000});
                     await form.setSwitch('required', false);
                 },
@@ -78,7 +84,7 @@ test.describe('503 settings › custom fields', () => {
                     await grid.openView(/^Guests$/);
                     await grid.search(NAME);
                     await expect(grid.row(NAME), 'in the view Guests').toBeVisible({timeout: 30_000});
-                    expect(await inDataShape(NAME), 'in Data shape › Guests').toBeGreaterThan(0);
+                    expect(await inDataShape(NAME), 'in Data shape › Guest (the model’s fields)').toBeGreaterThan(0);
                     // our guest: the field on its form, a value saved, read back, shown in the Guests grid's column
                     const form = await guestForm(guest);
                     await expect(form.formItem(NAME), 'the guest form shows the field').toBeVisible({timeout: 20_000});
@@ -139,6 +145,7 @@ test.describe('503 settings › custom fields', () => {
         const form = await grid.openCreate('Create custom field');
         const sections = await form.root.locator('[data-test^="section-"]').evaluateAll(els => els.map(e => (e.getAttribute('data-test') || '').slice(8)));
         testInfo.annotations.push({type: 'секции на формата', description: sections.join(', ')});
+        await form.openSection(/Where it shows/i);
         await expect.soft(form.control('showAsListColumn'), '„Show as list column“ on the Create form of a listings’ field (1.0.71)').toBeVisible({timeout: 10_000});
         await form.cancel();
         expect(refused, 'nothing was written').toEqual([]);

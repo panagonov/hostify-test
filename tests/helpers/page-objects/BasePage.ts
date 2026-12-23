@@ -64,6 +64,17 @@ export class BasePage {
         await this.page.waitForLoadState('networkidle', {timeout}).catch(() => undefined);
     }
 
+    /** The optional „Demo data is ready“ dialog (the account's demo data, 2026-12-21) comes again with a page load and covers
+     *  the page (the sign-in's locator handler dismisses it once per page): closed with its OK when it is there — CLAUDE.md
+     *  allows dismissing an optional dialog (236, trial of 2026-12-22). */
+    async dismissDemoReady(wait = 3_000) {
+        const ready = this.page.locator('.ant-modal').filter({hasText: /Demo data is ready/i});
+        if (await ready.waitFor({state: 'visible', timeout: wait}).then(() => true, () => false)) {
+            await ready.getByRole('button', {name: /^\s*OK\s*$/}).click({timeout: 5_000}).catch(() => undefined);
+            await ready.waitFor({state: 'hidden', timeout: 10_000}).catch(() => undefined);
+        }
+    }
+
     /** Waits until no antd spinner turns on the page (the grid's load, a drawer's init); a spinner that stays names its place. */
     async waitForSpinners(timeout = 30_000) {
         // VISIBLE spinners only: a closed filter dropdown keeps its option list's spinner in a hidden 0×0 box

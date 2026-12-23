@@ -65,7 +65,17 @@ export class NewReservationDialog extends BasePage {
     async sourceOption(name: string): Promise<Locator> {
         await this.root.locator('.ant-form-item').filter({hasText: /^Source/}).locator('.ant-select').first().click();
         await this.page.keyboard.type(name, {delay: 40});
-        return this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: name}).first();
+        const list = this.page.locator('.ant-select-dropdown:visible').last();
+        const option = list.locator('.ant-select-item-option').filter({hasText: name}).first();
+        // 1.0.87: the list is not searched by typing and draws only the options in sight (a virtual list of 8: Direct … Plum
+        // Guide; trial 2026-12-17) — it is scrolled down until the option is drawn or the end is reached
+        await expect(list, 'the Source list').toBeVisible({timeout: 15_000});
+        for (let k = 0; k < 15 && !(await option.isVisible()); k++) {
+            await list.locator('.rc-virtual-list-holder, .ant-select-dropdown-content, .rc-virtual-list').first().hover();
+            await this.page.mouse.wheel(0, 200);
+            await this.page.waitForTimeout(200);
+        }
+        return option;
     }
 
     async pickGuest(name: string) {

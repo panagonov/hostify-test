@@ -1,4 +1,5 @@
-import {isGoogleButtonLog, googleFrameReport} from './channel-guard';
+import {isGoogleButtonLog, googleFrameReport, oldHostFailure, googleOriginNotAllowed} from './channel-guard';
+import {maskSecrets} from './secrets';
 import type {Page, TestInfo} from '@playwright/test';
 import {CONFIG} from './env';
 import {toleratedBy, companionOf, COMPANION_MS} from './tolerate';
@@ -179,6 +180,14 @@ export class ConsoleCollector {
         // the Google button's own log refused by the guard (fixtures.ts → channelGuard): expected, never blocking
         if (record.kind === 'request.failed' && record.url && isGoogleButtonLog(record.url) && /ERR_BLOCKED_BY_CLIENT/.test(record.text))
             record = {...record, kind: 'expected', text: `блокирана, очаквана — логът на бутона на Google: ${record.text}`};
+        // QA-751, the Google button's client ID does not allow next.hostify.com (channel-guard.ts → googleOriginNotAllowed): the exact
+        // line only, a known bug listed with its page and counted, never blocking
+        if (googleOriginNotAllowed(record.kind, record.url || '', record.text))
+            record = {...record, kind: 'expected', text: `известен бъг QA-751 — бутонът на Google не разрешава next.hostify.com: ${record.text}`};
+        // QA-750, the plugins' logos sent to the old address hostify.bioseek.eu (channel-guard.ts → oldHostFailure): a known bug,
+        // listed with its page and counted, never blocking — only that host, only „not resolved“
+        if (oldHostFailure(record.kind, record.url || '', record.text))
+            record = {...record, kind: 'expected', text: `известен бъг QA-750 — старият адрес hostify.bioseek.eu: ${record.text}`};
         // QA-577, the Google button's frame (channel-guard.ts → googleFrameReport): the exact console line, and the browser's
         // blocked report to csp.withgoogle.com only next to that line — „блокирана, очаквана“, never blocking
         const frame = googleFrameReport(record.kind, record.url || '', record.text);
@@ -196,6 +205,8 @@ export class ConsoleCollector {
             record = {...record, kind: 'expected', text: `очакван отказ: ${record.text}`};
         if (['api.status', 'api.failure', 'request.failed'].includes(record.kind) && record.url && this.injectedUrls.some(p => p.test(record.url!)))
             record = {...record, kind: 'injected', text: `подменено от теста: ${record.text}`};
+        // nothing secret is kept (the QA person, 2026-12-17): a password / token in a console line, a body or an address → ***
+        record = {...record, text: maskSecrets(record.text), url: record.url ? maskSecrets(record.url) : record.url};
         const key = `${record.kind}|${record.text.slice(0, 200)}|${record.url || ''}`;
         if (this.seen.has(key)) return;
         this.seen.add(key);

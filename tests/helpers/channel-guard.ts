@@ -1,3 +1,4 @@
+import {messageToOthers} from './message-guard';
 /**
  * The network guard (the file keeps its first name). Channels and plugins: look, never act — an ABSOLUTE rule (the QA person, 2026-11-12; 2026-11-27 after 1.0.32, where
  * Synchronise, Push update and a new mapping or markup really reach the channel). Every write a channel action makes is
@@ -175,19 +176,50 @@ export const googleFrameReport = (kind: string, url: string, text: string): 'lin
     kind === 'console.error' && text.trim() === QA_577_TEXT && (url === '' || GOOGLE_FRAME_REPORT.test(url)) ? 'line'
         : kind === 'request.failed' && GOOGLE_FRAME_REPORT.test(url) && text.trim() === 'net::ERR_BLOCKED_BY_ORB' ? 'report' : null;
 
+/**
+ * QA-750 (the QA person, 2026-12-17): the plugins' logos (`next-<plugin>.server-0ec.workers.dev/logo.png`) redirect to the OLD
+ * address of the application, `hostify.bioseek.eu`, which no longer resolves. Like QA-577: recorded „известен бъг QA-750“ with
+ * the page, counted in the report, never an error — ONLY a request to EXACTLY that host that failed with
+ * `net::ERR_NAME_NOT_RESOLVED`, and the browser's console line about EXACTLY such a request. Nothing else.
+ */
+/**
+ * QA-751 (the QA person, 2026-12-17): from ~13:06 on 2026-12-17 every sign-in page of next.hostify.com logs, from the Google button's
+ * own script, „[GSI_LOGGER]: The given origin is not allowed for the given client ID.“ — the button's client ID does not allow
+ * the new address. The sign-in with e-mail and password still works (003 reaches the Dashboard). Like QA-577: recorded „известен
+ * бъг QA-751“ with the page, counted, never an error — ONLY a console error of EXACTLY that text from a script under
+ * `https://ssl.gstatic.com/_/gsi/` (or with no source). Any other GSI_LOGGER line stays an error.
+ */
+export const QA_751_TEXT = '[GSI_LOGGER]: The given origin is not allowed for the given client ID.';
+export const googleOriginNotAllowed = (kind: string, url: string, text: string): boolean =>
+    kind === 'console.error' && text.trim() === QA_751_TEXT && (url === '' || /^https:\/\/ssl\.gstatic\.com\/_\/gsi\//.test(url));
+
+const QA_750_HOST = /^https:\/\/hostify\.bioseek\.eu\//i;
+export const oldHostFailure = (kind: string, url: string, text: string): boolean =>
+    QA_750_HOST.test(url) && /net::ERR_NAME_NOT_RESOLVED/.test(text) && (kind === 'request.failed' || kind === 'console.error');
+
 /** What a forbidden request is, or null: a channel / plugin action, a plan / payment / billing action, an automation
  *  app other than „Automated Tasks“ through the API, or anything of Google but its sign-in button (`fromApi`: the API helper; the browser never installs one). */
 /**
  * Platform admin › Accounts › Remove (1.0.87: „erases an account with everything it owns: people, records, files and what waits in
  * the background“) — NEVER (the QA person, 2026-12-16: the guard refuses it EXPLICITLY, not only „no test presses it“; a try is a
  * STOP): a DELETE of an account (`/api/tenant?id=` — the generic remove of a record), and any request whose path names a purge /
- * erase / removal of an account (`/api/tenant…/purge…`, `/api/tenantPurge…`, …) whatever its method. The demo-data wipe of 002
- * (`/api/demoData/remove`) is not an account's removal and is not touched by this rule.
+ * erase / removal of an account (`/api/tenant…/purge…`, `/api/tenantPurge…`, …) whatever its method.
  */
 const ACCOUNT_REMOVE_PATH = /\/api\/(tenant|account)[\w-]*\/[\w-]*(purge|erase|remove|delete|destroy)\w*|\/api\/(tenant|account)[\w-]*(purge|erase|destroy)\w*/i;
 const ACCOUNT_RECORD = /\/api\/(tenant|account)\/?(\?|$)/i;
 export const isAccountRemoval = (method: string, url: string): boolean =>
     ACCOUNT_REMOVE_PATH.test(url) || (method.toUpperCase() === 'DELETE' && ACCOUNT_RECORD.test(url));
+
+/**
+ * The demo data (the QA person, 2026-12-21): generated ONCE, by hand, by the QA person — the tests neither remove nor generate
+ * them; a try is a STOP. Every request under `/api/demoData` is refused whatever its method (the recycle bin taught that a
+ * client may act by GET), except reading the status — `GET /api/demoData/status`, which the app asks by itself at sign-in and
+ * 002 reads for its count.
+ */
+const DEMO_DATA_PATH = /\/api\/demoData(\/|\?|$)/i;
+const DEMO_DATA_STATUS = /\/api\/demoData\/status\/?(\?|$)/i;
+export const isDemoDataAction = (method: string, url: string): boolean =>
+    DEMO_DATA_PATH.test(url) && !(method.toUpperCase() === 'GET' && DEMO_DATA_STATUS.test(url));
 
 export const forbiddenAction = (method: string, url: string, body?: unknown, fromApi = false): string | null =>
     isChannelAction(method, url) ? 'channel / plugin action'
@@ -197,4 +229,12 @@ export const forbiddenAction = (method: string, url: string, body?: unknown, fro
                     : isReportRunAction(method, url, body) ? 'report run: approve / distribute / generate (a draft only)'
                         : isReviewOut(method, url, body) ? 'review: a reply sent / published, or a review of a channel (internal only)'
                             : isRecycleBinAction(method, url) ? 'recycle bin: restore / delete permanently / empty (look only)'
-                                : isAccountRemoval(method, url) ? 'Platform admin › Accounts › Remove: an account erased (never)' : null;
+                                : isAccountRemoval(method, url) ? 'Platform admin › Accounts › Remove: an account erased (never)'
+                                    : isDemoDataAction(method, url) ? 'demo data: remove / generate (never — generated once by hand by the QA person)'
+                                        : messageOut(method, url, body);
+
+/** A message / SMS / e-mail that names a record not of the suite (message-guard.ts; the QA person, 2026-12-21). */
+const messageOut = (method: string, url: string, body?: unknown): string | null => {
+    const why = messageToOthers(method, url, body);
+    return why ? `message to a record not of the suite (${why}) — only our conversations, reservations and guests` : null;
+};

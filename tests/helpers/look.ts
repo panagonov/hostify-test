@@ -15,8 +15,10 @@ import type {Page, Request} from '@playwright/test';
 //   `aiCredit/mine` (the balance) and `aiWork/list` — reads; refused, they failed every look's console
 // + Document categories › Schema view reads a category's schema: `document/loadDocumentSchema` (1.0.63)
 // + the Unified inbox asks which ways a reply can go: `inboxThread/sendMethods` (the look of 2026-12-09, v1.0.63 — Channel / Email / SMS)
+// + Reporting › Reviews reads the listings' Airbnb quality: `review/quality` (1.0.102; the look of 2026-12-22 — refused, it showed
+//   „The quality of the listings could not be loaded“ in 404)
 // appliance/guideOfPlace (1.0.69): the listing's Guest guide tab reads its guide by POST {"listing":{"id":…}} — captured blocked 2026-12-11
-const READS_BY_POST = /^\/(document\/loadDocumentSchema|assistant\/credit|aiCredit\/mine|aiWork\/list|user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus|sendMethods)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats)|automationApp\/state|appliance\/guideOfPlace|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
+const READS_BY_POST = /^\/(document\/loadDocumentSchema|assistant\/credit|aiCredit\/mine|aiWork\/list|user\/(login|logout|refreshToken)|userEvent|gridDecorator|gridCustomField|dashboardDecorator|sharedGridView|summary|security\/(session|accounts|consolidatedActivity)|inboxThread\/(inbox|mailboxStatus|sendMethods)|inboxAiRun\/unanswered|aiUsage\/summary|listing\/airbnbLimitsListing|review\/(channels|stats|quality)|automationApp\/state|appliance\/guideOfPlace|pivotModel\/(query|insights|fields|meta)|dashboardDefinition\/data|task\/housekeepingView|automationRun\/forReservation|reporting\/\w+)\b|\/(search|select|lookup|export\w*)(\?|$)/i;
 /** The menu's counter of a section marked as read when its page opens — exactly `PUT /notification {"index":"<section>"}`. */
 const COUNTER_READ = (method: string, path: string, body: string | null) => method === 'PUT' && path === '/notification' && /^\{"index":"\w+"\}$/.test((body || '').replace(/\s/g, ''));
 

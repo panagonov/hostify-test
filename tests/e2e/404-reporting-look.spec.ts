@@ -10,7 +10,7 @@ import {pageOpensFor, signOut} from '../helpers/roles';
  * @qa-level: regression
  *
  * Proves, for the administrator: Inbox reports opens, is presentable and its period buttons switch (reads only); Reviews
- * opens and is presentable (the QA account has no reviews: „No data“ is expected); Channel Health opens and is presentable —
+ * opens and is presentable (the account holds the QA person's demo reviews since 2026-12-21 — nothing is expected of them); Channel Health opens and is presentable —
  * NOTHING on it is clicked (the channels: look, never act — CLAUDE.md); not one write leaves the browser. Rights (by the
  * page's address): the manager reaches Inbox reports, the booking agent does not; the revenue manager reaches Channel
  * Health and Reviews, the accountant does not reach Channel Health. Creates: nothing. Needs: 003, 100.

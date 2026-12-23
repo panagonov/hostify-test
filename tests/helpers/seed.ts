@@ -13,7 +13,9 @@ import {isoDateIn} from '../fixtures/test-data';
  * The limits of the QA account (CLAUDE.md, „Full coverage“):
  * - a listing is made INACTIVE (`activate: false` — „Activate now (PMS Services ON)“ off), with no channel — ACTIVE only
  *   when a spec asks for it and checks it (240–250, variant A of the QA person, 2026-11-26);
- * - a guest has an e-mail of `@hostify-qa.test` only and a fictional phone (+359 000 000 …);
+ * - a guest has an e-mail of `@hostify-qa.test` only and NO phone (the QA person, 2026-12-22: the guest form rightly refuses a
+ *   phone with the demo mark „.test“; only the specs that check the phone field write a fictional number through the form —
+ *   +359000000…, without „.test“);
  * - a reservation is DIRECT (source Direct), unpaid, and its automations are switched OFF before anything else;
  * - a reservation is never deleted (the application refuses: −649 „cancel it instead“) — it is CANCELLED, and only
  *   when every guard holds: made by this spec, source Direct, guest `@hostify-qa.test`, nothing paid, automations off;
@@ -46,7 +48,10 @@ export class Seed {
     }
 
     /** An inactive listing through the wizard's own call (`POST /listing/createListingWizard`, as Finish sends it). */
-    async listing(nickname: string, opts: {price?: number; currency?: string; guests?: number; activate?: boolean} = {}): Promise<any> {
+    /** `city`: another Bulgarian city than Sofia (254: the Calendar's City filter, the QA person 2026-12-22) — the address the
+     *  wizard sends, the city's id in the form the platform gives Sofia (`<Name>_bg_<lat>_<lon>`) — the EXACT id of the platform's city
+     *  record (GET /city/search): an unknown one is refused („Access denied“ — a city is the platform's, never made by a test). */
+    async listing(nickname: string, opts: {price?: number; currency?: string; guests?: number; activate?: boolean; city?: {name: string; lat: number; lon: number}} = {}): Promise<any> {
         expect(nickname.startsWith('QA '), `a listing of the suite is named „QA …“: ${nickname}`).toBe(true);
         const res = await this.api.post('/listing/createListingWizard', {
             listing: {
@@ -57,9 +62,9 @@ export class Seed {
                 tags: [],
                 address: {
                     country: {id: 'bg', name_en: 'Bulgaria'},
-                    city: {id: 'Sofia_bg_42.69751_23.32415', name_en: 'Sofia'},
+                    city: opts.city ? {id: `${opts.city.name}_bg_${opts.city.lat}_${opts.city.lon}`, name_en: opts.city.name} : {id: 'Sofia_bg_42.69751_23.32415', name_en: 'Sofia'},
                     street: 'QA Street',
-                    location: {lat: 42.69751, lon: 23.32415}
+                    location: opts.city ? {lat: opts.city.lat, lon: opts.city.lon} : {lat: 42.69751, lon: 23.32415}
                 },
                 maxGuests: opts.guests ?? 2, bedrooms: 1, bathrooms: 1, amenities: [],
                 checkInStart: '15:00', checkOutTime: '11:00', instantBookingMode: 'everyone',
@@ -76,7 +81,11 @@ export class Seed {
             requireRatePlan: true
         });
         expect(res.success, `the listing "${nickname}" is created through the API: ${res.message || ''}`).toBe(true);
-        const found = (await this.api.search<any>('listing', {searchTerm: nickname, size: 20})).find(l => l.nickname === nickname);
+        // by the id the creation answered, else by the EXACT nickname page by page (2026-12-21: the account holds the demo
+        // listings of the QA person — never „among the first 20“)
+        const createdId = (res as any).data?.id;
+        const found = (createdId ? await this.api.read<any>('listing', createdId) : null)
+            || (await this.api.findExact<any>('listing', 'nickname', nickname))[0];
         expect(found?.id, `the listing "${nickname}" is readable after its creation`).toBeTruthy();
         this.remember({entity: 'listing', id: found.id, name: nickname});
         if (opts.activate) expect(found.status, `the listing "${nickname}" is active (activated on purpose)`).toBe('active');
@@ -84,13 +93,13 @@ export class Seed {
         return found;
     }
 
-    /** A guest of the suite: `QA …`, e-mail `@hostify-qa.test` only. */
-    async guest(firstName: string, lastName: string, email: string, phone = '+359000000002'): Promise<any> {
+    /** A guest of the suite: `QA …`, e-mail `@hostify-qa.test` only, no phone (the QA person, 2026-12-22). */
+    async guest(firstName: string, lastName: string, email: string): Promise<any> {
         expect(email.endsWith(QA_GUEST_DOMAIN), `a guest of the suite has an e-mail of ${QA_GUEST_DOMAIN}: ${email}`).toBe(true);
         const name = `${firstName} ${lastName}`;
         expect(name.startsWith('QA '), `a guest of the suite is named „QA …“: ${name}`).toBe(true);
-        expect(phone.startsWith('+359000000'), `a fictional phone: ${phone}`).toBe(true);
-        const g = await this.api.must<any>('POST', '/guest', {firstName, lastName, name, email, phone});
+        const g = await this.api.must<any>('POST', '/guest', {firstName, lastName, name, email});
+        expect(g.phone ?? null, `the guest „${name}“ has no phone`).toBeFalsy();
         this.remember({entity: 'guest', id: g.id, name});
         return g;
     }
@@ -213,13 +222,32 @@ export class Seed {
         const leftovers: Leftover[] = [];
         for (const m of [...this.made].reverse()) {
             const at = new Date().toISOString();
-            if (m.entity === 'reservation') { await this.cancel(m.id); continue; }
+            if (m.entity === 'reservation') {
+                await this.cancel(m.id);
+                // a reservation keeps a copy of its listing's tags and then blocks the tag's removal (QA-747): given back
+                const r: any = await this.api.read('reservation', m.id);
+                if ((r?.listingTags || []).length || (r?.effectiveTags || []).length) {
+                    const put = await this.api.put('/reservation', {id: m.id, listingTags: [], effectiveTags: []});
+                    const now: any = await this.api.read('reservation', m.id);
+                    if ((now?.listingTags || []).length || (now?.effectiveTags || []).length)
+                        throw new Error(`STOP — the tags of our reservation ${r.code || ''} (${m.id}) were not taken off at ${at}: ${put.message || put.status}. Not retried.`);
+                }
+                continue;
+            }
             if (!(await this.api.read(m.entity, m.id))) continue;
             // archived in the order the application allows — active → inactive → archived (1.0.43 refuses active →
             // archived: „This status change is not allowed.“; 240's listings stayed active unnoticed) — and every step
             // CHECKED (the QA person, 2026-11-30): a listing that does not reach the status is a STOP
             if (m.entity === 'listing') {
-                const was: any = await this.api.read('listing', m.id);
+                let was: any = await this.api.read('listing', m.id);
+                // its tags off WHILE it is not archived — an archived listing takes no change and would keep a tag of 110
+                // from being removed (the QA person, 2026-12-17: tags off the listing → off the reservations → archived)
+                if ((was?.tags || []).length && was?.status !== 'archived') {
+                    const put = await this.api.put('/listing', {id: m.id, tags: []});
+                    was = await this.api.read('listing', m.id);
+                    if ((was?.tags || []).length)
+                        throw new Error(`STOP — the tags of listing "${m.name}" (${m.id}) were not taken off at ${at}: ${put.message || put.status}. Not retried.`);
+                }
                 const steps = was?.status === 'archived' ? [] : was?.status === 'inactive' ? ['archived'] : ['inactive', 'archived'];
                 for (const to of steps) {
                     const put = await this.api.put('/listing', {id: m.id, status: to});
@@ -230,7 +258,8 @@ export class Seed {
             }
             const gone = await this.api.remove(m.entity, m.id);
             if (gone.ok) continue;
-            if (/relation/i.test(gone.message || '')) { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: gone.message || ''}); continue; }
+            // a tag is given back by the listings and reservations before it (their cleanup above): a relation left is a STOP
+            if (/relation/i.test(gone.message || '') && m.entity !== 'listingTag') { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: gone.message || ''}); continue; }
             throw new Error(`STOP — ${m.entity} "${m.name}" (${m.id}) could not be removed at ${at}: ${gone.message}. Not retried.`);
         }
         return leftovers;
@@ -240,5 +269,5 @@ export class Seed {
 /** The known leftovers of a spec, named in its report (an annotation per record). */
 export const reportLeftovers = (testInfo: {annotations: {type: string; description?: string}[]}, leftovers: Leftover[]) => {
     for (const l of leftovers)
-        testInfo.annotations.push({type: 'известен остатък', description: `${l.entity} „${l.name}“ (${l.id}) — ${l.why}; трие го демо почистването в 002`});
+        testInfo.annotations.push({type: 'известен остатък', description: `${l.entity} „${l.name}“ (${l.id}) — ${l.why}; остава в списъка на създадените — 002 го опитва отново (отказ → известен остатък)`});
 };

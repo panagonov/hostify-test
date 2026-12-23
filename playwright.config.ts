@@ -7,9 +7,9 @@ import {CONFIG} from './tests/helpers/env';
  * - ONE worker, no parallelism, no retries: the specs are a numbered chain (001 signs in, 002 makes the QA
  *   account, 003 signs in as its administrator, 1xx fill the pages in dependency order). A later spec relies
  *   on the records an earlier one created; Playwright runs the files in path order, which is the number order.
- * - Every request the browser or the API helper makes carries `x-demo-data: 1`: once the server stamps
- *   `demo: true` on records created under that header, the platform's own "Delete demo data" removes a whole
- *   run (tests/helpers/cleanup.ts). Until then the manifest of created records is the fallback.
+ * - The browser and the API helper send NO `x-demo-data` header (removed 2026-12-21, the QA person: under it the server
+ *   stamped the suite's records `demo: true`; they must stay apart from the QA person's demo data, which the suite never
+ *   removes). The suite's records are known by the manifest `.qa/created.json` (tests/helpers/cleanup.ts).
  * - Credentials come from `.env` (tests/helpers/env.ts) — never from a spec.
  */
 export default defineConfig({
@@ -40,8 +40,7 @@ export default defineConfig({
         screenshot: 'off',
         video: 'off',
         actionTimeout: 20_000,
-        navigationTimeout: 60_000,
-        extraHTTPHeaders: {'x-demo-data': '1'}
+        navigationTimeout: 60_000
     },
     projects: [
         {name: 'chromium', use: {...devices['Desktop Chrome'], viewport: {width: 1600, height: 1000}}}

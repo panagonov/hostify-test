@@ -19,6 +19,7 @@ export class ListingRecord extends BasePage {
     async open(id: string, tab = 'info') {
         await this.goto(`/listingsMenu/listings/${id}/${tab}`);
         await this.settle(20_000);
+        await this.dismissDemoReady();
     }
 
     card(name: string): Locator {
@@ -57,6 +58,41 @@ export class ListingRecord extends BasePage {
     async editContent() {
         await this.contentEdit.click();
         await expect(this.saveButton, 'the tab is in edit').toBeVisible({timeout: 15_000});
+    }
+
+    /** Formulas tab (1.0.104, the look of 2026-12-22): one tab per reservation source (`revenue-formulas-tab-<source id>`,
+     *  „All sources“ = `revenue-formulas-tab-_listing`), two inputs (`revenue-formula-netRevenueFormula`,
+     *  `revenue-formula-ownerRevenueFormula`) and „Save changes“ (no data-test of its own seen — GAP, by its text inside
+     *  `revenue-formulas`). */
+    async formulaSource(sourceId: string) {
+        const tab = this.page.locator(`[data-test="revenue-formulas-tab-${sourceId}"]`).first();
+        await expect(tab, `the source tab ${sourceId} of the Formulas tab`).toBeVisible({timeout: 30_000});
+        await tab.click();
+    }
+
+    formulaInput(field: 'netRevenueFormula' | 'ownerRevenueFormula'): Locator {
+        // one pair of inputs per source pane — the VISIBLE one is the chosen source's (trial 2026-12-22)
+        return this.page.locator(`input[data-test="revenue-formula-${field}"]`).filter({visible: true}).first();
+    }
+
+    get formulasSave(): Locator {
+        const box = this.page.locator('[data-test="revenue-formulas"]').first();
+        return this.page.locator('[data-test="revenue-formulas-save"]').or(box.getByRole('button', {name: /^\s*Save changes\s*$/})).filter({visible: true}).first();
+    }
+
+    /** Calendar tab (1.0.104, the look of 2026-12-22): a month of days (`listing-calendar-month`, a day `[data-date=YYYY-MM-DD]`,
+     *  its letter F / B / X — Free, Booked, Blocked); a click on a day opens „Update Calendar“ of that day. */
+    calendarDay(iso: string): Locator {
+        return this.page.locator(`[data-test="listing-calendar-month"] [data-date="${iso}"]`).first();
+    }
+
+    calendarLetter(iso: string): Locator {
+        return this.calendarDay(iso).locator('.lc-letter').first();
+    }
+
+    /** Parent / Child & Links tab: „Links pointing at this listing“ — the links whose child is this listing (1.0.104). */
+    get incomingLinks(): Locator {
+        return this.page.locator('[data-test="listing-incoming-links"]').first();
     }
 
     /** The control of a field in edit by its label (an antd form item). */
@@ -151,7 +187,7 @@ export class ListingRecord extends BasePage {
     }
 
     /** Saves the edit and waits for the answer of the listing's write; returns the server's message when it refused. */
-    async save(): Promise<string> {
+    async save(button: Locator = this.saveButton): Promise<string> {
         // the content tabs save the listing (`PUT /listing`); Fees may save through their own records — any write of the app's API
         // that is not a read (search, grid, quote, the person's own UI state)
         const answer = this.page.waitForResponse(r => {
@@ -159,12 +195,48 @@ export class ListingRecord extends BasePage {
             if (m === 'GET' || m === 'OPTIONS' || !r.url().includes('/api/')) return false;
             return !/\/(search|engine\/grid|quote|userUiState|gridDecorator|assistant|telemetry)/i.test(r.url().split('/api')[1] || '');
         }, {timeout: 30_000});
-        await this.saveButton.click();
+        await button.click();
         const res = await answer;
         const body: any = await res.json().catch(() => ({}));
         this.lastWrite = `${res.request().method()} ${res.url().split('/api')[1]?.split('?')[0]}`;
         return body?.success === false || res.status() >= 400 ? String(body?.message || body?.error || res.status()) : '';
     }
+
+    /**
+     * Save on a form the FORM itself must refuse (an empty required field): the field's error is shown, the tab stays in edit and
+     * NOT ONE write leaves the browser in the next seconds (2026-12-17: Rooms, Descriptions raised to full). Returns the errors.
+     */
+    async saveRefusedByForm(button: Locator = this.saveButton): Promise<string[]> {
+        const writes: string[] = [];
+        const on = (r: import('@playwright/test').Request) => {
+            const m = r.method();
+            if (m !== 'GET' && m !== 'OPTIONS' && r.url().includes('/api/') && !/\/(search|engine\/grid|quote|userUiState|gridDecorator|assistant|telemetry|userEvent)/i.test(r.url().split('/api')[1] || ''))
+                writes.push(`${m} ${r.url().split('/api')[1]?.split('?')[0]}`);
+        };
+        this.page.on('request', on);
+        await button.click();
+        const errors = this.page.locator('.ant-form-item-explain-error:visible');
+        await expect(errors.first(), 'the form names what is missing').toBeVisible({timeout: 10_000});
+        await this.page.waitForTimeout(2_000);
+        this.page.off('request', on);
+        expect(writes, 'nothing is sent while the form refuses').toEqual([]);
+        await expect(button, 'the form stays open').toBeVisible();
+        return (await errors.allInnerTexts()).map(t => t.trim());
+    }
+
+    /** The red remove button (an icon „minus-circle“) of the ROW that holds the field `dataTest` (`1,name` — the second room,
+     *  `1,title` — the second description): the row's own button is its first, before those of its nested lines (beds). */
+    rowRemove(dataTest: string): Locator {
+        return this.page.locator(`[data-test="${dataTest}"]`).first()
+            .locator('xpath=ancestor::*[.//button[.//*[contains(@class,"anticon-minus-circle")] or @aria-label="minus-circle"]][1]')
+            .getByRole('button', {name: 'minus-circle'}).first();
+    }
+
+    /** Rates (2026-12-17): its fields by their ids (`price`, `defaultMaxStay`, `weeklyDiscountPercent` …; GAP: no data-test on the
+     *  inputs — docs/selectors.md) and its two saves — the rate plan (`rates-save`) and the discounts (`listing-discounts-save`). */
+    rateInput(id: string): Locator { return this.page.locator(`input#${id}`).first(); }
+    get ratesSave(): Locator { return this.page.locator('[data-test="rates-save"]').first(); }
+    get discountsSave(): Locator { return this.page.locator('[data-test="listing-discounts-save"]').first(); }
 
     /** Info › General › Edit › „PMS Services“ = status; saved; a refusal fails here. */
     async setStatus(status: 'Active' | 'Inactive' | 'Archived') {

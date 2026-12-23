@@ -23,13 +23,16 @@ import {qaName, RUN_TAG} from '../fixtures/test-data';
 const SPEC = '506';
 const ENTITY = 'reservationSource';
 const NAME = qaName(`Source ${RUN_TAG}`);
+// 1.0.87: a source's name has at most 25 characters (-1157 „Source names can have at most 25 characters.“) — „QA Source
+// MMDD-HHMM edited“ had 26 (the night of 2026-12-16); „… edit“ has 24
+const EDITED = `${NAME} edit`;
 const SOURCE_TYPE = /^(Direct|Custom)$/; // „Direct / Other“ of the table — the form offers Channel, Direct, Booking api, Owner, Custom
 
 test.describe('506 settings › reservation sources', () => {
     test.setTimeout(500_000);
     test.beforeAll(async () => cleanBefore(ENTITY, SPEC, 'QA Source'));
 
-    test('a QA source goes through its form and is offered to a new reservation; the system sources by their state', async ({page, signInAs, adminApi}, testInfo) => {
+    test('a QA source goes through its form and is offered to a new reservation; the system sources by their state', async ({page, signInAs, adminApi, qaConsole}, testInfo) => {
         const system = async () => (await adminApi.search<any>(ENTITY, {size: 100})).filter(s => s.isSystem).map(s => `${s.id}:${s.name}:${s.active}`).sort();
         const systemBefore = await system();
         expect(systemBefore.length, 'the system sources (18 on 1.0.47)').toBeGreaterThan(0);
@@ -47,12 +50,17 @@ test.describe('506 settings › reservation sources', () => {
                 await expect(channelMark, 'Channel code is not required for a Direct / Other source (QA-639)').toHaveCount(0);
                 // no channel code: the server refuses one for a source that is not a channel (1.0.48: „-335 Channel sources need a
                 // channel; other source types cannot have one“)
-                for (const wrong of ['150', '-5']) {
-                    await form.fillByLabel('Default commission percent', wrong); // no data-test (a GAP)
-                    await form.save();
-                    await expect(form.refusal, `a commission of ${wrong} is refused`).toBeVisible({timeout: 10_000});
-                    await form.dismissNotifications();
-                }
+                // 1.0.87: the SERVER refuses them (POST 400, −394 „The default commission must be between 0 and 100 %.“ — the night
+                // of 2026-12-16): the very check, an expected refusal
+                const release = qaConsole.expectRefusal('POST', /\/api\/reservationSource(\?|$)/, 400);
+                try {
+                    for (const wrong of ['150', '-5']) {
+                        await form.fillByLabel('Default commission percent', wrong); // no data-test (a GAP)
+                        await form.save();
+                        await expect(form.refusal, `a commission of ${wrong} is refused`).toBeVisible({timeout: 10_000});
+                        await form.dismissNotifications();
+                    }
+                } finally { release(); }
                 await form.fillByLabel('Default commission percent', '10');
             },
             saved: r => {
@@ -71,19 +79,19 @@ test.describe('506 settings › reservation sources', () => {
                 testInfo.annotations.push({type: 'системен източник Direct', description: states.join(', ')});
             },
             edit: async form => {
-                await form.fill('name', `${NAME} edited`);
+                await form.fill('name', EDITED);
             },
             edited: r => {
-                expect(r.name, 'the edited Name').toBe(`${NAME} edited`);
+                expect(r.name, 'the edited Name').toBe(EDITED);
             },
             linked: async () => {
                 // a new reservation: our source is in its Source list (closed with Cancel — nothing booked)
                 // the approved scenario says „from the Calendar“; the dialog is the same — opened from Reservations (TODO trial: the Calendar's way)
                 const grid = new GridPage(page, 'reservation');
-                await grid.goto('/reservations');
+                await grid.goto('/reservationsMenu/reservations'); // the menu's address (1.0.87: `/reservations` answers „Error 404“)
                 await grid.waitLoaded();
                 const dialog = await NewReservationDialog.openFromReservations(page);
-                await expect(await dialog.sourceOption(`${NAME} edited`), 'offered by the Source of a new reservation').toBeVisible({timeout: 20_000});
+                await expect(await dialog.sourceOption(EDITED), 'offered by the Source of a new reservation').toBeVisible({timeout: 20_000});
                 await page.keyboard.press('Escape');
                 await dialog.close();
             }

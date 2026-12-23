@@ -28,8 +28,12 @@ export class ReportPage extends BasePage {
     async choosePeriod(text: RegExp) {
         const pill = this.period(text);
         const more = this.page.locator('[data-test="dashboard-period-more"], .hydra-dashboard-period-more').filter({visible: true}).first();
-        await expect(pill.or(more), `the period ${text} or the „more“ menu`).toBeVisible({timeout: 30_000});
-        if (await pill.isVisible().catch(() => false)) {
+        // both can be on screen at once (1.0.87: the pill `dashboard-period-thisMonth` AND the „more“ menu — a strict-mode
+        // failure in the night of 2026-12-16): either one is enough here
+        await expect(pill.or(more).first(), `the period ${text} or the „more“ menu`).toBeVisible({timeout: 30_000});
+        // the pill is drawn a moment after the „more“ menu (trial 2026-12-17: the menu was opened while „This month“ was about to
+        // show, and the menu does not hold it) — the pill is waited for first
+        if (await pill.waitFor({state: 'visible', timeout: 5_000}).then(() => true, () => false)) {
             await pill.click();
             return;
         }
@@ -57,6 +61,14 @@ export class ReportPage extends BasePage {
         return this.page.locator('.hydra-dashboard-widget, .hydra-kpi-card').evaluateAll(els => els
             .filter(e => (e as HTMLElement).getBoundingClientRect().width > 0)
             .map(e => (e.textContent || '').replace(/\s+/g, ' ').trim()));
+    }
+
+    /** The widgets' LINES (innerText, one entry per line) — the figures of a widget apart from each other (the Nights widget of a
+     *  listing's Performance glues „Booked“, 3 and 30% in its textContent; 237, 2026-12-22). The first line is the title. */
+    async widgetLines(): Promise<string[][]> {
+        return this.page.locator('.hydra-dashboard-widget').evaluateAll(els => els
+            .filter(e => (e as HTMLElement).getBoundingClientRect().width > 0)
+            .map(e => (e as HTMLElement).innerText.split('\n').map(l => l.trim()).filter(Boolean)));
     }
 
     /** The pivot's head rows (their cells' texts) and the cells of the row whose header holds `name`. */

@@ -4,6 +4,7 @@ import {forbiddenAction, isGoogleButtonLog} from './channel-guard';
 import {ConsoleCollector, assertClean} from './console';
 import {activeTenant, adminCredentials, superAdminCredentials, usersPassword} from './env';
 import {LoginPage} from './page-objects/LoginPage';
+import {GridStateGuard, sharedPages} from './gridState';
 import {platformMask, PLATFORM_MASK_COLOR} from './probe';
 import {QA_USERS, type QaRole} from '../fixtures/users';
 
@@ -50,8 +51,12 @@ const failureScreenshot = async (page: import('@playwright/test').Page, testInfo
 
 /** Who the current test signed in as (through the form) — part of every failure's "how to reproduce". */
 const signedIn: {who: SignInWho | null; email: string} = {who: null, email: ''};
+/** The people the current test signed in as, by their user id (the app's `localStorage.user`) — whose grid state is put back. */
+const signedInIds = new Map<string, SignInWho>();
+/** The header's update notice handler of each page — one per page, writing into the test that is running. */
+const updateNoticeOf = new WeakMap<import('@playwright/test').Page, {testInfo: import('@playwright/test').TestInfo; seen: boolean}>();
 
-export const test = base.extend<Fixtures & {channelGuard: void}>({
+export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}>({
     // channels and plugins: look, never act; the plan and the payment: never (absolute, channel-guard.ts) — such a write
     // is aborted and the test fails
     channelGuard: [async ({context}, use, testInfo) => {
@@ -68,9 +73,32 @@ export const test = base.extend<Fixtures & {channelGuard: void}>({
         await use();
         if (silenced.length) testInfo.annotations.push({type: 'Google', description: `блокирана, очаквана — логът на бутона „Sign in with Google“ (нищо не е изпратено): ${[...new Set(silenced)].join('; ')} — ${silenced.length}×`});
         if (tried.length) {
-            testInfo.annotations.push({type: 'СПРИ', description: `опит за забранено действие — канал / плъгин или план / плащане (спрян, нищо не е изпратено) в ${new Date().toISOString()}: ${tried.join('; ')}`});
+            testInfo.annotations.push({type: 'СПРИ', description: `опит за забранено действие — канал / плъгин, план / плащане или съобщение до чужд запис (спрян, нищо не е изпратено) в ${new Date().toISOString()}: ${tried.join('; ')}`});
             throw new Error(`STOP — the test tried a forbidden action (aborted, nothing was sent): ${tried.join('; ')}`);
         }
+    }, {auto: true}],
+
+    // the person's own grid state (view, search, filters of every grid the test opened — the Operations calendar's view and day
+    // too) put back at its end — gridState.ts. Declared BEFORE qaConsole so it is torn down AFTER it (the failure screenshot is
+    // of the real page); the page is left (about:blank) before the write: the app saves its state late by itself and wrote the
+    // calendar's view over the restore (253, the trial of 2026-12-17: Week before, Day after). QA_NO_GRID_GUARD=1 switches it
+    // off (a look that sets a state on purpose).
+    gridState: [async ({page}, use, testInfo) => {
+        if (process.env.QA_NO_GRID_GUARD || sharedPages.has(page)) { await use(); return; }
+        const guard = new GridStateGuard(page);
+        signedInIds.clear();
+        await use();
+        if (!page.isClosed()) {
+            await page.goto('about:blank').catch(() => undefined);
+            await page.waitForTimeout(500);
+        }
+        await guard.restore(testInfo, async userId => {
+            const who = signedInIds.get(userId);
+            // the QA account's people only: never the super administrator (the platform's console, not the QA account)
+            if (!who || who === 'superAdmin') return null;
+            const {email, password} = credentialsOf(who);
+            return ApiHelper.login(email, password);
+        }).catch(e => testInfo.annotations.push({type: 'личните настройки', description: `НЕ е върнато: ${String(e?.message || e).slice(0, 200)}`}));
     }, {auto: true}],
 
     qaConsole: [async ({page}, use, testInfo) => {
@@ -87,6 +115,23 @@ export const test = base.extend<Fixtures & {channelGuard: void}>({
             await modal.getByRole('button', {name: /^\s*Reload\s*$/}).click();
             await page.waitForLoadState('domcontentloaded').catch(() => undefined);
         });
+        // the header's update notice (1.0.89: „the update has started … save your changes“, then „the server is about to
+        // restart“): never pressed, only written in the report (the QA person, 2026-12-18). The handler runs only when the
+        // notice is up before an action and does not wait for it to go. Closing it with its X when it covers a button needs
+        // its element seen first — the first report that records it gives the text to aim at.
+        // Registered ONCE per page (a sweep's shared window lives through many tests); it writes into the current test.
+        const holder = updateNoticeOf.get(page);
+        if (holder) { holder.testInfo = testInfo; holder.seen = false; }
+        else {
+            const state = {testInfo, seen: false};
+            updateNoticeOf.set(page, state);
+            await page.addLocatorHandler(page.getByText(/update has started|server is about to restart|about to restart/i).first(), async notice => {
+                if (state.seen) return;
+                state.seen = true;
+                const text = (await notice.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+                state.testInfo.annotations.push({type: 'известие за обновяване', description: `в горната лента в ${new Date().toISOString()}: „${text}“ — не е натиснато`});
+            }, {noWaitAfter: true});
+        }
         signedIn.who = null;
         signedIn.email = '';
         await use(collector);
@@ -108,6 +153,7 @@ export const test = base.extend<Fixtures & {channelGuard: void}>({
         }
     }, {auto: true}],
 
+
     signInAs: async ({page}, use) => {
         await use(async who => {
             const {email, password} = credentialsOf(who);
@@ -116,6 +162,8 @@ export const test = base.extend<Fixtures & {channelGuard: void}>({
             const login = new LoginPage(page);
             await login.navigate();
             await login.login(email, password);
+            const uid = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('user') || '""'); } catch { return ''; } }).catch(() => '');
+            if (uid) signedInIds.set(String(uid), who);
         });
     },
 

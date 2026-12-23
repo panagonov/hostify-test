@@ -211,8 +211,18 @@ test.describe('520 reviews › internal', () => {
                     await grid.removeRow(grid.row(t));
                     await expect(grid.row(t), `„${t}“ left the grid`).toBeHidden({timeout: 30_000});
                 }
-                await expect.poll(async () => (await adminApi.search<any>(ENTITY, {size: 50})).filter(r => [TITLE_A, TITLE_B].includes(r.title)).length,
-                    {message: 'no review of ours left', timeout: 30_000}).toBe(0);
+                // by our titles, each record read by its id (the account holds 591 demo reviews since 2026-12-21 — never „among
+                // the first 50“, which would always give 0)
+                const oursLeft = async () => {
+                    let left = 0;
+                    for (const t of [TITLE_A, TITLE_B]) {
+                        const found = (await adminApi.search<any>(ENTITY, {searchTerm: t, size: 100})).filter(r => r.title === t);
+                        for (const r of found) if (await adminApi.read(ENTITY, r.id)) left++;
+                    }
+                    for (const id of Object.values(ids)) if (id && await adminApi.read(ENTITY, id)) left++;
+                    return left;
+                };
+                await expect.poll(oursLeft, {message: 'no review of ours left (by title and by id)', timeout: 30_000}).toBe(0);
                 forgetCreated(ENTITY, SPEC);
             });
         } catch (e) {

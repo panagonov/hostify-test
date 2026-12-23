@@ -78,10 +78,11 @@ export const rememberCreated = (entity: string, record: {id: string; name: strin
 export const createdIn = (entity: string, spec?: string): CreatedRecord[] =>
     (readManifest().entities[entity] || []).filter(r => !spec || r.spec === spec);
 
-/** Drops a spec's entries (or every entry of the entity) from the manifest — after they were deleted. */
-export const forgetCreated = (entity: string, spec?: string): void => {
+/** Drops a spec's entries (or every entry of the entity) from the manifest — after they were deleted. With `id`: only that
+ *  record (100 removes its throwaway person and keeps its test people — 2026-12-21). */
+export const forgetCreated = (entity: string, spec?: string, id?: string): void => {
     const manifest = readManifest();
-    const kept = (manifest.entities[entity] || []).filter(r => spec && r.spec !== spec);
+    const kept = (manifest.entities[entity] || []).filter(r => !((!spec || r.spec === spec) && (!id || r.id === id)));
     if (kept.length) manifest.entities[entity] = kept;
     else {
         delete manifest.entities[entity];
@@ -89,3 +90,17 @@ export const forgetCreated = (entity: string, spec?: string): void => {
     }
     writeJson(MANIFEST, manifest);
 };
+
+/**
+ * Known leftovers (the QA person, 2026-12-18): a record of ours the application refuses to remove because of a KNOWN bug — kept
+ * out of the cleanup's leftover STOP, named in every cleanup's log with its bug. `.qa/known-leftovers.json`, lives across runs
+ * (the manifest is emptied by every cleanup). Each cleanup tries the removal ONCE more (a fix may have come); gone → off the list.
+ * Only a spec writes here, and only after it made the record harmless (a person: deactivated through the form, read back).
+ */
+export interface KnownLeftover {entity: string; id: string; name: string; bug: string; why: string; spec: string; at: string}
+const KNOWN_LEFTOVERS = path.join(DIR, 'known-leftovers.json');
+export const readKnownLeftovers = (): KnownLeftover[] => readJson<KnownLeftover[]>(KNOWN_LEFTOVERS, []);
+export const rememberKnownLeftover = (leftover: KnownLeftover): void =>
+    writeJson(KNOWN_LEFTOVERS, [...readKnownLeftovers().filter(l => !(l.entity === leftover.entity && l.id === leftover.id)), leftover]);
+export const forgetKnownLeftover = (entity: string, id: string): void =>
+    writeJson(KNOWN_LEFTOVERS, readKnownLeftovers().filter(l => !(l.entity === entity && l.id === id)));

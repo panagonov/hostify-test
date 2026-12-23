@@ -6,8 +6,10 @@
  */
 export const MASK = '***';
 const SECRET_ENV = /(PASSWORD|TOKEN|SECRET|_KEY)$/i;
-const SECRET_NAME = '(?:access_?token|refresh_?token|id_?token|token|authorization|set-cookie|cookie|password|api_?key|x-api-key)';
-const KEYED = new RegExp(`(["']?\\b${SECRET_NAME}["']?\\s*[:=]\\s*["']?)(?!\\*\\*\\*|Bearer\\b)([^\\s"'&,;}\\\\]{6,})`, 'gi');
+// the QA person, 2026-12-17 (a look printed the administrator's password from a login body): every field named password, pass,
+// passwd, token, secret, apiKey, authorization … — in requests, answers, the console, reports, traces and the terminal
+const SECRET_NAME = '(?:access_?token|refresh_?token|id_?token|auth_?token|token|authorization|set-cookie|cookie|password|passwd|pass|client_?secret|secret|api_?key|x-api-key)';
+const KEYED = new RegExp(`(["']?\\b${SECRET_NAME}["']?\\s*[:=]\\s*["']?)(?!\\*\\*\\*|Bearer\\b|Basic\\b)([^\\s"'&,;}\\\\]{1,})`, 'gi');
 
 const envSecrets = (): string[] => Object.entries(process.env)
     .filter(([k, v]) => SECRET_ENV.test(k) && !!v && v.length >= 6)
@@ -20,6 +22,7 @@ export const maskSecrets = (text: string, extra: string[] = []): string => {
     for (const value of [...extra.filter(v => v && v.length >= 6), ...envSecrets()]) out = out.split(value).join(MASK);
     return out
         .replace(/\bBearer\s+(?!\*\*\*)[\w.~+/=-]{8,}/gi, `Bearer ${MASK}`)
+        .replace(/\bBasic\s+(?!\*\*\*)[\w+/=]{6,}/gi, `Basic ${MASK}`)
         .replace(/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]+/g, MASK)
         .replace(KEYED, `$1${MASK}`);
 };
