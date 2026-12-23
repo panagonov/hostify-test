@@ -14,6 +14,7 @@ export interface GridColumn {
 export type SortDirection = 'ascend' | 'descend';
 
 const num = (s: string): number | null => {
+    if (/\p{L}\d+\p{L}/u.test(s)) return null; // digits between letters: a code („wfRVVaIB05zkctHJTl0f“), not a number
     const t = s.replace(/[\s,]/g, '').replace(/[^\d.+-]/g, '');
     if (!t || !/\d/.test(t)) return null;
     const n = Number(t);
@@ -601,7 +602,12 @@ export class GridPage extends BasePage {
         return new ItemPage(this.page);
     }
 
-    /** Fails unless the visible values are in `direction` order (numbers, dates and strings each their own way). */
+    /**
+     * Fails unless the visible values are in `direction` order (numbers, dates and strings each their own way).
+     * A text is in order when a person reads it so: the case and the accents do not matter. Where the signs („·“, „_“,
+     * „-“) and the digits of a number stand is a convention — the browser's dictionary and the server's alphabet
+     * (Hostify's `alphabeticalSort`, QA-693) differ — so the column must follow ONE of the two from top to bottom.
+     */
     static expectOrdered(values: string[], direction: SortDirection, column: string) {
         const filled = values.filter(v => v !== '');
         if (filled.length < 2) return;
@@ -611,11 +617,12 @@ export class GridPage extends BasePage {
         if (asNum.every(n => n !== null)) keys = asNum as number[];
         else if (asDate.every(d => d !== null)) keys = asDate as number[];
         else keys = filled.map(v => v.toLocaleLowerCase());
-        const cmp = (a: number | string, b: number | string) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
+        const dictionary = (a: number | string, b: number | string) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, {numeric: true, sensitivity: 'base'});
+        const alphabet = (a: string, b: string) => Buffer.compare(Buffer.from(a.normalize('NFD')), Buffer.from(b.normalize('NFD')));
+        const inOrder = (c: number) => direction === 'ascend' ? c <= 0 : c >= 0;
+        if (keys.every(k => typeof k === 'string') && keys.every((k, i) => !i || inOrder(alphabet(keys[i - 1] as string, k as string)))) return;
         for (let i = 1; i < keys.length; i++) {
-            const c = cmp(keys[i - 1], keys[i]);
-            const ok = direction === 'ascend' ? c <= 0 : c >= 0;
-            if (!ok) throw new Error(`column "${column}" is not sorted ${direction}: "${filled[i - 1]}" before "${filled[i]}" (rows ${i}, ${i + 1})`);
+            if (!inOrder(dictionary(keys[i - 1], keys[i]))) throw new Error(`column "${column}" is not sorted ${direction}: "${filled[i - 1]}" before "${filled[i]}" (rows ${i}, ${i + 1})`);
         }
     }
 }

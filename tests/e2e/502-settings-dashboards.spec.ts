@@ -15,8 +15,8 @@ import {refuseWrites} from '../helpers/look';
  * Proves (the approved scenario): the grid — every column sorts both ways, filters and search, the Total equals the API's
  * count; every dashboard opens with Info, Preview and Audit log, each probed (Preview: the periods switch, Export allowed —
  * a read); a form, if any, is closed with Cancel. („Who it is for“ by role is left out — every dashboard of 1.0.48 has
- * scope tenant and no role field; the QA person, 2026-12-02.) 1.0.48: the Title column sorts and filters by the stored
- * translation key, not the shown title (a candidate, low — the check stays red on it). Nothing is written (refuseWrites — a write is a failure).
+ * scope tenant and no role field; the QA person, 2026-12-02.) 1.0.48 – 1.0.108: the Title column sorted and filtered by
+ * the stored translation key, not the shown title (QA-702, fixed after 1.0.108). Nothing is written (refuseWrites — a write is a failure).
  * Creates: nothing. Needs: 003, 100.
  */
 const ENTITY = 'dashboardDefinition';
