@@ -110,7 +110,7 @@ export class Sidebar extends BasePage {
                 const next = visible.find(v => v.group && !v.open && !unfolded.has(v.id));
                 if (!next) break;
                 unfolded.add(next.id);
-                await this.item(next.id).click();
+                await this.unfold(next.id);
                 await this.page.waitForTimeout(300);
             }
             await this.page.keyboard.press('Escape');
@@ -130,9 +130,19 @@ export class Sidebar extends BasePage {
     }
 
     /**
+     * Unfolds a group of the open submenu in place, by its arrow. A click on the row itself opens the group's page (client
+     * 1.5.449), and under "More" the panel then turns to that group's own submenu — the list that is being walked is gone.
+     */
+    async unfold(id: string) {
+        const node = this.item(id);
+        if (((await node.getAttribute('class')) || '').includes('is-open')) return;
+        await node.locator('.cc-submenu-item__chevron-hit').click();
+    }
+
+    /**
      * Clicks a page of the open submenu (through its nested groups, outermost first). A nested group
-     * (`.cc-submenu-item--group`) TOGGLES on click: one that is already open (`is-open`) is left alone, else a second
-     * visit would fold it and hide the page.
+     * (`.cc-submenu-item--group`) that is already open (`is-open`) is left alone: until client 1.5.449 a click on it
+     * folded it and hid the page.
      */
     async openItem(path: string[]) {
         for (const id of path) {

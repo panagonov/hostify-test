@@ -52,7 +52,7 @@ const reach = async (sidebar: Sidebar, id: string): Promise<boolean> => {
         // a nested group of the submenu may hold it
         const nested = await sidebar.submenu.locator('.cc-submenu-item--group[data-test]').evaluateAll(els => els.map(e => e.getAttribute('data-test') || ''));
         for (const n of nested) {
-            await sidebar.item(n).click();
+            await sidebar.unfold(n);
             await sidebar.page.waitForTimeout(500);
             if (await node.isVisible()) { await node.click(); return true; }
         }

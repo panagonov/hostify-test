@@ -13,6 +13,7 @@ that ships the attribute is deployed.
 | main menu node (top level) | `.cc-sidebar [data-test="<groupId>"]` | `Sidebar.group` |
 | submenu node (page or nested group) | `.cc-submenu-slide-panel [data-test="<pageId>"]` | `Sidebar.item` |
 | submenu title | `.cc-submenu-slide-panel__title` | `Sidebar.submenuTitle` |
+| arrow of a nested group — unfolds it in place; the row itself opens the group's page (client 1.5.449) | `.cc-submenu-item__chevron-hit` | `Sidebar.unfold` |
 | form control of field `x` (string, text, number, select, date, boolean, image, file) | `[data-test="x"]` | `FormDrawer.control` |
 | form section / tab | `[data-test="section-<name>"]`, `[data-test="tab-<name>"]` | `FormDrawer.tab` |
 | array field: add button | `[data-test="<field>-add-btn"]` | — |
