@@ -5,7 +5,7 @@ import {probePage, expectPresentable} from '../helpers/probe';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import {removeSeriesOfOurCompany} from '../helpers/companies';
 import {ApiHelper} from '../helpers/api';
-import {adminCredentials} from '../helpers/env';
+import {adminCredentials, superAdminCredentials} from '../helpers/env';
 import {pageForRole, signOut} from '../helpers/roles';
 import {qaName, RUN_TAG} from '../fixtures/test-data';
 
@@ -39,14 +39,16 @@ test.describe('504 settings › companies', () => {
     test.beforeAll(async () => {
         const {email, password} = adminCredentials();
         const api = await ApiHelper.login(email, password);
+        const platform = superAdminCredentials();
+        const superAdmin = await ApiHelper.login(platform.email, platform.password);
         try {
             for (const c of (await api.search<any>(ENTITY, {searchTerm: 'QA Company', size: 50})).filter(c => String(c.name).startsWith('QA Company')))
-                await removeSeriesOfOurCompany(api, {id: String(c.id), name: String(c.name)});
-        } finally { await api.dispose(); }
+                await removeSeriesOfOurCompany(api, superAdmin, {id: String(c.id), name: String(c.name)});
+        } finally { await api.dispose(); await superAdmin.dispose(); }
         await cleanBefore(ENTITY, SPEC, 'QA Company');
     });
 
-    test('a Client company goes through its form; its switches stay off', async ({page, signInAs, adminApi}, testInfo) => {
+    test('a Client company goes through its form; its switches stay off', async ({page, signInAs, adminApi, superAdminApi}, testInfo) => {
         const off = (r: any, when: string) => {
             expect.soft(!!r.assignNewProperties, `${when}: Assign new properties off`).toBe(false);
             expect.soft(!!r.sendStatementOnFinalize, `${when}: Send statement on finalize off`).toBe(false);
@@ -124,7 +126,7 @@ const tabs = await item.waitTabs();
                 testInfo.annotations.push({type: 'Client', description: offered.length ? `offered by: ${offered.join(', ')}` : 'offered nowhere — a question for feedback/'});
                 // before the form's Remove: the three fiscal series the app made for our company keep it from being deleted (a
                 // candidate, low — like QA-579); removed through the API after the read-only check (else a STOP, nothing deleted)
-                const n = await removeSeriesOfOurCompany(adminApi, {id, name: NAME});
+                const n = await removeSeriesOfOurCompany(adminApi, superAdminApi, {id, name: NAME});
                 testInfo.annotations.push({type: 'серии', description: `${n} fiscal series of our company removed before its Remove`});
             }
         });
