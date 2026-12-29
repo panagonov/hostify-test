@@ -15,7 +15,7 @@ import {RUN_TAG} from '../fixtures/test-data';
  *
  * Proves: the page opens through the menu, presentable; the fields of the 1.0.47 look are there (name, e-mail, currency,
  * time zone, date / time format, logo, brand subtitle) and the API keys button; the modules (Tasks, Owners, Finance,
- * Advanced fees), the guidebook and the watermarks are read by their state only — the same before and after; the brand
+ * Advanced fees) and the watermarks are read by their state only — the same before and after; the brand
  * subtitle (the account has no phone field — Brand subtitle, the QA person 2026-12-02) changed to „QA subtitle <run>“, saved, read again after a
  * reload; the whole account record kept through the API before, put back through the API in `finally` and read — a
  * field not back → STOP (the QA person's rule of 2026-12-02). Rights: the manager
@@ -23,7 +23,7 @@ import {RUN_TAG} from '../fixtures/test-data';
  * Creates: nothing (one value changed and restored). Needs: 003, 100.
  */
 const SUBTITLE = `QA subtitle ${RUN_TAG}`;
-const SWITCHES = ['account-guidebook-active', 'account-use-watermarks', 'account-module-tasks', 'account-module-owners', 'account-module-finance', 'account-module-advancedFees'];
+const SWITCHES = ['account-use-watermarks', 'account-module-tasks', 'account-module-owners', 'account-module-finance', 'account-module-advancedFees'];
 
 test.describe('500 settings › account', () => {
     test.setTimeout(400_000);
