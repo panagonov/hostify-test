@@ -26,7 +26,7 @@ export async function removeSeriesOfOurCompany(api: ApiHelper, superAdmin: ApiHe
     }
     for (const s of series) {
         const answer = await superAdmin.remove('fiscalSeries', String(s.id));
-        if (!answer.ok) throw new Error(`STOP — the fiscal series ${s.id} (${s.documentType}) of „${company.name}“ was not removed at ${new Date().toISOString()}: ${answer.message}. Not retried.`);
+        if (!answer.ok && !answer.unconfirmed) throw new Error(`STOP — the fiscal series ${s.id} (${s.documentType}) of „${company.name}“ was not removed at ${new Date().toISOString()}: ${answer.message}. Not retried.`);
     }
     return series.length;
 }

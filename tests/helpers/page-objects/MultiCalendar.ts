@@ -157,11 +157,17 @@ export class MultiCalendar extends BasePage {
 
     /** The tags the filter offers (only tags some listing carries — trial 2026-12-16); the dropdown closed again. */
     async tagOptions(): Promise<string[]> {
-        if (!(await this.locator('mc-tag').isVisible().catch(() => false))) await this.locator('mc-filters').click();
-        await this.locator('mc-tag').click();
         const list = this.page.locator('.ant-select-dropdown:visible .ant-select-item-option');
-        await expect(list.first(), 'the tag filter offers tags').toBeVisible({timeout: 15_000});
-        const texts = (await list.allInnerTexts()).map(t => t.trim());
+        let texts: string[] = [];
+        // the list may shut again right after it opened (1.0.107, the Glass look — the trial of 2026-12-23 read [] with the Tag
+        // select focused and its list closed): read until it holds options, opening it again whenever it is shut
+        await expect(async () => {
+            if (!(await this.locator('mc-tag').isVisible())) await this.locator('mc-filters').click();
+            if (!(await list.first().isVisible())) await this.locator('mc-tag').click();
+            await expect(list.first()).toBeVisible({timeout: 3_000});
+            texts = (await list.allInnerTexts()).map(t => t.trim()).filter(Boolean);
+            expect(texts.length).toBeGreaterThan(0);
+        }, 'the tag filter offers tags').toPass({timeout: 20_000});
         await this.page.keyboard.press('Escape');
         return texts;
     }

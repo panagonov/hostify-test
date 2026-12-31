@@ -107,7 +107,9 @@ const documentsMenu = async (page: import('@playwright/test').Page): Promise<str
     const ids = await sidebar.submenu.locator('[data-test]').evaluateAll((els, base) => els
         .filter(e => ((e.getAttribute('href') || e.querySelector('a')?.getAttribute('href') || '').includes(`${base}/`)))
         .map(e => e.getAttribute('data-test') || ''), BASE);
-    return [...new Set(ids.filter(Boolean))];
+    // 1.0.123: „every group opens a page when you click it“ — the group's own row („documentManagement“) now links to the
+    // group's page under BASE: it is the group, not one of its pages (the night of 2026-12-30, QA-798–802; the same as 800)
+    return [...new Set(ids.filter(id => id && id !== NODE))];
 };
 
 test.describe('600 documents — menu and pages, look only', () => {
@@ -173,9 +175,13 @@ test.describe('600 documents — menu and pages, look only', () => {
         const total = await adminApi.count('document');
         expect(total, 'the documents of the account fit one page of the API (100) — else count per category').toBeLessThanOrEqual(100);
         const ours = new Map<string, number>();
+        // a document's `category` is a LIST of categories ([{id: 'management_agreement', …}] — read 2026-12-23 on 1.0.107; the
+        // test read `category.id` of the list and counted every document under „[object Object]“: QA-703 looked back, it was not)
         for (const d of await adminApi.search<any>('document', {size: 100})) {
-            const c = String(d.category?.id ?? d.category ?? '');
-            ours.set(c, (ours.get(c) || 0) + 1);
+            for (const cat of [d.category ?? []].flat()) {
+                const c = String(cat?.id ?? cat ?? '');
+                if (c) ours.set(c, (ours.get(c) || 0) + 1);
+            }
         }
         const categories = await adminApi.search<any>('documentCategory', {size: 100});
         expect(categories.length, 'the categories are read').toBeGreaterThan(0);

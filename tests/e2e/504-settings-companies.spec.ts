@@ -1,10 +1,10 @@
 import {test, expect} from '../helpers/fixtures';
+import {sharedSession} from '../helpers/sessions';
 import {formJourney, cleanBefore} from '../helpers/journey';
 import {ItemPage} from '../helpers/page-objects/ItemPage';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {GridPage} from '../helpers/page-objects/GridPage';
 import {removeSeriesOfOurCompany} from '../helpers/companies';
-import {ApiHelper} from '../helpers/api';
 import {adminCredentials, superAdminCredentials} from '../helpers/env';
 import {pageForRole, signOut} from '../helpers/roles';
 import {qaName, RUN_TAG} from '../fixtures/test-data';
@@ -38,9 +38,9 @@ test.describe('504 settings › companies', () => {
     // an earlier run's company of ours: its own fiscal series first (the read-only check, else a STOP), then the company
     test.beforeAll(async () => {
         const {email, password} = adminCredentials();
-        const api = await ApiHelper.login(email, password);
+        const api = await sharedSession(email, password);
         const platform = superAdminCredentials();
-        const superAdmin = await ApiHelper.login(platform.email, platform.password);
+        const superAdmin = await sharedSession(platform.email, platform.password);
         try {
             for (const c of (await api.search<any>(ENTITY, {searchTerm: 'QA Company', size: 50})).filter(c => String(c.name).startsWith('QA Company')))
                 await removeSeriesOfOurCompany(api, superAdmin, {id: String(c.id), name: String(c.name)});

@@ -15,7 +15,7 @@
  *       number order: pass 1 with --tenant, pass 2 `continue`; then 3) with the time left, the regression and the night's
  *       share A / B / C (.qa/night-rotation.json) without what already ran. --until 01:00 by default; when 1) + 2) do
  *       not fit twice (estimated from the earlier runs) the night does not start — the QA person decides. --plan: the
- *       night and its estimate, nothing run. --level smoke|regression|full: the
+ *       night and its estimate, nothing run; --no-rest: the two passes only, no part 3. --level smoke|regression|full: the
  *       specs of that level (`@qa-level:` in the header; none = regression).
  *       --tolerate QA-227: the known symptom of that bug (tests/helpers/tolerate.ts) is counted, not failed; the console,
  *       the run's README and every check's record say what was tolerated. Bugs are still verified in such a run (variant
@@ -25,6 +25,11 @@
  *       run): each spec's version is in the console, its md and its bugs. A check of a bug waiting for verification counts
  *       only when ITS spec saw one version before and after itself; a spec during which the version changed confirms
  *       nothing — neither a pass nor a failure of a waiting bug is counted (the QA person, 2026-11-30).
+ *       --pin-version <v> (the QA person, 2026-12-31 — the night of 2026-12-30 ran its pass 2 on 1.0.129, 1.0.130 and
+ *       1.0.131): the run belongs to version v. A spec that would start on another version does not start — the run stops
+ *       before it (exit 5, the rest named „непуснати“); a spec during which the version left v confirms nothing (as above),
+ *       its report is written, then the run stops (exit 5). An unknown version (the network) never stops it. The night
+ *       gives pass 2 the version of pass 1.
  *       Every spec's traces move to QA_ARCHIVE_DIR right after the spec (tools/lib/traces.mjs; the QA person, 2026-12-03);
  *       the run does not start without that disk, nor with less than 5 GB free on the Mac. What earlier runs left on the Mac
  *       (but the newest QA_KEEP_TRACES, default 0, and those pinned in .qa/keep-traces.json) moves at the start.
@@ -48,6 +53,7 @@ import * as readline from 'node:readline/promises';
 import {fileURLToPath} from 'node:url';
 import * as tenants from './lib/tenants.mjs';
 import * as bugs from './lib/bugs.mjs';
+import * as fixes from './lib/fixes.mjs';
 import * as bugsHtml from './lib/bugsHtml.mjs';
 import * as night from './lib/night.mjs';
 import * as traces from './lib/traces.mjs';
@@ -119,7 +125,8 @@ const ASK_MS = 30_000;
  * connection, a DNS failure, a socket hang up, a gateway answer 502 / 503 / 504. Returns the matching words, or '' when the
  * failure is anything else (a wrong value, a missing element that is not a timeout, a console error of the page …).
  */
-const NETWORK_FAILURE = /TimeoutError|Timeout \d+ms exceeded|Test timeout of \d+ms exceeded|net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_(RESET|REFUSED|CLOSED|TIMED_OUT|ABORTED)|NETWORK_CHANGED|TIMED_OUT|ADDRESS_UNREACHABLE)|socket hang up|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND| (502|503|504) @ /;
+// + HTTP 429 „Too Many Requests“ — the server's limit of sign-ins (the trial of 2026-12-30): not a verdict either (the QA person, 2026-12-30)
+const NETWORK_FAILURE = /HTTP 429|Too Many Requests|TimeoutError|Timeout \d+ms exceeded|Test timeout of \d+ms exceeded|net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_(RESET|REFUSED|CLOSED|TIMED_OUT|ABORTED)|NETWORK_CHANGED|TIMED_OUT|ADDRESS_UNREACHABLE)|socket hang up|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND| (502|503|504) @ /;
 const networkFailure = (check) => {
     const m = NETWORK_FAILURE.exec(String(check?.error || ''));
     return m ? m[0].trim() : '';
@@ -359,6 +366,8 @@ const nightRun = async ({files, skipList, headless, tolerate, rest, brakes = fal
     const mode = flag('--tenant');
     const also = flag('--also');
     const planOnly = !!flag('--plan');
+    // --no-rest: the two passes only, no part 3 (the QA person, 2026-12-30: „Регресията не е нужна тази нощ“)
+    const noRest = !!flag('--no-rest');
     // --passes 1: ONE pass instead of two (the QA person, 2026-12-03 — the night is the SECOND pass of a version the day
     // already ran once); the default stays two
     const passesFlag = flag('--passes');
@@ -394,10 +403,11 @@ const nightRun = async ({files, skipList, headless, tolerate, rest, brakes = fal
     if (noSpec.length) console.log(`     проверяват се на ръка (записани на ръка или без спек): ${noSpec.map(b => `${b.meta.bug || b.file}${b.meta.waitsFor ? ` (чака ${b.meta.waitsFor})` : ''}`).join(', ')}`);
     console.log(`  2) новите и променените спекове от деня: ${names(day)}`);
     console.log(`     основата им: ${names(base)}`);
-    if (passes === 2) console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
+    if (passes === 2) console.log(`  проход 1: ${pass1.length} спек(а), ~${night.duration(m1)} · проход 2 (continue, само на версията на проход 1 — --pin-version): ${pass2.length} спек(а), ~${night.duration(m2)} — общо ~${night.duration(m1 + m2)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
     else console.log(`  ЕДНО минаване (--passes 1): ${pass1.length} спек(а), ~${night.duration(m1)}${deadline ? `; до ${night.hhmm(deadline)} остават ${night.duration(left)}` : ''}`);
-    console.log(`  3) с останалото време: регресията и дял ${restPlan.share} — ${night.SHARES[restPlan.share].what}, без пуснатото: ${restFiles.length} спек(а), ~${night.duration(m3)} — колкото стигне`);
-    const noTime = [...new Set(untimed([...pass1, ...restFiles]))];
+    if (noRest) console.log(`  3) регресията: не се пуска (--no-rest)`);
+    else console.log(`  3) с останалото време: регресията и дял ${restPlan.share} — ${night.SHARES[restPlan.share].what}, без пуснатото: ${restFiles.length} спек(а), ~${night.duration(m3)} — колкото стигне`);
+    const noTime = [...new Set(untimed(noRest ? pass1 : [...pass1, ...restFiles]))];
     console.log(`  (времената — от последния пуск или проба на всеки спек; без никакво време, по 10 мин: ${noTime.length ? names(noTime) : 'няма'})`);
     console.log(`  акаунт: --tenant ${mode || '(не е казан)'}; толерирано: ${tolerate && tolerate !== true ? String(tolerate) : 'нищо'}`);
     if (!fits) {
@@ -448,10 +458,15 @@ const nightRun = async ({files, skipList, headless, tolerate, rest, brakes = fal
         code = 5;
     } else if (passes === 1) done.push('проход 2: не е поискан (--passes 1)');
     else if (!stopped && ended(code)) {
-        code = await part(`Нощта — проход 2 от 2: ${pass2.length} спек(а)`, ['--only', pass2.map(specName).join(','), '--tenant', 'continue']);
-        done.push(`проход 2: ${ended(code) ? 'завърши' : code === 4 ? 'СТОП — спирачка' : `спря (код ${code})`}`);
+        // pass 2 belongs to the version of pass 1 (the QA person, 2026-12-31): a release during it stops it (exit 5) — what
+        // ran before the release counts, the rest is named „непуснати“; an unknown v1 (the network) pins nothing
+        const pin = v1 && v1 !== 'unknown' ? ['--pin-version', v1] : [];
+        code = await part(`Нощта — проход 2 от 2: ${pass2.length} спек(а)${pin.length ? `, само на ${v1}` : ''}`, ['--only', pass2.map(specName).join(','), '--tenant', 'continue', ...pin]);
+        const vNow = code === 5 ? await versionNow() : null;
+        done.push(`проход 2: ${ended(code) ? 'завърши' : code === 4 ? 'СТОП — спирачка' : code === 5 ? `спря — версията се смени (${v1} → ${vNow})` : `спря (код ${code})`}`);
     } else done.push('проход 2: не е пуснат');
-    if (!stopped && ended(code) && restFiles.length) {
+    if (noRest) done.push('3): не е поискано (--no-rest)');
+    else if (!stopped && ended(code) && restFiles.length) {
         code = await part(`Нощта — 3) с останалото време: ${restFiles.length} спек(а)`, ['--night-rest', pass1.map(specName).join(','), '--tenant', 'continue']);
         done.push(`3): ${ended(code) ? 'завърши' : `спря (код ${code}) — крайният час или спиране`}`);
     } else if (!restFiles.length) {
@@ -473,6 +488,10 @@ const run = async () => {
     const skip = flag('--skip');
     const brakesFlag = flag('--brakes');
     const tolerate = flag('--tolerate');
+    // --pin-version <v>: the run belongs to version v (the QA person, 2026-12-31; the header above)
+    const pinFlag = flag('--pin-version');
+    if (pinFlag === true) { console.error('--pin-version иска версия, напр. --pin-version 1.0.131'); process.exit(2); }
+    const pinned = pinFlag !== undefined ? String(pinFlag) : null;
     const rest = args.includes('--') ? args.slice(args.indexOf('--') + 1) : [];
     let files = specFiles();
     // --only takes one spec or a list (--only 003,006,010): the list is ONE run, so a spec added to verify a bug is
@@ -704,6 +723,10 @@ const run = async () => {
         child.on('close', code => { for (const l of secrets.maskSecrets(out).split('\n').filter(Boolean)) console.log(`   ${l}`); resolve(code); });
     });
     if (useBrakes && await brakes('reset') !== 0) { console.log('✋ СТОП — спирачките не можаха да запишат началната снимка; пускът не започва.'); process.exit(4); }
+    const asked = v => v && v !== 'unknown';
+    // --pin-version: why the run stopped when the version left the pinned one (exit 5 at the end)
+    let pinStop = null;
+    if (pinned) console.log(`Пускът е само на ${pinned} (--pin-version): спира, ако версията се смени преди спек или по време на спек.`);
     for (const [fileIndex, file] of files.entries()) {
         if (stopped) break;
         if (braked) {
@@ -717,10 +740,17 @@ const run = async () => {
             break;
         }
         const name = specName(file);
+        // the version BEFORE the spec is announced (the QA person, 2026-12-31): a pinned run does not start a spec on another one
+        const vBefore = await askVersion();
+        if (pinned && asked(vBefore) && vBefore !== pinned) {
+            notRun = files.slice(fileIndex).map(specName);
+            pinStop = `✋ Версията се смени (${pinned} → ${vBefore}) преди ${name} — пускът спира; непуснати: ${notRun.join(', ')}`;
+            console.log(`\n${pinStop}`);
+            break;
+        }
         currentName = name;
         const description = descriptionOf(file) || '(без описание)';
         console.log(`\n▶ пускам тест ${name} — ${description}`);
-        const vBefore = await askVersion();
         const specStart = Date.now();
         await new Promise(resolve => {
             // the terminal and the night's log never show a secret (the QA person, 2026-12-17): Playwright's output, line by line,
@@ -742,7 +772,6 @@ const run = async () => {
         const vAfter = await askVersion();
         specVersions.push({name, before: vBefore, after: vAfter});
         const specVersion = vBefore === vAfter ? vAfter : `${vBefore} → ${vAfter}`;
-        const asked = v => v && v !== 'unknown';
         const ownVersion = asked(vAfter) ? vAfter : info.version;
         if ((asked(vBefore) && vBefore !== info.version) || (asked(vAfter) && vAfter !== info.version) || (asked(vBefore) && asked(vAfter) && vBefore !== vAfter))
             console.log(`   ⚠ версия на спека: ${specVersion} (пускът започна на ${info.version})${vBefore !== vAfter ? ' — версията се смени по време на спека: той не потвърждава нищо' : ''}`);
@@ -778,6 +807,14 @@ const run = async () => {
                     // „мрежа, не се брои“ — it neither confirms nor refutes the bug and NEVER moves it to needs-new-fix
                     bugs.note(bug, `${stamp} — проверката пада в пуска ${runId} с мрежова грешка или изтичане на времето — мрежа, не се брои (${networkFailure(check)})`);
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — мрежа, не се брои (${networkFailure(check)}); остава в bugs/for-verification/`);
+                } else if ((failedSignatures.has(asStored(bug.meta.signature)) || (check && check.status !== check.expectedStatus && check.status !== 'skipped' && ownVerdict(check, bug) === 'failed'))
+                    && fixes.fixNotIn(bug.text, info.releases, vAfter).length) {
+                    // the QA person, 2026-12-23: the bug says „поправен (client X)“ and this version carries an older client (the
+                    // changelog names what each release brings, tools/lib/fixes.mjs) — the fix is not deployed yet: the failure
+                    // neither confirms nor refutes it, the bug is NOT moved to needs-new-fix
+                    const why = fixes.fixNotIn(bug.text, info.releases, vAfter).join(', ');
+                    bugs.note(bug, `${stamp} — проверката пада в пуска ${runId} (версия ${vAfter}), но поправката не е в ${vAfter}: ${why} — не се брои`);
+                    console.log(`   … ${bug.meta.bug || ''}: не е проверен — не се брои, поправката не е в ${vAfter} (${why}); остава в bugs/for-verification/`);
                 } else if (failedSignatures.has(asStored(bug.meta.signature))) {
                     bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — проверката в пуска ${runId} (версия ${vAfter}) пада отново → за нов фикс`);
                     console.log(`   ✖ ${bug.meta.bug || ''}: поправката НЕ е потвърдена → bugs/needs-new-fix/${bug.file}`);
@@ -787,7 +824,9 @@ const run = async () => {
                     // point A: its own step was reached and failed again (first or soft error) — the test's other failures do not matter
                     bugs.move(ROOT, bug, 'needs-new-fix', `${stamp} — своята проверка („${ownCheckOf(bug)}“) е достигната в пуска ${runId} (версия ${vAfter}) и пада отново → за нов фикс`);
                     console.log(`   ✖ ${bug.meta.bug || ''}: своята проверка е достигната и пада → bugs/needs-new-fix/${bug.file}`);
-                } else if (!check || check.status !== check.expectedStatus && (check.status === 'skipped' || ownVerdict(check, bug) !== 'passed')) {
+                } else if (!check || check.status === 'skipped' || check.status !== check.expectedStatus && ownVerdict(check, bug) !== 'passed') {
+                    // a SKIPPED check never counts — also one that skipped itself on purpose (status = expectedStatus = skipped:
+                    // 402 at the month's end, „без сравнение“) — the QA person, 2026-12-29: a check that was not reached never verifies
                     console.log(`   … ${bug.meta.bug || ''}: не е проверен — проверката ${check ? (check.status === 'skipped' ? 'не се изпълни' : 'падна по друга причина') : 'липсва в пуска'}; остава в bugs/for-verification/`);
                 } else {
                     // passed — the whole check, or (point A) its own step reached and clean while the test failed for another reason
@@ -853,6 +892,14 @@ const run = async () => {
         if (tol.length) {
             console.log(`   толерирано ${tolerated.join(', ')}: ${tol.reduce((s, t) => s + t.n, 0)} в ${tol.length} проверк(и)`);
             toleratedIndex.push(...tol.map(t => ({spec: name, ...t})));
+        }
+        // a pinned run: the version left the pinned one DURING this spec — its report is written above (it confirms nothing),
+        // the run stops here (the QA person, 2026-12-31)
+        if (pinned && asked(vAfter) && vAfter !== pinned && !stopped) {
+            notRun = files.slice(fileIndex + 1).map(specName);
+            pinStop = `✋ Версията се смени по време на ${name} (${pinned} → ${vAfter}) — спекът не потвърждава нищо; пускът спира; непуснати: ${notRun.join(', ') || '—'}`;
+            console.log(`\n${pinStop}`);
+            break;
         }
     }
     try { fs.rmSync(PID_FILE); } catch { /* gone */ }
@@ -928,8 +975,15 @@ const run = async () => {
     try { bugsHtml.render(ROOT); } catch (e) { console.log(`bugs/index.html не можа да се обнови: ${e?.message || e}`); }
     console.log(`\n${stopped ? 'Пускът беше спрян. ' : ''}Версия ${info.version}, ${totals.specs} спек(а): ${totals.passed} без грешка, ${totals.issues} казус(а) за решаване (${totals.fresh} нови)${totals.warnings ? `, ${totals.warnings} предупреждения` : ''}.`);
     if (index.length) console.log(`Казусите: reports/issues/${info.version}/${path.basename(issuesDir)}/ (README.md е списъкът); бъговете по състояние: bugs/new, bugs/for-verification, bugs/verified, bugs/needs-new-fix. Отчетът: reports/runs/${runId}/summary.md`);
-    else console.log(`Отчетът: reports/runs/${runId}/summary.md`);
+    // a run that stopped before its first spec (--pin-version) has no summary.md — only the README says why
+    else console.log(`Отчетът: reports/runs/${runId}/${fs.existsSync(path.join(runDir, 'summary.md')) ? 'summary.md' : 'README.md'}`);
     console.log(`Акаунт: ${tenants.describe(tenants.active(ROOT))}`);
+    if (pinStop) {
+        const section = `\n## ✋ Версията се смени — пускът спря (--pin-version ${pinned})\n\n${pinStop.replace(/^✋ /, '')}.\n`;
+        fs.mkdirSync(runDir, {recursive: true});
+        fs.appendFileSync(path.join(runDir, 'README.md'), section);
+        if (fs.existsSync(issuesDir)) fs.appendFileSync(path.join(issuesDir, 'README.md'), section);
+    }
     if (braked) {
         const section = `\n## ✋ СТОП — спирачка\n\nСпирачката спря пуска след ${braked} (подробно — в конзолата на пуска, редовете „[спирачки]“). Непуснати: ${notRun.join(', ') || '—'}.\n`;
         fs.mkdirSync(runDir, {recursive: true});
@@ -937,6 +991,10 @@ const run = async () => {
         if (fs.existsSync(issuesDir)) fs.appendFileSync(path.join(issuesDir, 'README.md'), section);
         console.log(`\n✋ СТОП — спирачка след ${braked}. Нищо не е пускано след него.`);
         process.exit(4);
+    }
+    if (pinStop) {
+        console.log(`\n${pinStop}`);
+        process.exit(5);
     }
     process.exit(totals.issues ? 1 : 0);
 };

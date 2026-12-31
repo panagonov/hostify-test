@@ -73,7 +73,7 @@ test.describe('230 guests', () => {
     });
 
     // 1.0.81: a list never asks the API for more than its page of 100, and every row stays reachable (the QA person, 2026-12-15).
-    // Needs more than 100 guests — the account keeps the known leftovers of the runs until 002 wipes them; fewer → said, not checked.
+    // Needs more than 100 guests — the account holds the QA person's demo guests (216 on 2026-12-21); fewer → said, not checked.
     test('the list offers at most 100 rows a page and reaches every guest', async ({page, signInAs, adminApi}, testInfo) => {
         const count = await adminApi.count(ENTITY);
         await signInAs('admin');

@@ -158,7 +158,7 @@ test.describe('243 reservations › excel import', () => {
                     await expect.poll(async () => (await adminApi.read<any>('reservationImport', impId))?.undoneAt || '', {message: `the import ${impId} is undone (cleanup)`, timeout: 120_000}).not.toBe('');
                 }
                 const gone = await adminApi.remove('reservationImport', impId);
-                if (!gone.ok && !/relation/i.test(gone.message || '')) throw new Error(`STOP — reservationImport ${impId} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed && !/relation/i.test(gone.message || '')) throw new Error(`STOP — reservationImport ${impId} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
                 if (!gone.ok) testInfo.annotations.push({type: 'известен остатък', description: `reservationImport ${impId} — ${gone.message}`});
             }
             reportLeftovers(testInfo, await seed.cleanup());

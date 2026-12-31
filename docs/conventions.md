@@ -63,10 +63,9 @@ the spec can run on its own.
 
 Spec 002 calls `cleanupPreviousRun()` (`tests/helpers/cleanup.ts`) before anything else:
 
-1. the platform's own **Delete demo data** as the QA account's administrator (`POST /demoData/remove`, then
-   `GET /demoData/status` until the count is 0). Every request of the suite carries `x-demo-data: 1`
-   (`playwright.config.ts`, `api.ts`); once the server stamps `demo: true` on records created under that
-   header, this step removes a whole run at once;
+1. the demo data are NEVER removed or generated (the QA person, 2026-12-21: generated once by hand; the guard refuses
+   every `/api/demoData` request but `GET …/status`, which 002 reads for the count). The suite sends no `x-demo-data`
+   header (removed 2026-12-21: it made the server stamp our records `demo: true`);
 2. the **manifest**: every record registered by the previous run that still exists is deleted by id (as the
    administrator, then as the super administrator), newest entity first;
 3. **verification**: a record of the manifest that still exists stops the run with its name — the chain never

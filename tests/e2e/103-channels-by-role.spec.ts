@@ -53,6 +53,7 @@ test.describe('103 channels by role', () => {
                 // without an Airbnb account the action is off for everyone: its state is recorded, not judged
                 testInfo.annotations.push({type: 'Fetch opportunities', description: `${role}: ${await channels.opportunityFetch.isEnabled() ? 'enabled' : 'disabled'} (no Airbnb account)`});
                 await expect.soft(channels.setupNote, `${role}: no "only the administrator or manager sets this channel up" line`).toHaveCount(0);
+                await channels.settle();
             });
         });
     }
@@ -71,7 +72,12 @@ test.describe('103 channels by role', () => {
         await test.step('Overview: every site tile is disabled', async () => {
             await channels.open(at('channelsHub'));
             await expect(channels.hubTiles.first(), 'the sites of Overview').toBeVisible({timeout: 30_000});
-            expect.soft(await channels.hubTilesEnabled(), 'booking agent: sites that can be connected').toBe(0);
+            // the demo data of the account hold connected channel accounts (Airbnb, Booking.com, Vrbo): their „Connected …“ tile
+            // opens the connection and is enabled for the booking agent too — recorded; a tile that would connect a NEW site must
+            // be off (the trial of 2026-12-21: 6 enabled = 3 connected tiles and their logos, 40 off)
+            const {connectable, connected} = await channels.hubTilesSplit();
+            testInfo.annotations.push({type: 'Overview — booking agent', description: `свързани сайтове (плочка „Connected …“, натискаема): ${connected.join(', ') || 'няма'}; плочки за свързване на нов сайт, натискаеми: ${connectable}`});
+            expect.soft(connectable, 'booking agent: sites that can be connected').toBe(0);
         });
         await test.step('Channel accounts: no enabled "Connect a channel"', async () => {
             await channels.open(at('channelAccounts'));

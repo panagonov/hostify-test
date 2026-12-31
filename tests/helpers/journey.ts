@@ -1,4 +1,6 @@
 import {test, expect} from './fixtures';
+import {ApiHelper} from './api';
+import {sharedSession} from './sessions';
 import type {TestInfo} from '@playwright/test';
 import {Sidebar} from './page-objects/Sidebar';
 import {GridPage} from './page-objects/GridPage';
@@ -6,7 +8,6 @@ import {FormDrawer} from './page-objects/FormDrawer';
 import {probePage, expectPresentable} from './probe';
 import {checkCreateForm, idOfSaved} from './checks';
 import {rememberCreated, forgetCreated} from './state';
-import {ApiHelper} from './api';
 import {cleanupSpecRecords} from './cleanup';
 import {adminCredentials} from './env';
 
@@ -123,6 +124,6 @@ export async function formJourney(page: import('@playwright/test').Page, signInA
 /** Removes the spec's own records of an earlier run (by the manifest and by the „QA …“ name) before it starts. */
 export async function cleanBefore(entity: string, spec: string, prefix: string) {
     const {email, password} = adminCredentials();
-    const api = await ApiHelper.login(email, password);
+    const api = await sharedSession(email, password);
     try { await cleanupSpecRecords(api, entity, spec, prefix); } finally { await api.dispose(); }
 }

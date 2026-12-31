@@ -1,6 +1,6 @@
 import {expect} from '@playwright/test';
 import {ApiHelper} from './api';
-import {rememberCreated} from './state';
+import {rememberCreated, rememberKnownLeftover} from './state';
 import {isoDateIn} from '../fixtures/test-data';
 
 /**
@@ -20,15 +20,52 @@ import {isoDateIn} from '../fixtures/test-data';
  * - a reservation is never deleted (the application refuses: −649 „cancel it instead“) — it is CANCELLED, and only
  *   when every guard holds: made by this spec, source Direct, guest `@hostify-qa.test`, nothing paid, automations off;
  *   a guard that fails is a STOP (nothing pressed, nothing retried);
- * - a listing is ARCHIVED, then removed; a guest is removed. A removal refused because of the records the platform
- *   linked to it („db relations“ — the listing's calendar, its cancelled reservations) is a KNOWN LEFTOVER: named in
- *   the report, removed by the demo-data wipe of 002 (the QA person, 2026-11-26, after the --only 002 probe). Any other
- *   refusal is a STOP.
+ * - a listing is ARCHIVED and NEVER sent to DELETE (the QA person, 2026-12-29/30 — since 1.0.123 the server refuses an
+ *   account's DELETE of a listing: „listing is a platform record — only superAdmin writes it“, and the rules forbid deleting a
+ *   listing): the archived listing is a KNOWN LEFTOVER („обява не се трие — само супер администраторът“), recorded at once;
+ *   002 only checks that it is still archived. A guest is removed; a removal refused because of the records the platform
+ *   linked to it („db relations“) is a KNOWN LEFTOVER. Any other refusal is a STOP.
  */
 export const QA_GUEST_DOMAIN = '@hostify-qa.test';
 
 export interface Made {entity: string; id: string; name: string}
 export interface Leftover {entity: string; id: string; name: string; why: string}
+
+/** Why a listing of ours stays in the account: it is archived, never deleted (the QA person, 2026-12-29/30; 1.0.123 refuses an
+ *  account's DELETE of a listing — „listing is a platform record — only superAdmin writes it“). */
+export const LISTING_KEPT_BUG = 'без бъг — обява не се трие — само супер администраторът';
+export const listingKeptWhy = (r: any): string => `status ${r?.status ?? '?'}${r?.archivedAt ? `, archivedAt ${r.archivedAt}` : ''}`;
+
+/**
+ * Archives OUR listing („QA …“) in the order the application allows — active → inactive → archived (1.0.43 refuses active →
+ * archived: „This status change is not allowed.“) — every step CHECKED (the QA person, 2026-11-30), its tags taken off first
+ * WHILE it is not archived (an archived listing takes no change and would keep a tag of 110 from being removed — the QA person,
+ * 2026-12-17). Never a DELETE. A listing that is not ours, or that does not reach a status, is a STOP. Returns the record read
+ * back (null when it is gone).
+ */
+export async function archiveOurListing(api: ApiHelper, id: string, name: string): Promise<any> {
+    const at = new Date().toISOString();
+    let was: any = await api.read('listing', id);
+    if (!was) return null;
+    const label = String(was.nickname || was.name || name || '');
+    if (!label.startsWith('QA '))
+        throw new Error(`STOP — listing ${id} („${label}“) is not ours (not „QA …“) at ${at}; nothing written. Not retried.`);
+    if ((was?.tags || []).length && was?.status !== 'archived') {
+        const put = await api.put('/listing', {id, tags: []});
+        was = await api.read('listing', id);
+        if ((was?.tags || []).length)
+            throw new Error(`STOP — the tags of listing "${name}" (${id}) were not taken off at ${at}: ${put.message || put.status}. Not retried.`);
+    }
+    const steps = was?.status === 'archived' ? [] : was?.status === 'inactive' ? ['archived'] : ['inactive', 'archived'];
+    let now: any = was;
+    for (const to of steps) {
+        const put = await api.put('/listing', {id, status: to});
+        now = await api.read('listing', id);
+        if (now?.status !== to)
+            throw new Error(`STOP — listing "${name}" (${id}) did not become ${to} at ${at}: ${put.message || put.status || 'no answer'} (its status: ${now?.status ?? was?.status}). Not retried.`);
+    }
+    return now;
+}
 
 /** Money as the API answers it: `{value, currency}`. */
 export const money = (m: any): number => Number(m?.value ?? m ?? 0);
@@ -169,6 +206,15 @@ export class Seed {
         return this.api.read('task', t.id);
     }
 
+    /**
+     * A record of OURS that an EARLIER run registered (the manifest `.qa/created.json` or the known leftovers) — taken under this
+     * Seed's guards so the chain's cleanup (002) can cancel / archive it like the spec that made it would have (the QA person,
+     * 2026-12-30: RES-2026-00032 of a 402 trial stayed accepted, its listing active). Not written to the manifest again.
+     */
+    takeOver(entity: string, id: string, name: string) {
+        if (!this.made.some(m => m.entity === entity && m.id === id)) this.made.push({entity, id, name});
+    }
+
     /** A listing THIS spec made through a form (the wizard): registered as ours, so cleanup archives it. */
     adoptListing(id: string, name: string) {
         this.remember({entity: 'listing', id, name});
@@ -235,29 +281,24 @@ export class Seed {
                 continue;
             }
             if (!(await this.api.read(m.entity, m.id))) continue;
-            // archived in the order the application allows — active → inactive → archived (1.0.43 refuses active →
-            // archived: „This status change is not allowed.“; 240's listings stayed active unnoticed) — and every step
-            // CHECKED (the QA person, 2026-11-30): a listing that does not reach the status is a STOP
+            // a listing: ARCHIVED (every step checked) and NEVER sent to DELETE — a known leftover at once (the QA person,
+            // 2026-12-29/30; 1.0.123 refuses an account's DELETE of a listing)
             if (m.entity === 'listing') {
-                let was: any = await this.api.read('listing', m.id);
-                // its tags off WHILE it is not archived — an archived listing takes no change and would keep a tag of 110
-                // from being removed (the QA person, 2026-12-17: tags off the listing → off the reservations → archived)
-                if ((was?.tags || []).length && was?.status !== 'archived') {
-                    const put = await this.api.put('/listing', {id: m.id, tags: []});
-                    was = await this.api.read('listing', m.id);
-                    if ((was?.tags || []).length)
-                        throw new Error(`STOP — the tags of listing "${m.name}" (${m.id}) were not taken off at ${at}: ${put.message || put.status}. Not retried.`);
-                }
-                const steps = was?.status === 'archived' ? [] : was?.status === 'inactive' ? ['archived'] : ['inactive', 'archived'];
-                for (const to of steps) {
-                    const put = await this.api.put('/listing', {id: m.id, status: to});
-                    const now: any = await this.api.read('listing', m.id);
-                    if (now?.status !== to)
-                        throw new Error(`STOP — listing "${m.name}" (${m.id}) did not become ${to} at ${at}: ${put.message || put.status || 'no answer'} (its status: ${now?.status ?? was?.status}). Not retried.`);
-                }
+                const now = await archiveOurListing(this.api, m.id, m.name);
+                if (!now) continue;
+                rememberKnownLeftover({entity: 'listing', id: m.id, name: m.name, bug: LISTING_KEPT_BUG, why: listingKeptWhy(now), spec: this.spec, at});
+                leftovers.push({entity: 'listing', id: m.id, name: m.name, why: `${LISTING_KEPT_BUG} (${listingKeptWhy(now)})`});
+                continue;
             }
+            // remove() counts a record as removed only when it is read gone (the QA person, 2026-12-30/31): still there after the
+            // server's ok → the STOP below; the read not answering → „опитано, непотвърдено“: a known leftover „мрежа, не се брои“
+            // (remove() filed it), 002 removes it
             const gone = await this.api.remove(m.entity, m.id);
             if (gone.ok) continue;
+            if (gone.unconfirmed) { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: gone.message || 'опитано, непотвърдено — мрежа, не се брои'}); continue; }
+            // the server's limit of requests (HTTP 429) is the network, not a refusal (the QA person, 2026-12-30): the record stays in
+            // the manifest and 002 removes it — named in the report, never a STOP
+            if (/HTTP 429|Too Many Requests/i.test(gone.message || '')) { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: `${gone.message} — мрежа, не се брои; 002 го трие`}); continue; }
             // a tag is given back by the listings and reservations before it (their cleanup above): a relation left is a STOP
             if (/relation/i.test(gone.message || '') && m.entity !== 'listingTag') { leftovers.push({entity: m.entity, id: m.id, name: m.name, why: gone.message || ''}); continue; }
             throw new Error(`STOP — ${m.entity} "${m.name}" (${m.id}) could not be removed at ${at}: ${gone.message}. Not retried.`);
@@ -269,5 +310,7 @@ export class Seed {
 /** The known leftovers of a spec, named in its report (an annotation per record). */
 export const reportLeftovers = (testInfo: {annotations: {type: string; description?: string}[]}, leftovers: Leftover[]) => {
     for (const l of leftovers)
-        testInfo.annotations.push({type: 'известен остатък', description: `${l.entity} „${l.name}“ (${l.id}) — ${l.why}; остава в списъка на създадените — 002 го опитва отново (отказ → известен остатък)`});
+        testInfo.annotations.push({type: 'известен остатък', description: l.entity === 'listing'
+            ? `listing „${l.name}“ (${l.id}) — ${l.why}; архивирана, не се трие — 002 само проверява, че е още архивирана`
+            : `${l.entity} „${l.name}“ (${l.id}) — ${l.why}; остава в списъка на създадените — 002 го опитва отново (отказ → известен остатък)`});
 };

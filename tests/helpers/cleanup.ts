@@ -2,6 +2,7 @@ import {ApiHelper} from './api';
 import {activeTenant, adminCredentials, CONFIG, superAdminCredentials} from './env';
 import {forgetCreated, forgetKnownLeftover, readKnownLeftovers, readManifest, readState, rememberKnownLeftover, resetManifest, writeState} from './state';
 import {isQaPersona} from '../fixtures/users';
+import {archiveOurListing, LISTING_KEPT_BUG, listingKeptWhy, Seed} from './seed';
 
 /**
  * Before a run: everything the PREVIOUS run created in the QA account is removed, and the removal is verified — a
@@ -13,6 +14,10 @@ import {isQaPersona} from '../fixtures/users';
  *  1. the manifest `.qa/created.json`: every record a spec registered („QA …“) is deleted by id (as the administrator, then
  *     as the super administrator), newest entity first — the suite's test people excepted (kept, reused by 100);
  *  2. the known leftovers (`.qa/known-leftovers.json`): each tried once more, named with its bug when still refused.
+ * A LISTING is never sent to DELETE (the QA person, 2026-12-29/30 — 1.0.123 refuses an account's DELETE of a listing, and the
+ * rules forbid deleting one, also as the super administrator): one of the manifest is archived when it is not yet (as the
+ * administrator, every step checked — else a STOP) and becomes a known leftover; a known leftover listing is only checked to be
+ * still archived — one that is not is a STOP (nothing written).
  * (Until 2026-12-21 every request of the suite carried `x-demo-data` and the server stamped our records `demo: true`; the
  * header is gone — our records are apart from the demo data.)
  * The QA account and its administrator SURVIVE; only the suite's records go.
@@ -41,6 +46,37 @@ const leftoverBug = (entity: string, record: any, reason?: string): string =>
     (reason && LEFTOVER_BUGS[reason])
     || (entity === 'reservation' ? 'без бъг — резервация не се изтрива по правилата (отменя се)' : '')
     || `без бъг — нова причина${reason ? ` (${reason})` : ''}, за преглед от QA`;
+
+/** A reservation of ours that is not cancelled, the stay already ended: the application refuses its cancel („This stay ended on …
+ *  and can no longer be cancelled … marked as a no-show“) — recorded, NEVER marked no-show (the QA person, 2026-12-30). */
+export const ENDED_STAY_BUG = 'свършил престой не се отменя (приложението предлага no-show); чака програмиста';
+const stayEnded = (r: any): boolean => !!r?.checkOut && new Date(String(r.checkOut)).getTime() <= Date.now();
+
+/**
+ * The safety net for OUR reservation that a spec left NOT cancelled (a test cut by its timeout, a stopped trial — RES-2026-00032 of
+ * 2026-12-22): cancelled here under the very guards of `Seed` (registered by the suite, Direct, guest `@hostify-qa.test`, nothing
+ * paid, automations off — a guard that fails is a STOP, nothing pressed); a stay that already ended is not cancelled (the app
+ * refuses it) but recorded as a known leftover. Returns the record read back, or null when nothing was done (already cancelled).
+ */
+async function cancelOurReservation(admin: ApiHelper | null, entity: string, id: string, name: string, spec: string, log: (line: string) => void): Promise<'cancelled' | 'ended' | null> {
+    if (entity !== 'reservation') return null;
+    if (!admin) throw new Error(`STOP [cleanup] our reservation ${id} („${name}“) needs its state read and there is no administrator session — nothing done, tell the QA person.`);
+    const r: any = await admin.read('reservation', id);
+    if (!r || r.status === 'cancelled') return null;
+    const at = new Date().toISOString();
+    if (stayEnded(r)) {
+        rememberKnownLeftover({entity, id, name, bug: ENDED_STAY_BUG, why: `status ${r.status}, check-out ${String(r.checkOut).slice(0, 10)}, paid ${Number(r.amountPaid?.value ?? r.amountPaid ?? 0)} — not cancelled, no no-show`, spec, at});
+        log(`[cleanup] наша резервация ${r.code || id} („${name}“) — неотменена, престоят е свършил (${String(r.checkOut).slice(0, 10)}) → известен остатък, ${ENDED_STAY_BUG}`);
+        return 'ended';
+    }
+    const seed = new Seed(admin, spec || '002');
+    seed.takeOver('reservation', id, name);
+    const after = await seed.cancel(id, 'QA cleanup — left not cancelled by an earlier run');   // the guards of Seed.mayCancel → STOP when one fails
+    if (after?.status !== 'cancelled')
+        throw new Error(`STOP [cleanup] our reservation ${r.code || id} („${name}“) is not cancelled after its cancel at ${at} (status ${after?.status}) — not retried, tell the QA person.`);
+    log(`[cleanup] наша резервация ${r.code || id} („${name}“) — беше ${r.status}, отменена сега при проверките на Seed`);
+    return 'cancelled';
+}
 
 export async function cleanupPreviousRun(log: (line: string) => void = console.log): Promise<CleanupReport> {
     const report: CleanupReport = {tenantId: null, demoCountBefore: 0, manifestDeleted: 0, manifestFailed: [], notes: []};
@@ -89,9 +125,34 @@ export async function cleanupPreviousRun(log: (line: string) => void = console.l
                 const still = await superAdmin.read(entity, record.id);
                 if (!still) continue;
                 if (persona(entity, still)) { personasKept.push(record.name); continue; }
-                let answer: {ok: boolean; message?: string; reason?: string} = admin ? await admin.remove(entity, record.id) : {ok: false, message: 'no administrator session'};
-                if (!answer.ok) answer = await superAdmin.remove(entity, record.id);
+                // a listing: archived (when not yet) and kept — NEVER a DELETE, neither as the administrator nor as the super
+                // administrator (the QA person, 2026-12-29/30)
+                if (entity === 'listing') {
+                    const at = new Date().toISOString();
+                    let now: any = still;
+                    if (still?.status !== 'archived') {
+                        if (!admin) throw new Error(`STOP [cleanup] our listing/${record.id} („${record.name}“) is not archived (status ${still?.status}) and there is no administrator session to archive it at ${at} — nothing written, tell the QA person.`);
+                        now = await archiveOurListing(admin, record.id, record.name);
+                        log(`[cleanup] наша обява listing/${record.id} („${record.name}“) — архивирана сега (беше ${still?.status})`);
+                    }
+                    rememberKnownLeftover({entity, id: record.id, name: record.name, bug: LISTING_KEPT_BUG, why: listingKeptWhy(now), spec: (record as any).spec || '', at});
+                    filedNow.add(`${entity}/${record.id}`);
+                    log(`[cleanup] наша обява listing/${record.id} („${record.name}“) — архивирана, не се трие → известен остатък, ${LISTING_KEPT_BUG}`);
+                    continue;
+                }
+                // a reservation of ours left NOT cancelled → cancelled under the guards of Seed, or recorded when its stay ended
+                if (entity === 'reservation' && (await cancelOurReservation(admin, entity, record.id, record.name, (record as any).spec || '', log)) === 'ended') {
+                    filedNow.add(`${entity}/${record.id}`);
+                    continue;
+                }
+                // remove() reads the record back (the QA person, 2026-12-30/31): the server's ok with the record still there is a
+                // STOP — not retried as the super administrator; a read that does not answer is „опитано, непотвърдено“ — a known
+                // leftover „мрежа, не се брои“ (remove() filed it), tried again by the next cleanup (the QA person, 2026-12-31)
+                let answer: {ok: boolean; message?: string; reason?: string; stillThere?: boolean; unconfirmed?: boolean} = admin ? await admin.remove(entity, record.id) : {ok: false, message: 'no administrator session'};
+                if (!answer.ok && !answer.stillThere && !answer.unconfirmed) answer = await superAdmin.remove(entity, record.id);
                 if (answer.ok) { report.manifestDeleted++; continue; }
+                if (answer.stillThere) throw new Error(`STOP [cleanup] our ${entity}/${record.id} („${record.name}“): ${answer.message} at ${new Date().toISOString()} — nothing retried, tell the QA person.`);
+                if (answer.unconfirmed) { filedNow.add(`${entity}/${record.id}`); log(`[cleanup] ${entity}/${record.id} („${record.name}“) — ${answer.message}`); continue; }
                 report.manifestFailed.push({entity, id: record.id, message: answer.message || 'refused'});
                 // a record of ours the application refuses to remove → a KNOWN LEFTOVER with its reason and bug; 002 goes on
                 // (the QA person, 2026-12-21: no demo-data wipe takes them away any more). A person still ACTIVE is a STOP.
@@ -112,8 +173,35 @@ export async function cleanupPreviousRun(log: (line: string) => void = console.l
             if (filedNow.has(`${l.entity}/${l.id}`)) { known.add(`${l.entity}/${l.id}`); report.notes.push(`known leftover ${l.entity}/${l.id} (${l.name}) — ${l.bug} (new)`); continue; }
             const still = await superAdmin.read(l.entity, l.id);
             if (!still) { forgetKnownLeftover(l.entity, l.id); log(`[cleanup] известен остатък ${l.entity}/${l.id} (${l.name}) вече го няма — махнат от списъка`); continue; }
-            const answer = admin ? await admin.remove(l.entity, l.id) : {ok: false, message: 'no administrator session'};
-            if (answer.ok) { forgetKnownLeftover(l.entity, l.id); log(`[cleanup] известен остатък ${l.entity}/${l.id} (${l.name}) — изтриването мина сега (${l.bug}); махнат от списъка`); continue; }
+            // a known leftover LISTING: no DELETE tried any more (the server refuses it — the QA person, 2026-12-30); only checked
+            // to be still archived — one that is not is a STOP, nothing written
+            if (l.entity === 'listing') {
+                if (still?.status !== 'archived')
+                    throw new Error(`STOP [cleanup] the known leftover listing/${l.id} (${l.name}) is not archived (status ${still?.status}) — filed by spec ${l.spec} on ${l.at}. Nothing written, nothing deleted — tell the QA person.`);
+                if (l.bug !== LISTING_KEPT_BUG) rememberKnownLeftover({...l, bug: LISTING_KEPT_BUG, why: listingKeptWhy(still)});
+                known.add(`${l.entity}/${l.id}`);
+                report.notes.push(`known leftover listing/${l.id} (${l.name}) — ${LISTING_KEPT_BUG}; still archived`);
+                continue;
+            }
+            // a known leftover CONVERSATION: no DELETE tried any more — only read, still there (the QA person, 2026-12-30: the server
+            // keeps it for its `hostify-inbox_cycle` link, and the message guard, which knows only the manifest, refused 002's
+            // DELETE of it — a brake; the guard is not changed)
+            if (l.entity === 'inboxThread') {
+                known.add(`${l.entity}/${l.id}`);
+                log(`[cleanup] известен остатък inboxThread/${l.id} (${l.name}) — още е там (прочетен); не се трие — ${l.bug}`);
+                report.notes.push(`known leftover inboxThread/${l.id} (${l.name}) — ${l.bug}; still there, no DELETE`);
+                continue;
+            }
+            // a known leftover reservation still NOT cancelled → cancelled under the guards of Seed, or kept when its stay ended
+            if (l.entity === 'reservation' && (await cancelOurReservation(admin, l.entity, l.id, l.name, l.spec, log)) === 'ended') {
+                known.add(`${l.entity}/${l.id}`);
+                report.notes.push(`known leftover reservation/${l.id} (${l.name}) — ${ENDED_STAY_BUG}`);
+                continue;
+            }
+            const answer: {ok: boolean; message?: string; stillThere?: boolean; unconfirmed?: boolean} = admin ? await admin.remove(l.entity, l.id) : {ok: false, message: 'no administrator session'};
+            // „мина“ only when read gone (remove() reads it back — the QA person, 2026-12-30/31)
+            if (answer.ok) { forgetKnownLeftover(l.entity, l.id); log(`[cleanup] известен остатък ${l.entity}/${l.id} (${l.name}) — изтрит сега, прочетено (${l.bug}); махнат от списъка`); continue; }
+            if (answer.stillThere) throw new Error(`STOP [cleanup] the known leftover ${l.entity}/${l.id} (${l.name}): ${answer.message} at ${new Date().toISOString()} — nothing retried, tell the QA person.`);
             if (l.entity === 'user' && still?.userStatus === 'active')
                 throw new Error(`STOP [cleanup] the known leftover user/${l.id} (${l.name}, ${l.bug}) is ACTIVE again — it was deactivated by spec ${l.spec} on ${l.at}. Nothing changed — tell the QA person.`);
             known.add(`${l.entity}/${l.id}`);
@@ -165,7 +253,8 @@ export async function cleanupSpecRecords(api: ApiHelper, entity: string, spec: s
         seen.add(record.id);
         if (!(await api.read(entity, record.id))) continue;
         const answer = await api.remove(entity, record.id);
-        if (!answer.ok) throw new Error(`[cleanup ${spec}] ${entity} "${record.name}" (${record.id}) could not be removed: ${answer.message}`);
+        if (!answer.ok && !answer.unconfirmed) throw new Error(`[cleanup ${spec}] ${entity} "${record.name}" (${record.id}) could not be removed: ${answer.message}`);
+        if (answer.unconfirmed) { log(`[cleanup ${spec}] ${entity} "${record.name}" (${record.id}) — ${answer.message}`); continue; }
         deleted++;
     }
     forgetCreated(entity, spec);

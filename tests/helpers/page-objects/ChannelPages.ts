@@ -26,10 +26,21 @@ export class ChannelPages extends BasePage {
     /** Opens a page and lets it finish reading: a grid read cut short by the next page's navigation is logged by the
      *  client as `Grid read failed … error: -200` (2026-11-16, the booking agent's channel pages). */
     async open(path: string) {
+        // the page being left finishes its reads first: Channel accounts fires a second grid read that a quick goto cuts, and the
+        // app logs it as „Grid read failed … Failed to fetch“ (103, the night of 2026-12-21 and the trial of 2026-12-22)
+        if (this.page.url().includes('/app/')) await this.settle();
         await this.goto(path);
         await this.dismissDemoNotice();
         await this.waitForSpinners();
         await this.page.waitForLoadState('networkidle', {timeout: 15_000}).catch(() => undefined);
+    }
+
+    /** Lets the page finish its reads before the test ends: a grid read cut by the closing page is logged by the app as
+     *  „Grid read failed … Failed to fetch“ (103 on the night of 2026-12-21 — the admin's last page closed mid-read). */
+    async settle() {
+        await this.waitForSpinners();
+        await this.page.waitForLoadState('networkidle', {timeout: 15_000}).catch(() => undefined);
+        await this.page.waitForTimeout(1500);
     }
 
     /** Channels › Overview: one tile per booking site (`channels-hub-<site>`) — a disabled tile cannot be connected. */
@@ -43,6 +54,23 @@ export class ChannelPages extends BasePage {
         let n = 0;
         for (const tile of await this.hubTiles.all()) if (await tile.isEnabled()) n++;
         return n;
+    }
+
+    /** The enabled tiles of Overview split in two (the look of 2026-12-21, 1.0.101): a site ALREADY connected („Connected
+     *  Airbnb“ — the demo data of the account hold three) opens that connection and is enabled even for the booking agent;
+     *  `connectable` counts only the tiles that would connect a NEW site. The tile's logo (`channels-hub-logo`, one per tile)
+     *  is left out of both. Nothing is clicked. */
+    async hubTilesSplit(): Promise<{connectable: number; connected: string[]}> {
+        let connectable = 0;
+        const connected: string[] = [];
+        for (const tile of await this.hubTiles.all()) {
+            const id = (await tile.getAttribute('data-test')) || '';
+            if (id === 'channels-hub-logo' || !(await tile.isEnabled())) continue;
+            const text = (await tile.innerText()).replace(/\s+/g, ' ').trim();
+            if (/^Connected\b/i.test(text)) connected.push(id.replace('channels-hub-', ''));
+            else connectable++;
+        }
+        return {connectable, connected};
     }
 
     /** Channels › Channel accounts › "Connect a channel". */

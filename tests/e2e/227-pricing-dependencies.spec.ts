@@ -106,7 +106,7 @@ test.describe('227 pricing › dependencies', () => {
         try {
             if (id) {
                 const gone = await adminApi.remove(ENTITY, id);
-                if (!gone.ok) throw new Error(`STOP — pricingDependency ${id} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — pricingDependency ${id} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
             reportLeftovers(testInfo, await seed.cleanup());
             const after = (await adminApi.search<any>(ENTITY, {size: 500})).map(d => String(d.id));

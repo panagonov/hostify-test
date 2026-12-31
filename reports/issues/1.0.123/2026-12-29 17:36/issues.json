@@ -1,0 +1,62 @@
+[
+  {
+    "signature": "100-settings-users.spec.ts|100-settings-users.spec.ts › 100 settings › users › every column sorts and filters; the item page of a user opens with its tabs|Error: the record page is white, not grey|",
+    "spec": "100-settings-users",
+    "title": "100-settings-users.spec.ts › 100 settings › users › every column sorts and filters; the item page of a user opens with its tabs",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: manager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › revenueManager › revenueManager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: revenueManager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › revenueManager › revenueManager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › bookingAgent › bookingAgent: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: bookingAgent: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › bookingAgent › bookingAgent: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: accountant: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › teamSupervisor › teamSupervisor: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: teamSupervisor: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › teamSupervisor › teamSupervisor: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › housekeeper › housekeeper: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: housekeeper: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › housekeeper › housekeeper: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › maintenanceTechnician › maintenanceTechnician: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: maintenanceTechnician: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › maintenanceTechnician › maintenanceTechnician: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "110-settings-listing-tags.spec.ts|110-settings-listing-tags.spec.ts › 110 settings › listing tags › every column sorts and filters; the item page opens with its tabs|Error: the record page is white, not grey|",
+    "spec": "110-settings-listing-tags",
+    "title": "110-settings-listing-tags.spec.ts › 110 settings › listing tags › every column sorts and filters; the item page opens with its tabs",
+    "since": "2026-12-29 17:36"
+  },
+  {
+    "signature": "210-listing-buildings.spec.ts|210-listing-buildings.spec.ts › 210 listings › buildings › the link: our building given to a unit of our listing through the unit's form; removed|Error: STOP — listing \"QA Building Listing #-#\" (d#a#-a4c7-4de8-b#b-#da#ec#) could not be removed at #-#-#T#:#:#.#Z: Access denied. Not retried.|",
+    "spec": "210-listing-buildings",
+    "title": "210-listing-buildings.spec.ts › 210 listings › buildings › the link: our building given to a unit of our listing through the unit's form; removed",
+    "since": "2026-12-29 17:36"
+  }
+]

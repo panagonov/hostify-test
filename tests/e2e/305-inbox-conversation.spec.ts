@@ -139,6 +139,7 @@ test.describe('305 inbox › a conversation with our guest', () => {
             for (const e of extra.reverse()) {
                 const gone = await adminApi.remove(e.entity, e.id);
                 if (gone.ok) continue;
+                if (gone.unconfirmed) { leftovers.push({...e, why: gone.message || ''}); continue; }
                 if (/relation/i.test(gone.message || '')) { leftovers.push({...e, why: gone.message || ''}); continue; }
                 // a tag on a conversation is DEACTIVATED instead of deleted (1.0.36) — checked as a function: the message and
                 // Inactive; a known leftover the demo wipe of 002 removes (the QA person, 2026-11-27)

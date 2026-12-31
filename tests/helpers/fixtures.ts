@@ -5,6 +5,7 @@ import {ConsoleCollector, assertClean} from './console';
 import {activeTenant, adminCredentials, superAdminCredentials, usersPassword} from './env';
 import {LoginPage} from './page-objects/LoginPage';
 import {GridStateGuard, sharedPages} from './gridState';
+import {closeSharedSessions, sharedSession} from './sessions';
 import {platformMask, PLATFORM_MASK_COLOR} from './probe';
 import {QA_USERS, type QaRole} from '../fixtures/users';
 
@@ -16,7 +17,8 @@ import {QA_USERS, type QaRole} from '../fixtures/users';
  *   was said (tests/helpers/console.ts). A journey never ends green over a red console.
  * - `signInAs`: the LOGIN FORM, as a person does it — `superAdmin`, `admin` (the QA account's administrator) or any role
  *   of tests/fixtures/users.ts (`manager`, `housekeeper` …), the people spec 100 creates.
- * - `superAdminApi` / `adminApi`: API sessions for setup and verification (counts, ids, pinning flags).
+ * - `superAdminApi` / `adminApi`: API sessions for setup and verification (counts, ids, pinning flags) — ONE per spec, shared by
+ *   its tests (sessions.ts; the QA person, 2026-12-31); the spec's end writes how many sign-ins it made.
  */
 export type SignInWho = 'superAdmin' | QaRole;
 
@@ -30,9 +32,17 @@ export const credentialsOf = (who: SignInWho): {email: string; password: string}
 interface Fixtures {
     qaConsole: ConsoleCollector
     signInAs: (who: SignInWho) => Promise<void>
+}
+
+/** Worker = spec (the runner starts Playwright per spec): the API sessions live through all its tests. */
+interface WorkerFixtures {
+    apiSessions: void
     superAdminApi: ApiHelper
     adminApi: ApiHelper
 }
+
+/** Sign-ins through the form in this spec — written at its end next to the API ones. */
+let formLogins = 0;
 
 /**
  * The screenshot of a failed test (Playwright's own is off in playwright.config.ts): the page as the test left it,
@@ -56,7 +66,7 @@ const signedInIds = new Map<string, SignInWho>();
 /** The header's update notice handler of each page — one per page, writing into the test that is running. */
 const updateNoticeOf = new WeakMap<import('@playwright/test').Page, {testInfo: import('@playwright/test').TestInfo; seen: boolean}>();
 
-export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}>({
+export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}, WorkerFixtures>({
     // channels and plugins: look, never act; the plan and the payment: never (absolute, channel-guard.ts) — such a write
     // is aborted and the test fails
     channelGuard: [async ({context}, use, testInfo) => {
@@ -97,7 +107,8 @@ export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}
             // the QA account's people only: never the super administrator (the platform's console, not the QA account)
             if (!who || who === 'superAdmin') return null;
             const {email, password} = credentialsOf(who);
-            return ApiHelper.login(email, password);
+            // the person's session of this spec — no new sign-in for every test (sessions.ts)
+            return sharedSession(email, password);
         }).catch(e => testInfo.annotations.push({type: 'личните настройки', description: `НЕ е върнато: ${String(e?.message || e).slice(0, 200)}`}));
     }, {auto: true}],
 
@@ -159,6 +170,7 @@ export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}
             const {email, password} = credentialsOf(who);
             signedIn.who = who;
             signedIn.email = email;
+            formLogins++;
             const login = new LoginPage(page);
             await login.navigate();
             await login.login(email, password);
@@ -167,19 +179,24 @@ export const test = base.extend<Fixtures & {channelGuard: void; gridState: void}
         });
     },
 
-    superAdminApi: async ({}, use) => {
-        const {email, password} = superAdminCredentials();
-        const api = await ApiHelper.login(email, password);
-        await use(api);
-        await api.dispose();
-    },
+    // the spec's end: its shared API sessions closed, and how many sign-ins it made (the QA person, 2026-12-31)
+    apiSessions: [async ({}, use) => {
+        await use();
+        console.log(`[входове] в спека: през API ${ApiHelper.logins}, през формата ${formLogins}`);
+        await closeSharedSessions();
+    }, {scope: 'worker', auto: true}],
 
-    adminApi: async ({}, use) => {
+    superAdminApi: [async ({apiSessions}, use) => {
+        void apiSessions;
+        const {email, password} = superAdminCredentials();
+        await use(await sharedSession(email, password));
+    }, {scope: 'worker'}],
+
+    adminApi: [async ({apiSessions}, use) => {
+        void apiSessions;
         const {email, password} = adminCredentials();
-        const api = await ApiHelper.login(email, password);
-        await use(api);
-        await api.dispose();
-    }
+        await use(await sharedSession(email, password));
+    }, {scope: 'worker'}]
 });
 
 export {expect};

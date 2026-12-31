@@ -54,6 +54,17 @@ export class ListingRecord extends BasePage {
         await expect(this.saveButton, `the section „${name}“ is in edit`).toBeVisible({timeout: 15_000});
     }
 
+    /** Seasonal policy tab, in edit (the look of 2026-12-31, v1.0.133): „Add seasonal period“ adds a period whose fields carry
+     *  `data-test="<index>,<field>"` — policy (* Cancellation policy), fromDate / tillDate (* From / Till (check-in)),
+     *  seasonalStatus, channels (opens with Airbnb + Direct), note. GAP: the add button and a period's remove have no data-test. */
+    get addSeasonalPeriod(): Locator {
+        return this.page.getByRole('button', {name: /Add seasonal period\s*$/}).first();
+    }
+
+    seasonalField(index: number, field: string): Locator {
+        return this.page.locator(`[data-test="${index},${field}"]`).first();
+    }
+
     /** A content tab's Edit (Rooms, Descriptions, Fees, Seasonal policy). */
     async editContent() {
         await this.contentEdit.click();

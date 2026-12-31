@@ -21,6 +21,10 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
  * Remove deletes the draft — the API no longer has it.
  * NEVER (CLAUDE.md — Finance): a status but Draft, Issue, send, e-mail, pay, annul — every such request is refused in the
  * browser and is a STOP.
+ * The ISSUER (decision A, the QA person 2026-12-29/30): the account's DEMO management company — only picked in our draft, never
+ * edited. Its invoice series' „next number“ is read before the draft and after every step (saved, edited, removed): a draft must
+ * not take a number of the fiscal series — a change is a STOP: the test stops at once and does NOTHING more (the draft and the
+ * guest are left, the QA person is told).
  * Creates: guest ×1 (API; removed or a known leftover), invoice ×1 (a draft; removed). Needs: 003 green.
  */
 const SPEC = '320';
@@ -28,6 +32,21 @@ const LINE = `QA Invoice Line ${RUN_TAG}`;
 // what a draft must never become or do
 const NEVER = /\/api\/[^?]*(send|pay|issue|annul|finaliz|email|sms|reversal|charge)/i;
 const NEVER_STATUS = /"status"\s*:\s*"(issued|pendingApproval|reversal)"/i;
+
+/** The demo management company (the issuer of decision A) and its invoice series, READ only. */
+async function demoIssuer(api: import('../helpers/api').ApiHelper): Promise<{id: string; name: string; seriesId: string}> {
+    const issuers = (await api.search<any>('company', {size: 100})).filter(c => c.demo === true && c.companyType === 'managementCompany' && c.active !== false);
+    expect(issuers.length, 'exactly one demo management company (the issuer of decision A)').toBe(1);
+    const series = (await api.search<any>('fiscalSeries', {size: 200})).filter(x => String(x.company?.id ?? x.company) === issuers[0].id && x.documentType === 'invoice' && x.active !== false);
+    expect(series.length, `one active invoice series of the demo issuer`).toBe(1);
+    return {id: issuers[0].id, name: String(issuers[0].name), seriesId: series[0].id};
+}
+/** The series' counters — what an issued document would move. */
+const counters = async (api: import('../helpers/api').ApiHelper, seriesId: string): Promise<string> => {
+    const x: any = await api.read('fiscalSeries', seriesId);
+    return JSON.stringify({nextNumber: x?.nextNumber ?? null, lastIssuedNumber: x?.lastIssuedNumber ?? null, lastIssueDate: x?.lastIssueDate ?? null});
+};
+class SeriesStop extends Error {}
 
 test.describe('320 finance › invoices', () => {
     test.setTimeout(420_000);
@@ -44,9 +63,19 @@ test.describe('320 finance › invoices', () => {
             return route.fallback();
         });
         let invoiceId = '';
+        let ourGuest: {id: string; name: string} | null = null;
         let first: unknown = null;
+        const issuer = await demoIssuer(adminApi);
+        const before = await counters(adminApi, issuer.seriesId);
+        testInfo.annotations.push({type: 'серия на издателя преди', description: before});
+        // after every step: the series of the demo issuer must not move (decision A) — a change is a STOP, nothing more is done
+        const seriesUnmoved = async (step: string) => {
+            const now = await counters(adminApi, issuer.seriesId);
+            if (now !== before) throw new SeriesStop(`STOP — the invoice series of the demo issuer moved after „${step}“ at ${new Date().toISOString()}: before ${before}, now ${now}. Nothing more is done (the draft ${invoiceId || '?'} and the guest are left) — tell the QA person.`);
+        };
         try {
             const guest = await seed.guest('QA G4 Invoice', `Guest ${RUN_TAG}`, `qa.g4.invoice.${RUN_TAG}@hostify-qa.test`);
+            ourGuest = {id: guest.id, name: guest.name};
             await signInAs('admin');
             const grid = new GridPage(page, 'invoice');
             const inv = new InvoicePage(page);
@@ -82,7 +111,7 @@ test.describe('320 finance › invoices', () => {
                 // the Issuer is required since the fix of QA-564: the permanent company „QA Issuer“ the developer creates (the
                 // suite never creates one — the QA person, 2026-12-05); red „чака фирма-издател“ until it exists. Picked BEFORE the
                 // client, because a change of one party empties the other (trials 2026-12-05)
-                testInfo.annotations.push({type: 'Issuer', description: await inv.pickIssuer()});
+                testInfo.annotations.push({type: 'Issuer', description: await inv.pickIssuer(issuer.name)});
                 await inv.pickClient(guest.name);
                 await inv.save.click();
                 await expect(inv.title, 'the form closes after the save').toBeHidden({timeout: 30_000});
@@ -90,10 +119,12 @@ test.describe('320 finance › invoices', () => {
                 const row = grid.row(guest.name);
                 await expect(row, 'the invoice of our guest in the grid').toBeVisible({timeout: 30_000});
                 await expect(row, 'a Draft').toContainText('Draft');
-                const mine = (await adminApi.search<any>('invoice', {size: 50})).filter(d => (d.toCompany?.id || d.toCompany) === guest.id);
+                // by our guest's name — the account holds 200+ demo invoices: never „among the first 50“ (the trial of 2026-12-30)
+                const mine = (await adminApi.search<any>('invoice', {searchTerm: guest.name, size: 20})).filter(d => (d.toCompany?.id || d.toCompany) === guest.id);
                 expect(mine.length, 'one invoice of our guest in the API').toBe(1);
                 invoiceId = mine[0].id;
                 rememberCreated('invoice', {id: invoiceId, name: `invoice of ${guest.name}`}, SPEC);
+                await seriesUnmoved('the draft saved');
             });
 
             await test.step('read back through the API: a draft of our guest with the line and 100', async () => {
@@ -120,6 +151,7 @@ test.describe('320 finance › invoices', () => {
                 const localDay = (v: unknown) => v ? new Date(String(v)).toLocaleDateString('sv-SE') : '';
                 await expect.poll(async () => localDay((await adminApi.read<any>('invoice', invoiceId))?.overdueDate), {message: 'the overdue date in the API', timeout: 30_000}).toBe(when);
                 expect((await adminApi.read<any>('invoice', invoiceId))?.status, 'still a draft after the edit').toBe('draft');
+                await seriesUnmoved('the draft edited');
             });
 
             await test.step('Remove: the draft is deleted; the API no longer has it', async () => {
@@ -128,18 +160,29 @@ test.describe('320 finance › invoices', () => {
                 await expect(grid.row(guest.name), 'the draft left the grid').toBeHidden({timeout: 30_000});
                 await expect.poll(async () => !!(await adminApi.read('invoice', invoiceId)), {message: 'the draft is gone from the API', timeout: 30_000}).toBe(false);
                 invoiceId = '';
+                await seriesUnmoved('the draft removed');
                 await grid.clearFilters();
             });
             expect(stopped, 'STOP — nothing was issued, sent, paid or annulled').toEqual([]);
         } catch (e) {
             first = e;
         }
+        // the series moved: NOTHING more (the QA person, 2026-12-30) — no remove, no cleanup; she decides
+        if (first instanceof SeriesStop) throw first;
         try {
             const leftovers = [];
+            // a draft saved but not yet found (the test failed between the save and the read): looked up by our guest — a DRAFT
+            // of our guest only (the trial of 2026-12-30 left one so)
+            if (!invoiceId && ourGuest) {
+                const left = (await adminApi.search<any>('invoice', {searchTerm: ourGuest.name, size: 20}))
+                    .filter(d => String(d.toCompany?.id ?? d.toCompany) === ourGuest!.id && d.status === 'draft' && !d.number);
+                if (left.length === 1) invoiceId = left[0].id;
+                else if (left.length > 1) throw new Error(`STOP — ${left.length} drafts of our guest ${ourGuest.name} at ${new Date().toISOString()} — one was expected; nothing removed.`);
+            }
             // a draft left by a failure: removed once (a draft can be removed); a refusal is a STOP
             if (invoiceId) {
                 const gone = await adminApi.remove('invoice', invoiceId);
-                if (!gone.ok) throw new Error(`STOP — the draft invoice (${invoiceId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — the draft invoice (${invoiceId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
             leftovers.push(...await seed.cleanup());
             reportLeftovers(testInfo, leftovers);
@@ -147,6 +190,10 @@ test.describe('320 finance › invoices', () => {
             if (!first) first = e;
             else testInfo.annotations.push({type: 'почистване', description: String((e as Error)?.message || e).slice(0, 500)});
         }
+        // the last read of the series, after the cleanup too: a move is a STOP above any other failure
+        const after = await counters(adminApi, issuer.seriesId);
+        testInfo.annotations.push({type: 'серия на издателя след', description: after});
+        if (after !== before) throw new Error(`STOP — the invoice series of the demo issuer moved during 320 (seen after the cleanup, ${new Date().toISOString()}): before ${before}, now ${after} — tell the QA person.`);
         if (first) throw first;
     });
 

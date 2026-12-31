@@ -64,7 +64,7 @@ test.describe('242 reservations › alterations', () => {
         } finally {
             if (altId) {
                 const gone = await adminApi.remove(ENTITY, altId);
-                if (!gone.ok) throw new Error(`STOP — reservationAlteration ${altId} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — reservationAlteration ${altId} could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
             reportLeftovers(testInfo, await seed.cleanup());
         }

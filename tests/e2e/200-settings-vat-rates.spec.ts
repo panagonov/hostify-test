@@ -66,7 +66,7 @@ test.describe('200 settings › vat rates', () => {
                 const saved = (await adminApi.search<any>(ENTITY, {searchTerm: name, size: 10})).filter(r => r.name === name);
                 for (const r of saved) {
                     const gone = await adminApi.remove(ENTITY, r.id);
-                    if (!gone.ok) throw new Error(`STOP — the VAT rate „${name}“ (${r.id}) saved with −5 % was not removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                    if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — the VAT rate „${name}“ (${r.id}) saved with −5 % was not removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
                 }
                 testInfo.annotations.push({type: 'записан', description: `VAT „${name}“ с −5 % е записан от сървъра (${saved.map(r => r.id).join(', ') || 'не се намери'}) — изтрит веднага през API`});
                 throw new Error(`a VAT rate of −5 % was saved by the server (removed at once through the API)`);

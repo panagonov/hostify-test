@@ -23,17 +23,21 @@ export interface Stay {
     thisMonth: boolean
 }
 
-/** The days from today to the check-in: the 3 nights in the current month when they fit after today, else in the next one. */
-export const stayStart = (today = new Date()): {inDays: number; thisMonth: boolean} => {
+/** The days from today to the check-in: the 3 nights in the current month when they fit after today, else in the next one.
+ *  `fromToday` (402, the QA person 2026-12-29): the stay starts TODAY when its nights fit in the month from today on — the
+ *  Overview's „This month“ is compared on more days of the month; when even so they do not fit, `thisMonth` is false and the
+ *  spec SKIPS its comparison (never a pass). */
+export const stayStart = (today = new Date(), opts: {fromToday?: boolean} = {}): {inDays: number; thisMonth: boolean} => {
     const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     const left = last - today.getDate(); // days after today in this month
+    if (opts.fromToday && left >= NIGHTS - 1) return {inDays: 0, thisMonth: true};
     if (left >= NIGHTS + 1) return {inDays: 1, thisMonth: true};
     return {inDays: left + 2, thisMonth: false};
 };
 
 /** Our listing, guest and reservation of 3 nights at 100 € (API), named for the spec. */
-export async function seedStay(seed: Seed, label: string): Promise<Stay> {
-    const {inDays, thisMonth} = stayStart();
+export async function seedStay(seed: Seed, label: string, opts: {fromToday?: boolean} = {}): Promise<Stay> {
+    const {inDays, thisMonth} = stayStart(new Date(), opts);
     const listing = await seed.listing(`QA G6 ${label} Listing ${RUN_TAG}`, {price: PRICE, activate: true});
     const mark = `${label}${RUN_TAG}`.toLowerCase().replace(/[^a-z0-9]/g, '');
     const guest = await seed.guest(`QA G6 ${label}`, `Guest ${RUN_TAG}`, `qa.g6.${mark}@hostify-qa.test`);

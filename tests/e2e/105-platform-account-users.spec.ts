@@ -5,7 +5,7 @@ import {TenantsPage} from '../helpers/page-objects/PlatformAdminPages';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {checkGridLayout, checkItemTabs} from '../helpers/checks';
 import {activeTenant} from '../helpers/env';
-import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER, isSupportStaff} from '../fixtures/users';
+import {USERS_WITHOUT_LISTINGS, QA_INVITED_USER, isSupportStaff, isOfAccount} from '../fixtures/users';
 
 /**
  * 105 — Platform Admin › Accounts › QA Automation › Users: the account's people (1.0.7).
@@ -63,6 +63,9 @@ test.describe('105 platform › account › users', () => {
             // super administrator's view of this tab held "QA Automation" (QA-90, 2026-11-10). A search text lists by
             // relevance and leaves the sorters aside — by design — and may hide people, so the tab is judged without one
             await users.clearFilters();
+            // every person on one page: the demo people of the account (22 people on 2026-12-21) and 10 a page left none of
+            // ours on the first page (the trial of 2026-12-21); the page size is put back by the grid-state guard
+            await users.setPageSize(100);
             expectPresentable(await probePage(page, testInfo, 'tenant-users'));
             await checkGridLayout(users);
 
@@ -71,11 +74,15 @@ test.describe('105 platform › account › users', () => {
             const staff = all.filter(e => isSupportStaff(e, tenantId));
             if (staff.length) testInfo.annotations.push({type: 'служител на поддръжката', description: `${staff.length} в таба Users (staff сесия от Platform Admin) — отчетени отделно`});
             const emails = all.filter(e => !isSupportStaff(e, tenantId));
-            // never a name or an address of another account in the report: only how many
-            expect(emails.filter(e => !e.endsWith(QA_DOMAIN)).length, 'people of another account in the QA account\'s Users tab (their number only)').toBe(0);
-            expect([...emails].sort(), 'the tab holds exactly the administrator, the six people of 100 and the invited one').toEqual(people.map(p => p.email).sort());
-            expect(await users.total(), 'the total of the tab (the support staff included)').toBe(people.length + staff.length);
-            expect((await adminApi.search<any>('user', {size: 100})).length, 'as many people as the account has by the API').toBe(all.length);
+            // never a name or an address of another account in the report: only how many. „Another account“ is told by the
+            // ACCOUNT of the person (the QA person, 2026-12-21), not by the e-mail's domain: the account's demo people are its own
+            const accountPeople = await adminApi.search<any>('user', {size: 200});
+            const ofAccount = new Set(accountPeople.filter(u => isOfAccount(u, tenantId) === true).map(u => String(u.email)));
+            testInfo.annotations.push({type: 'хората в таба', description: `общо ${all.length}: нашите ${emails.filter(e => e.endsWith(QA_DOMAIN)).length}, служители ${staff.length}, останалите на акаунта (демо) ${all.filter(e => ofAccount.has(e) && !e.endsWith(QA_DOMAIN) && !isSupportStaff(e, tenantId)).length}`});
+            expect(all.filter(e => !ofAccount.has(e) && !isSupportStaff(e, tenantId)).length, 'people of another account in the QA account\'s Users tab (their number only)').toBe(0);
+            expect(emails.filter(e => e.endsWith(QA_DOMAIN)).sort(), 'our people in the tab: the administrator, the six people of 100 and the invited one').toEqual(people.map(p => p.email).sort());
+            expect(await users.total(), 'the total of the tab = the people of the account by the API (the demo people and the support staff included)').toBe(accountPeople.length);
+            expect(accountPeople.length, 'as many people as the account has by the API').toBe(all.length);
 
             const roles = await users.cellTexts('role');
             const statuses = await users.cellTexts('userStatus');

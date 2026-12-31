@@ -1,5 +1,6 @@
 import {test, expect} from '../helpers/fixtures';
 import {BasePage} from '../helpers/page-objects/BasePage';
+import {OperationsCalendar} from '../helpers/page-objects/OperationsCalendar';
 import {FormDrawer} from '../helpers/page-objects/FormDrawer';
 import {probePage, expectPresentable} from '../helpers/probe';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
@@ -7,35 +8,18 @@ import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 /**
  * 253 — Operations › Calendar: one event through „Create a new calendar“, from create to remove (the QA person, 2026-12-16:
  * group „Listings and Calendar“ raised to full).
- * @qa-description: Operations › Calendar — събитие през формата: празна се отказва (Name, User, Calendar name), „QA Meeting …“ за QA Admin утре, цял ден, четене през API, вижда се в календара, редакция на името, изтриване; без участници и наблюдатели (никакви имейли)
+ * @qa-description: Operations › Calendar — събитие през формата: празна се отказва (Name, User, Calendar name), „QA Meeting …“ за QA Admin утре, цял ден, четене през API, вижда се в календара (Month, Week, Work Week, Agenda), редакция на името, изтриване; без участници и наблюдатели (никакви имейли)
  * @qa-level: regression
  *
  * Proves: the page opens and is presentable; an empty form is refused (its required fields named); „QA Meeting <run>“ (Meeting) for QA
  * Admin, tomorrow, all day, in the calendar „Meetings“, is saved — the API gives back its name, user and day; the event is shown
- * on the calendar; the edit renames it and the API shows it; Remove (the event's card) deletes it and the API no longer has it. The event's card (a click on it) shows its user and type and
+ * on the calendar — in Month, Week, Work Week (when tomorrow is a weekday) and Agenda (2026-12-17); the edit renames it and the API shows it; Remove (the event's card) deletes it and the API no longer has it. The event's card (a click on it) shows its user and type and
  * offers Edit / Add time / Remove. Meeting
  * collaborators, Watchers and Reminders stay EMPTY (nothing is sent to anybody); Work hours is only looked at.
  * Creates: calendar ×1 (removed at the end). Needs: 003.
  */
 const ENTITY = 'calendar';
 
-/** The view select of the Operations calendar („Day ▾“ / „Month ▾“ … — GAP: no data-test), set to `view`. */
-async function setView(page: import('@playwright/test').Page, view: 'Day' | 'Month') {
-    // the current view's name opens a dropdown of Day / Week / Work Week / Month / Agenda (look of 2026-12-16)
-    // its shown value carries its name in `title` (`.ant-select-content[title="Day"]`; look of 2026-12-16)
-    const current = page.locator(['Day', 'Week', 'Work Week', 'Month', 'Agenda'].map(v => `.ant-select-content[title="${v}"]`).join(', ')).first();
-    await expect(current, 'the view select').toBeVisible({timeout: 15_000});
-    if ((await current.getAttribute('title')) === view) return;
-    const option = page.locator(`.ant-select-dropdown:visible .ant-select-item-option[title="${view}"]`).first();
-    // a click on the shown value did not always open the list (trial 2026-12-16): the select's own combobox, then ArrowDown
-    await current.click();
-    if (!(await option.waitFor({state: 'visible', timeout: 3_000}).then(() => true, () => false))) {
-        await current.locator('input[role="combobox"]').focus();
-        await page.keyboard.press('ArrowDown');
-    }
-    await option.click();
-    await expect(current, `the view ${view}`).toHaveAttribute('title', view);
-}
 const NAME = `QA Meeting ${RUN_TAG}`;
 
 test.describe('253 operations › calendar › an event', () => {
@@ -70,14 +54,16 @@ test.describe('253 operations › calendar › an event', () => {
                 const panel = page.locator('.ant-picker-dropdown:visible').last();
                 await panel.locator(`td[title="${isoDateIn(day)}"]`).first().click();
                 const ok = panel.getByRole('button', {name: /^\s*OK\s*$/});
-                if (await ok.isVisible().catch(() => false)) await ok.click();
+                // an optional OK (some pickers close by themselves) — dismissing an optional control
+                if (await ok.waitFor({state: 'visible', timeout: 1_000}).then(() => true, () => false)) await ok.click();
             }
             await expect(form.root.locator('input[data-test="period"]').first(), 'the period starts tomorrow').toHaveValue(new RegExp(isoDateIn(1).slice(8, 10)));
             await form.setSwitch('allDay', true);
             await form.saveButton.click();
             await expect(form.root, 'the form closes after the save').toBeHidden({timeout: 30_000});
-            const found = await adminApi.search<any>(ENTITY, {search: NAME});
-            const rec = found.find(r => r.name === NAME);
+            // findExact (searchTerm, page by page): `search` is no filter of the API — with the demo data's 3 600+ events the
+            // first page never held ours (the night of 2026-12-21)
+            const rec = (await adminApi.findExact<any>(ENTITY, 'name', NAME))[0];
             expect(rec, `the API has „${NAME}“`).toBeTruthy();
             id = rec.id;
             testInfo.annotations.push({type: 'записът', description: JSON.stringify({name: rec.name, user: rec.user?.name ?? rec.user, calendarName: rec.calendarName?.name ?? rec.calendarName, period: rec.period, allDay: rec.allDay}).slice(0, 400)});
@@ -91,10 +77,32 @@ test.describe('253 operations › calendar › an event', () => {
             // the calendar remembers the person's view and day (trials 2026-12-16): Month is set (an all-day event is drawn there —
             // the Day view draws the hours per person and did not show it), tomorrow picked in the month on the left; the view is
             // put back to Day at the end (the person's own state)
-            await setView(page, 'Month');
+            await new OperationsCalendar(page).setView('Month');
+            // only our event on the calendar: the demo data's many-day tasks cover the day (trial 2026-12-22); put back by the guard
+            await new OperationsCalendar(page).search(NAME);
             await page.locator(`td[title="${isoDateIn(1)}"]`).first().click();
             await base.settle(15_000);
             await expect(page.getByText(NAME).first(), 'the event is on the calendar, tomorrow').toBeVisible({timeout: 30_000});
+            // the other views (the QA person, 2026-12-17): Week and Agenda show it; Work Week (Monday–Friday) shows it when tomorrow is
+            // a weekday and does not on a Saturday or Sunday (the night runs past midnight); Month again for the card
+            await test.step('Week, Work Week and Agenda show the event', async () => {
+                const ops = new OperationsCalendar(page);
+                const weekday = ![0, 6].includes(new Date(`${isoDateIn(1)}T12:00:00Z`).getUTCDay());
+                for (const v of ['Week', 'Work Week', 'Agenda'] as const) {
+                    // Agenda with the search showed „There are no events in this range“ while Week showed the event (trial of
+                    // 2026-12-22 — a question to the developer): Agenda is a list, our event is found in it without the search
+                    if (v === 'Agenda') await ops.search('');
+                    await ops.setView(v);
+                    await base.settle(10_000);
+                    if (v === 'Work Week' && !weekday) {
+                        await expect(page.getByText(NAME, {exact: true}), 'Work Week: tomorrow is a weekend day — not shown').toHaveCount(0, {timeout: 15_000});
+                        testInfo.annotations.push({type: 'Work Week', description: `утре (${isoDateIn(1)}) е събота / неделя — събитието не се показва, както се очаква`});
+                    } else await expect(page.getByText(NAME, {exact: true}).first(), `${v}: the event is shown`).toBeVisible({timeout: 30_000});
+                }
+                await ops.setView('Month');
+                await ops.search(NAME);
+                await base.settle(10_000);
+            });
             // a click on the event's title opens its card (a popover: the name, the day, the user, the type — Edit, Add time, Remove;
             // trial 2026-12-16). Its grip „Drag into the assistant“ is never touched (the AI).
             const card = async () => {
@@ -124,17 +132,14 @@ test.describe('253 operations › calendar › an event', () => {
             await expect.poll(async () => !!(await adminApi.read(ENTITY, id)), {message: 'the event is gone from the API', timeout: 30_000}).toBe(false);
             id = '';
         } finally {
-            // the person's calendar put back: the Day view, on today
-            // cleanup of the person's own view: a failure here must not hide the test's own failure — it is recorded instead
-            try {
-                await setView(page, 'Day');
-                await page.locator(`td[title="${isoDateIn(0)}"]`).first().click();
-            } catch (e) {
-                testInfo.annotations.push({type: 'изгледът не е върнат', description: String((e as Error)?.message || e).slice(0, 200)});
-            }
+            // the person's calendar view and day are put back by the grid state guard (gridState.ts — as they were before the
+            // test, not a fixed Day; the QA person, 2026-12-17)
+            // a failure before the id was known (the night of 2026-12-21: the read-back failed and „QA Meeting 1221-2227“ stayed):
+            // the event is found by its exact name (ours, this run's tag) and removed the same way
+            if (!id) id = (await adminApi.findExact<any>(ENTITY, 'name', NAME))[0]?.id || (await adminApi.findExact<any>(ENTITY, 'name', `${NAME} Edited`))[0]?.id || '';
             if (id) {
                 const gone = await adminApi.remove(ENTITY, id);
-                if (!gone.ok) throw new Error(`STOP — calendar event „${NAME}“ (${id}) could not be removed: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — calendar event „${NAME}“ (${id}) could not be removed: ${gone.message}. Not retried.`);
             }
         }
     });

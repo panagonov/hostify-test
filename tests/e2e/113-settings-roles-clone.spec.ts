@@ -126,6 +126,8 @@ test.describe('113 settings › roles › clone', () => {
                 } else {
                     const answer = await adminApi.remove(ENTITY, r.id);
                     message = answer.ok ? '' : answer.message || 'refused';
+                    // the read after the server's ok did not answer → a known leftover „мрежа, не се брои“ (remove() filed it), 002 removes it
+                    if (answer.unconfirmed) { testInfo.annotations.push({type: 'известен остатък', description: `„${name}“ (${r.id}) — ${message}`}); continue; }
                 }
                 const gone = (await adminApi.read(ENTITY, r.id)) === null;
                 if (!gone) {

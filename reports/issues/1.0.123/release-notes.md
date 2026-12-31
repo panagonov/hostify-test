@@ -1,0 +1,213 @@
+# Версия 1.0.123 — какво е ново
+
+- Предишна версия с пуск на тестовете: 1.0.121
+- Прочетено от GET /version/changelog на 2026-12-29T15:36:11.779Z
+
+## 1.0.123 — Automated tasks follow their rule, a Preview of the booking site, a clear Account page (2026-12-29)
+
+This release completes automated tasks: they know the 7th night, blocked dates and the channels of a rule, and they follow the rule when it changes. A booking site hosted by Hostify can be looked at before it is opened. Settings › Account is one clear page, with the switch for the dates of channel reservations that was missing. The channels answer the booking sites at once and keep their notices in a queue, so a busy moment loses nothing.
+
+New and changed:
+- Automations › Automated tasks: two new moments. "7th night cleaning" makes a task on the 7th, 14th, 21st night of a long stay and on its check-out day; "Every N nights" changes the 7. "Blocked dates" makes a task on the first and on the last day of a blocked period, whether a person blocked it or an imported calendar did.
+- Automations › Automated tasks: a rule can be for chosen channels only. With none chosen it is for all of them.
+- Automations › Automated tasks: a rule can repeat on the last day of the month and once a year.
+- Automations › Automated tasks: the tasks follow the rule. Another schedule moves or cancels the coming tasks; a rule by a schedule or by blocked dates that is switched off cancels them, and brings them back when it is switched on; a deleted rule takes its coming tasks with it. A task somebody has worked on or edited stays as it is.
+- Automations › Automated tasks: the form asks only for what the chosen moment needs and explains each choice. The phone app has the same form.
+- Settings › Account: the switch "Allow changing the dates of channel reservations". The calendar refused such a change by a setting no page showed; the refusal leads to the switch now, or says whom to ask.
+- Settings › Account: the page is as wide as the screen. The logo and each watermark are one control with Replace and Remove, the apps and the API keys have cards of their own, and a wrong e-mail, time zone or subtitle is marked on its field. Security, Privacy, Messaging, AI assistant, Billing and My profile have the same look, on the phone too.
+- Apps › Booking API › a site hosted by Hostify › Preview: the saved site as its guests will see it, before it is opened, on a computer and at a phone's width, or in a tab of its own. Nothing can be booked from it.
+- Booking sites hosted by Hostify, which are not opened yet and are seen in the Preview: on a phone the search filters are behind a button that names the dates and the filters in use.
+- Menu: every group opens a page when you click it, and the arrow alone unfolds it. The submenu shows the row of the page you are on, and thirty-eight pages that had no icon have one.
+- Every table: a button is offered only to a person who may do what it does. A role that may add and edit gets its buttons on a record's tab too, for example a manager on an owner's Contracts tab. The phone app follows the same rule.
+- Every table: whoever may read it sees the summary cards above it.
+- Records that only Hostify writes (Activity Log, AI usage, AI runs, Conversation quality, Market comparison, Statement runs, Webhook deliveries, E-invoicing, Nightly facts and the lists of the Calendar Service) offer no Edit, and no account or workflow can change them.
+- Other features › Documents › Contract statuses: a status shared by all accounts is changed by Hostify alone. An account's own statuses stay its own.
+- AI assistant: it reads what the platform records and never offers to change it. Its norms check runs once a week, on Monday morning before the weekly brief; it was every day.
+- Channels › Airbnb, Vrbo, Expedia, Uniplaces: a notice about a booking, a message or a review is answered as soon as it is in a queue, and waits there while Hostify is busy.
+- Channels › Airbnb, Vrbo, Holidu, HomeToGo, Marriott Homes & Villas: when a booking site asks whether the dates are free and at what price, it is answered before anything else is done.
+- Channels (staff): an event from a booking site that could not be taken is seen at once, and a person can send it again or close it with a reason. One that waits for its listing is asked about until it is added.
+- Channels: with this release go the Channel Sync Service, Agoda, Booking.com, Google Vacation Rentals, Holidu, HomeToGo, HousingAnywhere, Marriott Homes & Villas, Plum Guide, Rentals United, Simplex, SiteMinder, TripAdvisor Rentals and Trip.com. Airbnb, Vrbo, Expedia and Uniplaces have run their new part since 29 December. None waits for a person.
+- Behind the scenes: before a release is sent, a machine now checks the project's own rules next to the tests, and the page where releases are approved lists what it found. Its buttons stand only where there is something to do, and a page that refreshes keeps what you were doing. The relay between the booking sites and the channels, and the server for outside AI assistants, go out with a release from now on.
+
+Fixed:
+- Channels › Airbnb, Vrbo, Holidu, HomeToGo, Marriott Homes & Villas: a second question about a listing within half a minute could be answered "not available" although the dates were free → the calendar is read at once, every time. A site that reads the dates from us twice in that time, such as Google Vacation Rentals, gets them too.
+- Channels: a booking of a listing that is not connected was kept once more every three hours → it is kept once and is added when the listing is connected. When adding it fails for a moment, it is tried again by itself.
+- Channels › Airbnb, Plum Guide, Rentals United › Connect: an account that was only set up, or was switched off, was refused after the person had signed in → it is connected.
+- Channels › Airbnb › Connect: the sign-in window could close before the work was finished, and the account said "connected" without a working access → "connected" is said last, and an older access never replaces a newer sign-in.
+- Channels › Rentals United › Connect: the screen said "connected" also when the account had not been saved → it says what went wrong.
+- Channels › Booking.com: when the queue did not take a guest's message, the message was handled slowly while Booking.com waited → it goes straight on.
+- Inbox: of two edits of one message made on the booking site, the one that arrived last stayed, even when it was the older → the later edit stays.
+- Automations › Automated tasks: a task a person deleted was made again at the next change of the stay → it stays deleted. A rule that had already made a task could not be deleted → it can.
+- Automations › Automated tasks: in Spanish, French and Portuguese "Before check in" and "Before check out" spoke of signing up and of a cash desk → they name the arrival and the departure.
+- Reservations from a channel: new dates the channel had sent could not be applied or dismissed once the account no longer allowed date changes → they can.
+- Owners › Contracts: a month could get two drafts of the management fee, and a draft could disappear or lose its costs or VAT when the database did not answer → there is one draft with the right amounts, and a failed update is tried again.
+- Owners › Contracts and Other features › Owners settings › Vendor contracts: a contract could get its document twice → it gets one. A vendor contract waiting for its signature became active by the unsigned document the system prints → only a signed copy activates it.
+- Owners: an owner added and invited at the same moment could get two companies → there is one.
+- Other features › Settings › AI usage: a charge, a top-up or a credit line of the AI credit could be lost when two came at the same moment → each one is counted.
+- Settings › Demo data: the progress vanished while the data was being made → it is shown to the end, and a second run cannot start beside the first.
+- AI assistant: an import, or its undo, that a restart had stopped could write a record twice when it went on → each record is written once.
+- Exported files: an address was an empty cell, a count could include records outside the account, and a name written in one language only was empty in a file in another → all three are right.
+- Settings › Account and every form with a picture: a refused file or a failed upload emptied the stored picture → the stored picture stays.
+- Every editor in the dark theme: the list of people after "@" was white on white → it can be read. Boards: the small map stood under the assistant's panel → it stands in the corner of the board.
+- Messages that send you to a page: ten of them named a page or a setting that does not exist → they name it as the menu does.
+- Spanish, French and Portuguese: "trial", "warned", "blocked" and the plan "free" were translated by another meaning of the word → they are right.
+- Booking sites hosted by Hostify: the names of the search fields were white on white, the box of the terms lay over its text, on a phone the price stood beside the text, and a studio had "0 bedrooms" → corrected in the site's seven languages.
+- Support › Settings › Support people: a person could get two records → there is one.
+
+- **test(channels):** every Worker that takes a queue is loaded as Cloudflare loads it - the queue's handler and its Durable Objects are there
+- **docs(channel recovery):** Airbnb, Vrbo, Expedia and Uniplaces run the new code in production; what is left is the release
+- **chore(channels):** production holds the queues of Airbnb, Vrbo, Expedia and Uniplaces (the upload by hand of 2026-12-29)
+- **feat(assistant):** the norms check is weekly, on Monday (build-config 1.0.695, hostify 1.0.351)
+- **docs(channel recovery):** what a person uploads before the release is four channels whole, not six Workers
+- **test(inbox):** the gate of a message edited on its site sends its reply at once; the channel recovery plan tells the gates run on the merged code
+- **docs(build server):** five of the assistant's cases run with the real model on the new code, 5 of 5 (F35)
+- **feat(assistant):** the platform's own records are read and never written; tests hold the assistant's fields (build-config 1.0.694, hostify 1.0.349)
+- **docs(channel recovery):** no third cloud run; what is left is the merge, the first upload of six Workers and the release
+- **docs(channel recovery):** the two cloud runs do not differ by the code alone; the next one proposed starts from nothing
+- **docs(channel recovery):** 5 000 notices a second are taken and handed on by a real Worker
+- **fix(security):** a workflow is refused what only the platform writes, whoever set it off (build-config 1.0.693, hostifySecurity 1.46.1, hostify 1.0.348)
+- **fix(security):** a workflow is refused what only the platform writes, whoever set it off (hostifySecurity 1.46.1, hydra-documents 1.73.1)
+- **perf(channels 0.35.367):** a batch of many accounts goes to the coordinator in six posts at once (_shared 0.26.36, channel-hub 0.11.2)
+- **feat(automated tasks):** a rule switched off or deleted takes its coming tasks with it (client 1.5.452, mobile 1.0.29)
+- **feat(automated tasks):** a rule switched off or deleted takes its coming tasks with it (build-config 1.0.692, hostify 1.0.347)
+- **fix(security):** what a model keeps for superAdmin alone only the platform writes; a shared contract status is not an account's to change (build-config 1.0.691, hostifySecurity 1.46.0, hostify 1.0.346)
+- **fix(security):** what a model keeps for superAdmin alone only the platform writes; a shared contract status is not an account's to change (hostifySecurity 1.46.0, hydra-documents 1.73.0, client 1.5.451)
+- **docs(build server):** why the assistant's twenty fields came up now and no test caught them (F35)
+- **feat(load tool):** what is taken and what is handed on a second, the copies' logs, Cloudflare's own figures of a run
+- **test(channels):** a queue may have 250 readers; the home of the tests of the way past a queue
+- **feat(channels 0.35.366):** a wave goes past a queue that is behind, straight to the coordinator (_shared 0.26.35, airbnb 0.26.0, booking 0.12.102, uniplaces 0.5.2)
+- **feat(automated tasks):** another schedule moves or cancels the tasks a rule has made (hostifyOperations 1.25.0)
+- **feat(automated tasks):** another schedule moves or cancels the tasks a rule has made (build-config 1.0.690, hostify 1.0.345)
+- **docs(build server):** the plan - the menu passes the strict build, 20 fields of the assistant are left (F35)
+- **test(menu):** the start page of each role as the client reads it, an icon for every entry (hostify 1.0.344)
+- **fix(navbar):** thirty-eight pages of the menu have an icon (client 1.5.450)
+- **docs(build server):** the plan - point 5.1 is done, what its first run found (F35, F36)
+- **docs(channel event recovery):** why 5 000 a second passed on 14 December and not now; what is taken is handed on as fast
+- **feat(build server):** npm run rules:change - six exact rules held against a release; /deploy runs it (hostify 1.0.343)
+- **test(navbar):** every group opens a page the role sees; the navbar has a page in the wiki (hostify 1.0.342)
+- **feat(navbar):** every group opens a page, and the submenu shows the row of the page on screen (client 1.5.449)
+- **docs(channel event recovery):** one run of 30 s on real Workers - 5 000 notices a second did not pass
+- **feat(automated tasks):** repeat yearly and on the last day of the month (client 1.5.448, mobile 1.0.28)
+- **feat(automated tasks):** repeat yearly and on the last day of the month (build-config 1.0.689, hostify 1.0.341)
+- **fix(channels, load):** a stopped run stays stopped, and a thousand senders are told in time
+- **docs(channel event recovery):** the load tool is ready and tried on this machine - how it is run, what it showed, what it costs
+- **test(channels, load):** the load tool written anew - every channel's notices, questions and bookings on copies of the Workers themselves
+- **feat(settings):** the dates of channel stays have a switch, and Settings > Account is one clear card (client 1.5.447, mobile 1.0.27)
+- **feat(settings):** the dates of channel stays have a switch, and Settings > Account is one clear card (build-config 1.0.688, hostify 1.0.340)
+- **fix(automated tasks):** the 7th night, blocked dates and the channels as the original's server makes them (client 1.5.446, mobile 1.0.26)
+- **fix(automated tasks):** the 7th night, blocked dates and the channels as the original's server makes them (build-config 1.0.687, hostify 1.0.338)
+- **refactor(uniplaces 0.5.1):** the query nobody calls any more is gone (channels 0.35.365)
+- **test(booking site):** the search's filters fold on a phone (hostify 1.0.339)
+- **feat(booking site):** on a phone the filters of the search are behind a button (@hostify/hosted-site 1.4.0)
+- **fix(booking site):** the preview's link is a path of the API (hostify 1.0.336, hostifyWebsite 1.7.1)
+- **fix(booking site):** the preview's frame asks the API's own origin (client 1.5.444, hostifyWebsite 1.7.1)
+- **feat(automated tasks):** after the 7th night, on blocked dates, for the stays of chosen channels (client 1.5.442, mobile 1.0.25)
+- **feat(automated tasks):** after the 7th night, on blocked dates, for the stays of chosen channels (build-config 1.0.684, hostify 1.0.334)
+- **feat(booking site):** Preview - two endpoints, the texts and the tests (hostify 1.0.335, build-config 1.0.685)
+- **feat(booking site):** Preview - the site as its guests will see it, before it is opened (client 1.5.443, @hostify/hosted-site 1.3.0)
+- **docs(channels):** the summary of the event delivery page fits its index row
+- **docs(channel event recovery):** the plan written again to what was approved and built on 2026-12-29
+- **test(client 1.5.441):** a control over a grid that writes asks for the person's right - every plugin is read by a guard, the skills require it (hostify 1.0.333)
+- **fix(client 1.5.441):** a button over a table is offered to a person who may do what it does
+- **docs(build server plan):** the old MCP server in the personal account is deleted (W3.10)
+- **docs(mcp-server):** the old address is gone - the Worker in the personal account is deleted
+- **docs(channels):** a site's question passes by the calendar's cache of the pushes; the guard asks for it
+- **fix(channels 0.35.364):** a question a site waits for never waits for the pushes' window (channel-hub 0.11.1, _shared 0.26.34)
+- **docs(build server plan):** the channels' relay is up with the tool of the single Workers (W3.10)
+- **docs(channel event recovery):** the plan as it was proposed on 2026-12-23
+- **docs(channels):** a question a site waits for is answered before anything is written - rule 19, and the homes of five new tests
+- **feat(channels 0.35.363):** a question a site waits for is answered before anything is written (airbnb 0.25.0, vrbo 0.13.0, holidu 0.6.0, hometogo 0.5.0, marriott 0.6.0)
+- **test(plugin release):** the channels' relay and the MCP server go out with a release (hostify 1.0.332)
+- **fix(plugin release):** a first upload of a single Worker waits for its new address (partner-plugins 1.33.1)
+- **feat(plugin release):** the channels' relay and the MCP server go out with a release; the hosted site is prepared and closed (partner-plugins 1.33.0)
+- **docs(once across copies plan):** the gate of the contracts is green on the restarted local server; every step is done
+- **docs(hydra-assistant 1.84.4):** the skill says that one copy of the server works on an import at a time
+- **test(server):** what a process keeps to itself about work under way is named with the reason it is safe with several copies (hostify 1.0.331)
+- **test(hydra-assistant 1.84.4):** an import that a stopped server left is resumed by one copy of the server (hostify 1.0.330)
+- **docs(channels):** which notifications are answered from a queue, and what a new queue's batch keeps to
+- **test(channels):** the queue tests of Expedia and Uniplaces have their entries
+- **feat(expedia 0.6.0, uniplaces 0.5.0):** the notices about bookings are answered from a queue (channels 0.35.362)
+- **fix(hydra-assistant 1.84.4):** an import that a stopped server left is resumed by one copy of the server
+- **docs(build server plan):** where the work stands on 2026-12-29 - the measurement is not run, the buttons go to another session
+- **test(channels):** a Worker that takes a queue exports its handler; Vrbo's queue tests have their entry
+- **feat(vrbo 0.12.0):** Expedia's notices about messages and reviews are answered from a queue, Vrbo is read at its own pace (channels 0.35.362)
+- **docs(changelog):** nine roles read entities without the cards above their grids, not eight
+- **docs(build server plan):** the server refuses no candidate by itself (B80), phase 4 is whole; the closed findings have a page
+- **test(client 1.5.266):** whoever reads a table sees the cards above it (hostify 1.0.329)
+- **fix(inbox):** of two edits a guest made on the booking site the later one stays, in whatever order they arrive (hostifyAutomations 1.70.1, hostifyListings 1.79.1)
+- **fix(inbox):** of two edits a guest made on the booking site the later one stays (hostifyAutomations 1.70.1, hostifyListings 1.79.1; airbnb 0.24.0)
+- **fix(hostifyFinance 2.40.10):** the month's management-fee draft is not decided on a read that failed (hostify 1.0.328)
+- **fix(hostifyFinance 2.40.10):** the month's management-fee draft is not decided on a read that failed
+- **test(channels):** the guard knows a msg Worker's queue its res sibling sends to, and asks each queue for a retry delay
+- **feat(channels 0.35.361):** Airbnb's notices are answered from a queue (airbnb 0.24.0)
+- **docs(build server plan):** no suite of tests runs by itself at night - the owner had not asked for it (B79)
+- **docs(build server plan):** how the repositories are left on 2026-12-29, and what waits for the owner (F33)
+- **test(export, boards, editors):** what the engine mended reaches Hostify's old copies, and stays so (hostify 1.0.322)
+- **fix(grids, editors, boards):** the export writes addresses in words, and four screens take the engine's present text (client 1.5.440)
+- **test(hydra-support 2.25.2):** a support person has one record, however many copies of the server run (hostify 1.0.327)
+- **fix(hydra-support 2.25.2):** a support person has one record, however many copies of the server run
+- **fix(hostifyListings 1.78.5):** an owner has one company, however many copies of the API run (hostify 1.0.326)
+- **fix(hostifyListings 1.78.5):** an owner has one company, however many copies of the API run
+- **fix(hostifyFinance 2.40.9):** a contract's month has one management-fee draft (hostify 1.0.325)
+- **fix(hostifyFinance 2.40.9):** a contract's month has one management-fee draft
+- **fix(hostifyAiUsage 2.7.0):** two copies of the API do not write an account's AI credit over each other (hostify 1.0.324)
+- **fix(hostifyAiUsage 2.7.0):** two copies of the API do not write an account's AI credit over each other
+- **test(plugin release):** a changed help page of a plugin goes out with its code, and pages nobody would see are named (hostify 1.0.322)
+- **fix(plugin release):** a changed help page of a plugin goes out with its code - it no longer keeps the plugin from a release (partner-plugins 1.32.1)
+- **fix(hostifyFinance 2.40.8, build-config 1.0.683):** one document per contract, however many copies of the API run (hostify 1.0.323)
+- **fix(hostifyFinance 2.40.8):** one document per contract, however many copies of the API run (server_core 1.0.219)
+- **docs(channels):** what the audit asks of the host, what a refused event is and who handles it (channel-hub 0.11.0)
+- **feat(channel hub):** the audit handles only the exceptions, a refused event is seen and handled by a person (channels 0.35.360, channel-hub 0.11.0, _shared 0.26.31, tools 0.21.0)
+- **docs(channel plan 33):** the help page of Airbnb 0.23.5 is in force since the upload, not since a registration
+- **test(build server):** the coverage of a change measures a file the build changed a little on its way (hostify 1.0.321)
+- **test(plugin release):** every reason why a release leaves a plugin to a person is said before it (hostify 1.0.320)
+- **feat(channels deploy tool):** the step status says which channels a release would leave to a person, and why (channels 0.35.359, tools 0.20.0)
+- **feat(plugin release):** the step status says which plugins a release would leave to a person, with every reason (partner-plugins 1.32.0)
+- **docs(channel plan 33):** Airbnb 0.23.5 is on production and N23 is seen fixed there
+- **fix(server, channels):** the built copy - a booking that waits for its channel listing is kept once, the audit says what waits and why an event failed (hostifyListings 1.79.0, hostifyReservations 1.74.0, hostifySecurity 1.45.1)
+- **fix(channels):** a booking that waits for its channel listing is kept once - the audit says what waits and why an event failed (hostifyListings 1.79.0, hostifyReservations 1.74.0, hostifySecurity 1.45.1)
+- **docs(build server plan):** the control 1.33.0 is live - deployed 2026-12-29 06:29 UTC on the owner's yes
+- **test(demoData):** a demo job is one for both copies of the API; no frame goes to the sockets of its own process alone (hostify 1.0.319)
+- **fix(demoData 1.3.10):** the progress of the demo data does not vanish while it is generated (server_core 1.0.218)
+- **docs(channel plan 33):** Airbnb 0.23.5 goes up by hand - a release holds a channel whose help changed
+- **docs(build server plan):** point 2.1 is done another way - what waits for nobody is phase 4 (4.3, 4.5, 4.6)
+- **test(plugin release):** an upload by hand carries the first secrets and takes no setting off unsaid; who makes the secrets of a deployment (hostify 1.0.318)
+- **feat(channels deploy tool):** no secret is made up for production, the first ones go with the first code (channels 0.35.358, tools 0.19.0)
+- **feat(plugin release):** an upload by hand carries a Worker's first secrets and takes no setting off unsaid (partner-plugins 1.31.0)
+- **test(build server):** a button of a candidate's card stands only where it has something to do (hostify 1.0.317)
+- **feat(plugin release):** the step says when every plugin is as the repository (partner-plugins 1.30.0)
+- **docs(channel plan 33):** the live check of N23 is approved - it waits for the upload only
+- **docs(channel plan 33):** the five minutes after an upload are stated in one place - the page of N23 links to it
+- **test(plugin release):** the measurement on the trial Worker is ready and rehearsed; the course's tests, a refused upload's reason (hostify 1.0.316)
+- **feat(plugin release):** a refused upload says why; the course of an update that stops nothing says how the objects take the code (partner-plugins 1.29.0)
+- **docs(channel plan 33):** when the fix of N23 is checked on production - not before five minutes after the upload, a pump may run its old code until then
+- **test(keys):** the build server's own keys are told to the key store apart from the server's; a static guard no longer asks the live store (hostify 1.0.315)
+- **feat(deploy skill):** the release's note names the channels and plugins it uploads, and what of them a person uploads (hostify 1.0.314)
+- **test(build server):** a drawing touches only what differs, a press is seen to be taken, what it opens has the keyboard (hostify 1.0.313)
+- **build:** the generated copy of build-config 1.0.682 - the "not money" marker stands over its comparison in the task rule's back-fill hook
+- **docs(channel plan 33):** a remark the code does not confirm is out of the diary
+- **test(channels):** a plugin that writes the connection itself keeps the host's workflow - N24; docs of N23, N24 and the writes at Airbnb from production (hostify 1.0.312)
+- **docs(airbnb, channels):** the change logs of N23 say what production's database showed
+- **fix(airbnb 0.23.5, plumguide 0.5.3, rentalsunited 0.5.8, channels 0.35.357):** a sign-in is finished before the host is told "connected"; an account only set up or switched off can be connected
+- **test(build server):** an answer of the control asks its database as many times with twenty-five releases as with two (hostify 1.0.311)
+- **docs(build server):** the control 1.31.2 is live - an open log says it is being read and is asked for first, seen on the live page
+- **docs(channel plan 33):** Airbnb 0.23.4 is on production with the release 1.0.122 - uploaded through the build server; the red money guard of N18 recorded
+- **fix(build-config 1.0.682):** the money guard is green again - the "not money" marker stands over its comparison in the task rule's back-fill hook
+- **test(build server):** a press with no clear answer is never "not done"; an open log says it is being read (hostify 1.0.310)
+- **docs(channel plan 33):** the fix of N22 travels with the candidate 1.0.122 - a plugin's code is uploaded through the build server, not by hand
+
+## 1.0.122 — Airbnb: a connected account's listings are read at once (2026-12-28)
+
+This release repairs one thing on the screen of the Airbnb channel. It arrives with the upload of the Airbnb channel, which this release carries.
+
+Fixed:
+- Channels › Airbnb › Connect: after an account was connected, the last step said that its listings "are being read", although nothing had started a read — no listing appeared until a person pressed "Pull listings" → the read starts by itself the moment the account is connected, for a new account and for one connected again. The dialog follows it and says how it ended, in the words "Pull listings" uses; when the read cannot start, it says why and where to start it.
+- Channels › Airbnb › Connect: a slow sign-in could be ended twice, which would have started two reads → it ends once.
+
+- **test(channels):** the home of Airbnb's page test; the fix of N22 and Airbnb compared in both environments recorded (hostify 1.0.309)
+- **fix(airbnb 0.23.4, channels 0.35.356):** a connected account's listings are read at once - the Connect dialog said they "are being read" and nothing had started a read
+- **docs(channel plan 33):** Airbnb's test host is connected on production and read; the finding N22 - the Connect dialog promises a read nobody starts
+
+---
+
+Правило: преди пуск на нова версия агентът чете този файл, казва кои страници и спекове засягат промените (по имена на менюта, същности и поправки) и ги пуска първи; познатите казуси от предишната версия се проверяват дали са отстранени.

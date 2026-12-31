@@ -8,12 +8,20 @@ import {waitForPageData} from './settle';
 import {checkGridLayout} from './checks';
 import {GridPage} from './page-objects/GridPage';
 import {ThemeSwitch} from './page-objects/ThemeSwitch';
+import {sharedPages} from './gridState';
 
 /**
  * The differences between inventory/navigation.json (generated 2026-11-05) and the live menu that wait for the
  * developers' `npm run inventory` (the QA person, 2026-11-10): reported as „чака inventory“, never red. Delete an
  * entry when the inventory is regenerated — the test then judges it like any other page.
  */
+/** Menu points the application hides ON PURPOSE while their feature is off — declined „по замисъл“ by the developer. 010 leaves
+ *  them out with this reason (the night of 2026-12-21 failed on both again; the morning review found the declined bugs). */
+export const HIDDEN_BY_DESIGN: Record<string, string> = {
+    bookingOptimizer: 'Reporting › Booking optimizer — скрита, докато таблото на Booking.com е изключено (QA-55, отхвърлен: по замисъл)',
+    pricingPromotions: 'Pricing › Promotions — скрита без сезонни промоции на акаунта (QA-65, отхвърлен: по замисъл)'
+};
+
 export const AWAITING_INVENTORY: Record<string, string> = {
     // in the inventory, not on the live menu
     reviewsMenu: 'Reviews', reviews: 'Reviews', airbnbReviewsMenu: 'Reviews', airbnbReviewsDashboard: 'Reviews',
@@ -36,7 +44,11 @@ export const AWAITING_INVENTORY: Record<string, string> = {
     // 1.0.38: the documents' pages — on the menu of manager, revenue manager, booking agent and accountant (1.0.42), not in
     // the inventory of 2026-11-26 (QA-560–563, declined „чака inventory“ by the QA person 2026-11-30; whether these roles
     // should see them is asked in feedback/2026-11-26-1-0-29-inventory-…)
-    documentErrorReports: 'documentErrorReports (1.0.38, не е в inventory)', documentExpectations: 'documentExpectations (1.0.38, не е в inventory)'
+    documentErrorReports: 'documentErrorReports (1.0.38, не е в inventory)', documentExpectations: 'documentExpectations (1.0.38, не е в inventory)',
+    // 1.0.9x (no release note): Platform Settings › Revenue formulas left the console — the API answers 403 „Revenue formulas
+    // are the account's own: a Platform Admin session neither sees nor changes them“; the account's Settings › Formulas is 509
+    // (read 2026-12-21; the inventory of 2026-12-16 still lists it)
+    revenueFormulas: 'Platform Settings › Revenue formulas (1.0.101: на акаунта — Settings › Formulas; не е в конзолата)'
 };
 
 /**
@@ -86,7 +98,7 @@ export class SweepSession {
 
     static async open(browser: Browser, who: SignInWho): Promise<SweepSession> {
         const s = new SweepSession();
-        s.context = await browser.newContext({extraHTTPHeaders: {'x-demo-data': '1'}, viewport: {width: 1600, height: 1000}, locale: 'en-GB'});
+        s.context = await browser.newContext({viewport: {width: 1600, height: 1000}, locale: 'en-GB'});
         s.page = await s.context.newPage();
         s.sidebar = new Sidebar(s.page);
         const {email, password} = credentialsOf(who);
@@ -105,7 +117,8 @@ export class SweepSession {
     /** The fixtures a sweep spec hands to its tests: the session's window as `page` and `context`. */
     static fixturesOf(get: () => SweepSession) {
         return {
-            page: async ({}: {}, use: (page: Page) => Promise<void>) => { await use(get().page); },
+            // a shared window: the grid-state guard must not send it to about:blank at a test's end (gridState.ts → sharedPages)
+            page: async ({}: {}, use: (page: Page) => Promise<void>) => { sharedPages.add(get().page); await use(get().page); },
             context: async ({}: {}, use: (context: BrowserContext) => Promise<void>) => { await use(get().context); }
         };
     }

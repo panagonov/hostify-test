@@ -49,7 +49,7 @@ test.describe('509 settings › formulas', () => {
                 const old = v.find(o => o.id === f.id);
                 if (!old) {
                     const r = await adminApi.remove(ENTITY, f.id);
-                    if (!r.ok) throw new Error(`STOP — the Flataway formula ${f.id} was not removed at ${new Date().toISOString()}: ${r.message}. Not retried.`);
+                    if (!r.ok && !r.unconfirmed) throw new Error(`STOP — the Flataway formula ${f.id} was not removed at ${new Date().toISOString()}: ${r.message}. Not retried.`);
                 } else {
                     const was = old.record;
                     const changed = differences(was, f.record);

@@ -1,0 +1,38 @@
+[
+  {
+    "signature": "332-tasks-journey.spec.ts|332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed|Error: The page reported 2 error(s) — API answers, failed requests, console errors:|",
+    "spec": "332-tasks-journey",
+    "title": "332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed",
+    "since": "2026-12-23 11:36"
+  },
+  {
+    "signature": "402-reporting-overview.spec.ts|402-reporting-overview.spec.ts › 402 reporting › overview › „This month“ before and after our stay: +300 € and +3 nights; the periods switch; nothing is written|Error: Booked nights +3 (the Overview's figures are cached ~4 min — the look of #-#-#)|",
+    "spec": "402-reporting-overview",
+    "title": "402-reporting-overview.spec.ts › 402 reporting › overview › „This month“ before and after our stay: +300 € and +3 nights; the periods switch; nothing is written",
+    "since": "2026-12-23 11:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: manager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-23 11:36"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: accountant: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-23 11:36"
+  },
+  {
+    "signature": "007-platform-support-pages.spec.ts|007-platform-support-pages.spec.ts › 007 platform support pages › Support › Queue opens (/app/platformAdmin/supportQueue)|Error: Queue shows its content, not \"Page not found\" — QUESTION for the developers: is the page meant only for the people of Support people? The super administr|",
+    "spec": "007-platform-support-pages",
+    "title": "007-platform-support-pages.spec.ts › 007 platform support pages › Support › Queue opens (/app/platformAdmin/supportQueue)",
+    "since": "2026-12-23 19:45"
+  },
+  {
+    "signature": "007-platform-support-pages.spec.ts|007-platform-support-pages.spec.ts › 007 platform support pages › Support › Proposals opens (/app/platformAdmin/supportProposals)|Error: Proposals shows its content, not \"Page not found\" — QUESTION for the developers: is the page meant only for the people of Support people? The super admin|",
+    "spec": "007-platform-support-pages",
+    "title": "007-platform-support-pages.spec.ts › 007 platform support pages › Support › Proposals opens (/app/platformAdmin/supportProposals)",
+    "since": "2026-12-23 19:45"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: manager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: accountant: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "212-listing-units.spec.ts|212-listing-units.spec.ts › 212 listings › listing units › a unit of our listing goes through its form: refused empty, created, read back, in the listing's Units tab, edited, removed|TimeoutError: locator.click: Timeout #ms exceeded.|",
+    "spec": "212-listing-units",
+    "title": "212-listing-units.spec.ts › 212 listings › listing units › a unit of our listing goes through its form: refused empty, created, read back, in the listing's Units tab, edited, removed",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "332-tasks-journey.spec.ts|332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "332-tasks-journey",
+    "title": "332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "521-reviews-dashboard.spec.ts|521-reviews-dashboard.spec.ts › 521 reviews › dashboard and links › our two reviews give the exact numbers on the dashboard, Reporting and the records; removed, the numbers come back|Error: the count of internal reviews +2|",
+    "spec": "521-reviews-dashboard",
+    "title": "521-reviews-dashboard.spec.ts › 521 reviews › dashboard and links › our two reviews give the exact numbers on the dashboard, Reporting and the records; removed, the numbers come back",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written|Error: the pages of Documents for the administrator|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › manager: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for manager|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › manager: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › accountant: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for accountant|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › accountant: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › revenueManager: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for revenueManager|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › revenueManager: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › bookingAgent: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for bookingAgent|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › bookingAgent: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  }
+]

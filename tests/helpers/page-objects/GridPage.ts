@@ -13,8 +13,20 @@ export interface GridColumn {
 
 export type SortDirection = 'ascend' | 'descend';
 
+/**
+ * A name with a number or a date in it is TEXT (800 on 1.0.121, QA-793: „Cap Cana Oceanfront Villa · USD 650“ was read as 650,
+ * „Availability · Casa do Mar Cascais · 2026-11-26–2026-11-29“ as a date, and names in A→Z order looked unsorted): a number or a
+ * date carries at most ONE word — a unit or a currency („EUR 110“, „3 nights“, „Unit 12“); two words or more make it a name.
+ */
+const wordy = (s: string): boolean => (s.match(/\p{L}{2,}/gu) || []).length > 1;
+
 const num = (s: string): number | null => {
+    if (wordy(s)) return null;
     if (/\p{L}\d+\p{L}/u.test(s)) return null; // digits between letters: a code („wfRVVaIB05zkctHJTl0f“), not a number
+    // a code or a name with digits — a letter right before the number („OC-90001.pdf“, „VC-90005“, „Unit 12“ is kept: a space) —
+    // is text, not a number: stripping the letters read „OC-90001.pdf“ as −90001 and the names sorted A→Z looked reversed
+    // (600 on 1.0.107, the demo files; 2026-12-23)
+    if (/\p{L}[-#]?\d/u.test(s)) return null;
     const t = s.replace(/[\s,]/g, '').replace(/[^\d.+-]/g, '');
     if (!t || !/\d/.test(t)) return null;
     const n = Number(t);
@@ -22,6 +34,7 @@ const num = (s: string): number | null => {
 };
 
 const date = (s: string): number | null => {
+    if (wordy(s)) return null;
     const m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
     if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
     const iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
@@ -390,6 +403,16 @@ export class GridPage extends BasePage {
     /** The checkbox that ticks a row (the grid's selection column) — ticking writes nothing. */
     rowTick(row: Locator): Locator {
         return row.locator('.ant-table-selection-column input[type="checkbox"], .ant-checkbox-input').first();
+    }
+
+    /** The toolbar's „Edit“ of the ticked rows — the bulk edit „Edit N records“ (the look of 2026-12-31, v1.0.133: shown while two
+     *  or more rows are ticked, beside „Create“; the selection menu's „Edit selected“ did not always open the form — QA-805). */
+    get massEditButton(): Locator { return this.page.locator('[data-test="grid-mass-edit-open"]').first(); }
+
+    /** Opens the bulk edit of the ticked rows through the toolbar's „Edit“ (never „Select all“ — the rows are ticked one by one). */
+    async openMassEdit(): Promise<void> {
+        await expect(this.massEditButton, 'the toolbar shows „Edit“ for the ticked rows').toBeVisible({timeout: 15_000});
+        await this.massEditButton.click();
     }
 
     /** The selection menu of the header (antd `.ant-table-selection-extra`): its items, read and closed again (1.0.71: what a

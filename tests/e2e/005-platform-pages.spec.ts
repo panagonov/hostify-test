@@ -1,6 +1,6 @@
 import {test} from '../helpers/fixtures';
 import {menuPagesFor} from '../helpers/navigation';
-import {SweepSession} from '../helpers/sweep';
+import {SweepSession, AWAITING_INVENTORY} from '../helpers/sweep';
 
 /**
  * 005 — every page of the PLATFORM console opens for the super administrator.
@@ -25,7 +25,9 @@ test.describe('005 platform pages', () => {
         await session?.close();
     });
 
-    for (const nav of menuPagesFor('superAdmin')) {
+    // a page the inventory still lists but the console no longer has (sweep.ts → AWAITING_INVENTORY: 1.0.101 Revenue formulas)
+    // is left out, as in 008 — a test fix until the inventory is regenerated
+    for (const nav of menuPagesFor('superAdmin').filter(p => !AWAITING_INVENTORY[p.id])) {
         test(`${nav.menuPath.join(' › ')} opens (${nav.path})`, async ({}, testInfo) => {
             await session.visit(nav, testInfo);
         });

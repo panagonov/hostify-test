@@ -18,6 +18,22 @@ export interface TabsStyle {
  *  reference for a record page whose grid has no view tabs (Settings › Listing tags). */
 export const GRID_VIEW_TABS: TabsStyle = {font: '13.5px 500', ink: 'rgb(22, 127, 252) 2px', border: '0px', background: 'rgba(0, 0, 0, 0)'};
 
+/**
+ * The look of the application: `<html data-ui-variant="glass">` (1.0.103+; production shows Glass to everyone who never chose a
+ * look since 2026-12-29 — the server's switch, read 2026-12-30, 1.0.125), else Default.
+ */
+export type UiVariant = 'default' | 'glass';
+export const uiVariantOf = async (page: Page): Promise<UiVariant> =>
+    (await page.evaluate(() => document.documentElement.getAttribute('data-ui-variant'))) === 'glass' ? 'glass' : 'default';
+
+/** The same reference in Glass — Settings › Users, measured 2026-12-30 (1.0.125): „the saved views of a table and the tabs of a
+ *  record are one rounded row with the chosen one in white“ (1.0.107) — a white tab, the Glass blue. */
+export const GLASS_GRID_VIEW_TABS: TabsStyle = {font: '13.5px 500', ink: 'rgb(11, 92, 208) 2px', border: '0px', background: 'rgb(255, 255, 255)'};
+export const gridViewTabsFor = (variant: UiVariant): TabsStyle => variant === 'glass' ? GLASS_GRID_VIEW_TABS : GRID_VIEW_TABS;
+
+/** The sheet a record page stands on: white in Default (the 1.0.10 fix), the frosted glass sheet in Glass (2026-12-30, 1.0.125). */
+export const RECORD_SHEET: Record<UiVariant, string> = {default: 'rgb(255, 255, 255)', glass: 'rgba(255, 255, 255, 0.52)'};
+
 /** The style of the tab bar `bar` (an antd `.ant-tabs`) — compared between a record page and its grid (1.0.10). */
 export const tabsStyleOf = async (bar: Locator): Promise<TabsStyle> => bar.evaluate(el => {
     const css = (e: Element | null) => e ? getComputedStyle(e) : null;

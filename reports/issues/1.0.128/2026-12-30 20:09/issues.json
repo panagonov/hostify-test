@@ -1,0 +1,80 @@
+[
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: manager: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › manager › manager: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "102-role-access.spec.ts|102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused|Error: accountant: nodes of the live menu the inventory does not give the role|",
+    "spec": "102-role-access",
+    "title": "102-role-access.spec.ts › 102 role access › accountant › accountant: the menu holds the role's pages, each opens without a refusal, the administrator's pages are refused",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "232-listing-places.spec.ts|232-listing-places.spec.ts › 232 listings › listing places › rights: manager has no Listing places (no right on listingPlace — an expected refusal)|Error: manager: no „Create a new listing place“|",
+    "spec": "232-listing-places",
+    "title": "232-listing-places.spec.ts › 232 listings › listing places › rights: manager has no Listing places (no right on listingPlace — an expected refusal)",
+    "since": "2026-12-30 20:09"
+  },
+  {
+    "signature": "235-listing-links-tab.spec.ts|235-listing-links-tab.spec.ts › 235 listings › a listing › parent / child & links tab › a link created from the parent's tab: refused empty, the parent prefilled, saved, read back, on both listings, edited, removed|Error: Parent / source listing = the listing of the tab|",
+    "spec": "235-listing-links-tab",
+    "title": "235-listing-links-tab.spec.ts › 235 listings › a listing › parent / child & links tab › a link created from the parent's tab: refused empty, the parent prefilled, saved, read back, on both listings, edited, removed",
+    "since": "2026-12-30 20:09"
+  },
+  {
+    "signature": "238-listings-bulk-edit-more.spec.ts|238-listings-bulk-edit-more.spec.ts › 238 listings › bulk edit, more fields › Edit 2 records › Pets allowed, Instant booking, Bedrooms on both, read back; put back|Error: expect(locator).toBeVisible() failed|",
+    "spec": "238-listings-bulk-edit-more",
+    "title": "238-listings-bulk-edit-more.spec.ts › 238 listings › bulk edit, more fields › Edit 2 records › Pets allowed, Instant booking, Bedrooms on both, read back; put back",
+    "since": "2026-12-30 20:09"
+  },
+  {
+    "signature": "332-tasks-journey.spec.ts|332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of our reservation: refused empty, created, read back, opened, edited, assigned, done; another cancelled; both removed|Error: the day #-#-# in the calendar of due_date|",
+    "spec": "332-tasks-journey",
+    "title": "332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of our reservation: refused empty, created, read back, opened, edited, assigned, done; another cancelled; both removed",
+    "since": "2026-12-30 20:09"
+  },
+  {
+    "signature": "332-tasks-journey.spec.ts|332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed|Error: The page reported 1 error(s) — API answers, failed requests, console errors:|",
+    "spec": "332-tasks-journey",
+    "title": "332-tasks-journey.spec.ts › 332 tasks › the journey of a task › a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "521-reviews-dashboard.spec.ts|521-reviews-dashboard.spec.ts › 521 reviews › dashboard and links › our two reviews give the exact numbers on the dashboard, Reporting and the records; removed, the numbers come back|Error: the count of internal reviews +2|",
+    "spec": "521-reviews-dashboard",
+    "title": "521-reviews-dashboard.spec.ts › 521 reviews › dashboard and links › our two reviews give the exact numbers on the dashboard, Reporting and the records; removed, the numbers come back",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written|Error: the pages of Documents for the administrator|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › administrator: the Documents group holds the ten pages; each opens, is presentable, its grid and views are there; nothing is written",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › manager: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for manager|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › manager: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › accountant: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for accountant|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › accountant: the Documents group holds the role's 10 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › revenueManager: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for revenueManager|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › revenueManager: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  },
+  {
+    "signature": "600-documents-menu-look.spec.ts|600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › bookingAgent: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address|Error: the pages of Documents for bookingAgent|",
+    "spec": "600-documents-menu-look",
+    "title": "600-documents-menu-look.spec.ts › 600 documents — menu and pages, look only › bookingAgent: the Documents group holds the role's 6 pages; each opens; the hidden ones are refused by address",
+    "since": "2026-12-30 16:08"
+  }
+]

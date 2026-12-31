@@ -107,7 +107,7 @@ test.describe('520 reviews › internal', () => {
                         const saved = (await adminApi.search<any>(ENTITY, {searchTerm: title, size: 10})).filter(r => r.title === title);
                         for (const r of saved) {
                             const gone = await adminApi.remove(ENTITY, r.id);
-                            if (!gone.ok) throw new Error(`STOP — the review „${title}“ (${r.id}) saved with a rating of ${wrong} was not removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                            if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — the review „${title}“ (${r.id}) saved with a rating of ${wrong} was not removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
                         }
                         await grid.goto(PATH);
                         await grid.waitLoaded();
@@ -233,7 +233,7 @@ test.describe('520 reviews › internal', () => {
             for (const [k, id] of Object.entries(ids)) {
                 if (!(await adminApi.read(ENTITY, id))) continue;
                 const r = await adminApi.remove(ENTITY, id);
-                if (!r.ok) throw new Error(`STOP — review ${k} (${id}) was not removed at ${new Date().toISOString()}: ${r.message}. Not retried.`);
+                if (!r.ok && !r.unconfirmed) throw new Error(`STOP — review ${k} (${id}) was not removed at ${new Date().toISOString()}: ${r.message}. Not retried.`);
             }
             forgetCreated(ENTITY, SPEC);
             reportLeftovers(testInfo, await seed.cleanup());

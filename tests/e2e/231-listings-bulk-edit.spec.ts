@@ -5,13 +5,13 @@ import {Seed, money, reportLeftovers} from '../helpers/seed';
 import {isoDateIn, RUN_TAG} from '../fixtures/test-data';
 
 /**
- * 231 — Listings › „Edit selected“: one change to TWO listings of ours at once (the QA person, 2026-12-16: „Bulk edit — ONLY
+ * 231 — Listings › the bulk edit (the toolbar’s „Edit“ of the ticked rows; until 2026-12-31 the menu’s „Edit selected“): one change to TWO listings of ours at once (the QA person, 2026-12-16: „Bulk edit — ONLY
  * listings of ours ticked one by one, NEVER Select all; the price is put back and checked through the API“).
  * @qa-description: Listings › групова редакция — само две наши обяви, отметнати една по една (никога „Select all“): „Edit 2 records“ › Pricing › Prices markup % 10 → и двете през API имат 10 %, офертата се вдига; върнато както е било и проверено през API
  * @qa-level: regression
  *
  * Proves, with two inactive listings of ours (API, 100 € a night): in Listings each is ticked BY HAND (its own row's box; the
- * header's „Select all“ / „Invert current page“ are never pressed and exactly 2 rows are ticked); Edit selected opens „Edit 2
+ * header's „Select all“ / „Invert current page“ are never pressed and exactly 2 rows are ticked); the toolbar’s „Edit“ opens „Edit 2
  * records“; Pricing › Prices markup % = 10 → Save: through the API BOTH listings carry the markup 10 (the drawer edits exactly
  * the 2 ticked records); the quote of 3 nights of each is
  * RECORDED against 300 € (how the markup enters the quote is read, not assumed); then both are ticked again and the markup is
@@ -39,16 +39,17 @@ test.describe('231 listings › bulk edit of two of ours', () => {
             const grid = new GridPage(page, 'listing');
             const editBoth = async (value: string) => {
                 await grid.goto('/listingsMenu/listings');
-                await grid.openFirstView();
-                await grid.clearFilters();
-                await grid.waitLoaded();
+                // our two rows by our name in the Default view, which must stay the selected one (1.0.87 brought the person's
+                // „Archived“ back — the night of 2026-12-16); the search is cleared again at the end
+                await grid.searchInFirstView(`QA G1 Bulk`);
                 for (const n of [A, B]) {
                     await expect(grid.row(n), `„${n}“ in the list`).toBeVisible({timeout: 30_000});
                     await grid.rowTick(grid.row(n)).check();
                 }
                 await expect(page.locator('tbody tr.ant-table-row-selected'), 'exactly our 2 rows are ticked').toHaveCount(2);
-                await page.locator('.ant-table-thead .ant-table-selection-extra').first().click();
-                await page.locator('.ant-dropdown:visible .ant-dropdown-menu-item').filter({hasText: /^\s*Edit selected\s*$/}).click();
+                // the toolbar's „Edit“ (data-test grid-mass-edit-open), not the selection menu's „Edit selected“ — the menu did not
+                // always open the form (the look of 2026-12-31 on 1.0.133, QA-805; the QA person, 2026-12-31)
+                await grid.openMassEdit();
                 const form = new FormDrawer(page, /Edit 2 records/);
                 await form.waitOpen();
                 await form.root.getByRole('button', {name: /^\s*Pricing\s*$/}).click();
@@ -77,6 +78,8 @@ test.describe('231 listings › bulk edit of two of ours', () => {
             for (const [n, l] of [[A, a], [B, b]] as const)
                 await expect.poll(async () => Number(markupOf(await adminApi.read<any>('listing', l.id), key) ?? 0), {message: `${n}: the markup is back (${was})`, timeout: 60_000}).toBe(was);
         } finally {
+            // the person's grid search put back (none) — a test that changes the person's own settings restores them
+            try { await new GridPage(page, 'listing').clearFilters(); } catch { /* the page may be gone after a failure */ }
             reportLeftovers(testInfo, await seed.cleanup());
         }
     });

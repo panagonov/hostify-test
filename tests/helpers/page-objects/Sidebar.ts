@@ -4,9 +4,11 @@ import {BasePage} from './BasePage';
 /**
  * Nodes of the bar that are not pages of the menu: Support opens the assistant, Collapse folds the bar. They are
  * listed by `menuIds` but never pressed (2026-11-18: a banner at the page's foot covered Collapse and the click
- * waited out its time — and a pressed Collapse would fold the bar the menu walk needs).
+ * waited out its time — and a pressed Collapse would fold the bar the menu walk needs). `person-menu` is the person's own
+ * menu of the Glass look at the foot of the bar (1.0.106: Theme Default / Glass, the profile …) — not a page; production
+ * shows Glass since 2026-12-29 (the QA person, 2026-12-29: 102 does not count it as a page).
  */
-export const MENU_CHROME = new Set(['navbarSupport', 'navbarCollapse']);
+export const MENU_CHROME = new Set(['navbarSupport', 'navbarCollapse', 'person-menu']);
 
 /**
  * The left navigation: the main bar (`.cc-sidebar`, one `data-test="<groupId>"` link per top-level node) and the

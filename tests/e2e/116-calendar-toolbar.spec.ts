@@ -17,13 +17,15 @@ import type {Request} from '@playwright/test';
  * corner); Legend shows and hides the legend and writes nothing (no POST/PUT/DELETE while it is pressed); with the right
  * panel open the toolbar stays on one row and every icon-only control has a name. In the dark theme the calendar has
  * no light part (`lightParts`), the right panel's icons and the logo follow the theme; the theme goes back to light.
- * LOOK ONLY: Sync and Find availability are never pressed; nothing is typed into the assistant. The QA account has no
- * listings: the calendar is empty, the toolbar must still be whole.
+ * LOOK ONLY: Sync and Find availability are never pressed; nothing is typed into the assistant. The calendar shows the
+ * QA person's demo listings (2026-12-21), none of ours yet: the toolbar must be whole whatever it shows.
  * Creates: nothing (the person's calendar view is left as found). Needs: 100 (the manager and the booking agent).
  */
 const WRITES = (r: Request) => r.url().includes('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method())
-    // the client's own bookkeeping (telemetry, the person's remembered view) is not a write of the calendar's data
-    && !/\/(userEvent|gridDecorator|dashboardDecorator|sharedGridView|calendarView|userPreference)/i.test(r.url());
+    // the client's own bookkeeping (telemetry, the person's remembered view) is not a write of the calendar's data; nor is
+    // `POST /engine/grid` — the calendar READS its days by POST ({listings: [ids], from, till} → {listings, members, access};
+    // the trace of 116 on 1.0.121, QA-791 — the endless calendar of 1.0.105 loads more days when the legend moves the grid)
+    && !/\/(userEvent|gridDecorator|dashboardDecorator|sharedGridView|calendarView|userPreference|engine\/grid(\?|$))/i.test(r.url());
 
 test.describe('116 calendar › toolbar', () => {
     for (const role of ['admin', 'manager', 'bookingAgent'] as const) {

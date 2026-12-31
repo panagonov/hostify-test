@@ -21,6 +21,7 @@ that ships the attribute is deployed.
 | grid column header | `th[columnkey="<name>"]` (also class `<name>`) | `GridPage.header` |
 | grid cell of column | `td.<name>` | `GridPage.cellTexts` |
 | grid read error | `[data-test="grid-read-error"]` | — |
+| grid toolbar „Edit“ of the ticked rows — the bulk edit „Edit N records“, shown while two or more rows are ticked (seen 2026-12-31, v1.0.133) | `[data-test="grid-mass-edit-open"]` | `GridPage.massEditButton`, `GridPage.openMassEdit` |
 | theme switch, user menu | `theme-switch`, `user-menu-theme` | — |
 | impersonation badge / return | `impersonation-badge`, `impersonation-return` | — |
 | unsaved-changes dialog | `unsaved-changes-stay`, `unsaved-changes-leave` | `FormDrawer.cancel` |
@@ -109,10 +110,17 @@ that ships the attribute is deployed.
 | Listings › a listing › Rates: „Default min stay“ and the other numbers | `rates-min-stay`, `rates-<field>` | 229 — the spinbutton by its name | the Rates tab |
 | Calendar › Update Calendar (1.0.86): the groups Availability, Daily price, Min stay, Max stay … (radios and the number) | `uc-<group>-<choice>`, `uc-<group>-value` | `UpdateCalendar.choice / minStayChoice / minStay` — the label „Min stay“ and the radio group / number after it | the Calendar's dialog |
 | Calendar: the legend's entries (Booked, Pending, Blocked, Min. stay …) — the View panel's switches HAVE data-test (`mc-view-panel`, `mc-show-prices`, `mc-show-minstay`, `mc-color-by-channel`, `mc-show-seasons`) | `mc-legend-<state>` | `MultiCalendar.legendTexts` — the legend's text between „Legend“ and „What the marks mean“ | the Calendar toolbar |
-| Operations › Calendar (1.0.86): the day arrows next to Today, the event on the calendar | `ops-cal-prev`, `ops-cal-next`, `ops-cal-event-<id>` | 253 — the button after Today; the event by its name | the Operations calendar |
+| Operations › Calendar (1.0.86): the day arrows next to Today, the event on the calendar | `ops-cal-prev`, `ops-cal-next`, `ops-cal-event-<id>`, `ops-cal-date` (the shown date) | 253 — the button after Today; the event by its name; 333 — the date by its text „Wednesday Dec 17“ | the Operations calendar |
 
 When a gap is closed: move the row to the table above with the client version, delete the fallback from
 the page object, run the affected specs.
+
+## Gaps — found 2026-12-22 (version 1.0.103), not yet in the engine
+
+| Element | Wanted `data-test` | Fallback now | Where in the engine |
+|---|---|---|---|
+| a form in sections: the jump buttons over the form („The field · Where it shows · Rules“ of Custom fields) | `form-jump-<section>` (the section's own key: `field`, `display`, `rules`) | `.form-jump-nav .form-jump-btn` — `FormDrawer.reveal` | the form's jump navigation |
+| Tasks › Operations calendar: the calendar's Search over the calendar | `ops-calendar-search` | `getByPlaceholder('Search', {exact: true})` — `OperationsCalendar.search` | the operations calendar's toolbar |
 
 ## Gaps — added in the engine on 2026-12-16 (client 1.5.247), NOT yet deployed (after 1.0.86)
 

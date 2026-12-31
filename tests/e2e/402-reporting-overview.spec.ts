@@ -31,11 +31,22 @@ const figure = (texts: string[], title: RegExp): number | null => {
 
 test.describe('402 reporting › overview', () => {
     test.setTimeout(900_000);
+    // the cleanup of our stay runs in afterEach — Playwright runs it after a failure AND after a test timeout, which the code
+    // after the test body never reached (the QA person, 2026-12-30: a 402 trial of 2026-12-22 left RES-2026-00032 accepted and
+    // its listing active)
+    let seed: Seed | null = null;
+    test.afterEach(async ({}, testInfo) => {
+        if (!seed) return;
+        const mine = seed;
+        seed = null;
+        testInfo.setTimeout(testInfo.timeout + 180_000);
+        reportLeftovers(testInfo, await mine.cleanup());
+    });
+
 
     test('„This month“ before and after our stay: +300 € and +3 nights; the periods switch; nothing is written', async ({page, signInAs, adminApi}, testInfo) => {
-        const seed = new Seed(adminApi, SPEC);
-        let first: unknown = null;
-        try {
+        seed = new Seed(adminApi, SPEC);
+        {
             const refused = await refuseWrites(page);
             await signInAs('admin');
             const report = new ReportPage(page);
@@ -49,14 +60,15 @@ test.describe('402 reporting › overview', () => {
                 const texts = await report.widgetTexts();
                 return {gross: figure(texts, /^GROSS REVENUE( \(pro-rated\))?/i), nights: figure(texts, /^BOOKED NIGHTS/i), texts};
             };
-            const fits = stayStart().thisMonth;
+            // the stay starts TODAY when its 3 nights fit in the month from today on (the QA person, 2026-12-29)
+            const fits = stayStart(new Date(), {fromToday: true}).thisMonth;
             const before = await read();
             testInfo.annotations.push({type: 'преди', description: `Gross revenue ${before.gross} €, Booked nights ${before.nights}`});
             expect(before.gross, 'the Overview shows Gross revenue').not.toBeNull();
             expect(before.nights, 'the Overview shows Booked nights').not.toBeNull();
-            const stay = await seedStay(seed, 'Overview');
+            const stay = await seedStay(seed, 'Overview', {fromToday: true});
             await factsOf(adminApi, stay.res.id);
-            if (!fits) testInfo.annotations.push({type: 'без сравнение', description: 'последните дни на месеца: 3-те нощи не се побират в него — цифрите не се сравняват'});
+            if (!fits) testInfo.annotations.push({type: 'без сравнение', description: 'последните дни на месеца: 3-те нощи не се побират в него и от днес — цифрите не се сравняват; тестът е ПРОПУСНАТ, не минал'});
             else await test.step('after our stay: +300 € and +3 nights', async () => {
                 await expect.poll(async () => (await read()).nights, {message: `Booked nights +${NIGHTS} (the Overview's figures are cached ~4 min — the look of 2026-12-01)`, timeout: 420_000, intervals: [30_000]}).toBe((before.nights ?? 0) + NIGHTS);
                 const after = await read();
@@ -71,16 +83,10 @@ test.describe('402 reporting › overview', () => {
                 expectPresentable(await probePage(page, testInfo, 'reportingOverview'));
             });
             expect(refused, 'nothing is written while the Overview is read').toEqual([]);
-        } catch (e) {
-            first = e;
+            // a comparison that was not reached never counts as a pass (the QA person, 2026-12-29): the test ends SKIPPED — unless
+            // another part already failed (then it fails, as it should)
+            test.skip(!fits && !testInfo.errors.length, 'без сравнение: 3-те нощи не се побират в този месец и от днес — цифрите не са сравнени');
         }
-        try {
-            reportLeftovers(testInfo, await seed.cleanup());
-        } catch (e) {
-            if (!first) first = e;
-            else testInfo.annotations.push({type: 'почистване', description: String((e as Error)?.message || e).slice(0, 500)});
-        }
-        if (first) throw first;
     });
 
     test('rights: the accountant reaches the Overview, the housekeeper does not', async ({page, signInAs}) => {

@@ -39,9 +39,18 @@ export class InvoicePage extends BasePage {
      * QA person, 2026-12-05). Until it exists the check fails here with „чака фирма-издател“.
      */
     async pickIssuer(name = 'QA Issuer'): Promise<string> {
+        // the form fills the Issuer by itself with the account's management company (seen 2026-12-30 on 1.0.127: typing
+        // went INTO the shown name → „…AlojamentSunny Stayso Local, Lda.“, no results): already that one → nothing to do
+        const shown = (await this.issuer.inputValue()).trim();
+        if (shown === name) return `${shown} (already filled by the form)`;
         await this.issuer.click();
-        await this.page.keyboard.type(name, {delay: 40});
-        const option = this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: new RegExp(`^\\s*${name}\\s*$`)}).first();
+        // anything else in the field is replaced, never typed into; the first two words, then the option by its WHOLE name
+        await this.page.keyboard.press('ControlOrMeta+A');
+        await this.page.keyboard.press('Backspace');
+        await this.page.keyboard.type(name.split(/\s+/).slice(0, 2).join(' '), {delay: 40});
+        // the name as it is (a demo company's „… Lda.“ holds regex signs — the trial of 2026-12-30)
+        const exact = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const option = this.page.locator('.ant-select-dropdown:visible').last().locator('.ant-select-item-option').filter({hasText: new RegExp(`^\\s*${exact}\\s*$`)}).first();
         await expect(option, `the issuer „${name}“ — чака фирма-издател (feedback/2026-12-05-1-0-52-a-permanent-issuer-company-qa-issuer.md)`).toBeVisible({timeout: 20_000});
         const text = (await option.innerText()).trim();
         await option.click();

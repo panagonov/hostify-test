@@ -67,14 +67,14 @@ test.describe('407 reporting › reports (a draft only)', () => {
             await test.step('the draft is removed (through the API — the page offers no Edit / Remove)', async () => {
                 testInfo.annotations.push({type: 'без Edit / Remove', description: 'таблицата Reports няма действия на реда, страницата на отчета — бутон Edit; черновата се трие през API'});
                 const gone = await adminApi.remove('reportRun', id);
-                if (!gone.ok) throw new Error(`STOP — reportRun "${PERIOD}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — reportRun "${PERIOD}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
                 await expect.poll(async () => !!(await adminApi.read('reportRun', id)), {message: 'our draft is gone', timeout: 30_000}).toBe(false);
                 id = '';
             });
         } finally {
             if (id && await adminApi.read('reportRun', id)) {
                 const gone = await adminApi.remove('reportRun', id);
-                if (!gone.ok) throw new Error(`STOP — reportRun "${PERIOD}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — reportRun "${PERIOD}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
         }
     });

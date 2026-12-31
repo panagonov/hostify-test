@@ -1,5 +1,8 @@
 import {test, expect} from '../helpers/fixtures';
 import {GridPage} from '../helpers/page-objects/GridPage';
+import {FormDrawer} from '../helpers/page-objects/FormDrawer';
+import {Sidebar} from '../helpers/page-objects/Sidebar';
+import {ListingRecord} from '../helpers/page-objects/ListingRecord';
 import {formJourney} from '../helpers/journey';
 import {Seed, reportLeftovers} from '../helpers/seed';
 import {RUN_TAG} from '../fixtures/test-data';
@@ -8,7 +11,7 @@ import {pageOpensFor, signOut} from '../helpers/roles';
 /**
  * 212 — Listings › Listing units (group 8; raised to FULL by the QA person 2026-12-16: „with two listings of ours, no channel,
  * cleanup at the end“).
- * @qa-description: Listings › Listing units — единица на наша обява през формата: отказ на празна (Listing, Name), запис, четене през API, вижда се в таба Units на обявата, редакция, изтриване; колоните; правата
+ * @qa-description: Listings › Listing units — единица на наша обява през формата: отказ на празна (Listing, Name), запис, четене през API, вижда се в таба Units на обявата, редакция, изтриване; единица и от самия таб Units; колоните; правата
  * @qa-level: regression
  *
  * Proves: the page opens through the menu and is presentable; the grid has its columns (Name, Listing, Member listing, Door /
@@ -16,7 +19,10 @@ import {pageOpensFor, signOut} from '../helpers/roles';
  * is refused (Listing, Name); „QA Unit A1 <run>“ of our listing (API, no channel), door „A1“, Active, is saved — the API gives back
  * its name, listing and door; it is in the listing's own Units tab; the row's Edit changes the door to „A2“ and the API shows it;
  * the row's Remove deletes it. Rights (inventory: every role — the manager and the housekeeper reach it; checked, not assumed).
- * Creates: listing ×1 (API; archived — a known leftover), listingUnit ×1 (removed). Needs: 003.
+ * From the listing's own Units tab (the QA person, 2026-12-17): „Create a new listing unit“ there — an empty form refused, „QA Unit Tab
+ * <run>“ saved; the API gives it our listing (the tab's listing, given by the tab or picked — recorded) and the tab lists it; the
+ * row's Remove in the tab deletes it (a delete refused is a STOP).
+ * Creates: listing ×2 (API; archived — known leftovers), listingUnit ×2 (removed). Needs: 003.
  */
 const PATH = '/listingsMenu/listingUnits';
 const SPEC = '212';
@@ -75,6 +81,52 @@ test.describe('212 listings › listing units', () => {
                 await signInAs(who);
                 expect.soft(await pageOpensFor(page, PATH), `${who}: ${reaches ? 'reaches' : 'is refused'}`).toBe(reaches);
             });
+        }
+    });
+
+    test('a unit created from the listing\'s own Units tab: empty refused, saved for our listing, listed, removed', async ({page, signInAs, adminApi}, testInfo) => {
+        const seed = new Seed(adminApi, SPEC);
+        const unit = `QA Unit Tab ${RUN_TAG}`;
+        let id = '';
+        try {
+            const listing = await seed.listing(`QA G1 UnitTab Listing ${RUN_TAG}`, {price: 100});
+            await signInAs('admin');
+            // Listings through the menu first: a listing's tab opened by its address right after the sign-in kept loading (look 2026-12-17)
+            const sidebar = new Sidebar(page);
+            await sidebar.openGroup('listingsMenu');
+            await sidebar.openItem(['listings']);
+            await new GridPage(page, 'listing').waitLoaded();
+            const rec = new ListingRecord(page);
+            await rec.open(listing.id, 'units');
+            const create = page.getByRole('button', {name: /Create a new listing unit/});
+            await expect(create, 'the tab offers „Create a new listing unit“').toBeVisible({timeout: 45_000});
+            await create.click();
+            const form = new FormDrawer(page, 'Create listing unit');
+            await form.waitOpen();
+            const given = await form.root.locator('[data-test="listing"]').innerText().catch(() => '');
+            testInfo.annotations.push({type: 'Listing във формата от таба', description: given.trim() || '(празно)'});
+            await form.save();
+            await expect(form.refusal, 'the empty form is refused').toBeVisible({timeout: 15_000});
+            if (!given.includes(listing.nickname)) await form.pickSelect('listing', listing.nickname);
+            await form.fill('name', unit);
+            await form.saveAndClose();
+            const rows = (await adminApi.search<any>('listingUnit', {searchTerm: unit, size: 20})).filter(u => u.name === unit);
+            expect(rows.length, 'one unit of that name').toBe(1);
+            id = rows[0].id;
+            expect(rows[0].listing?.id ?? rows[0].listing, 'the unit belongs to our listing').toBe(listing.id);
+            const row = page.locator('tbody tr.ant-table-row').filter({hasText: unit}).first();
+            await expect(row, 'the tab lists the new unit').toBeVisible({timeout: 30_000});
+            const grid = new GridPage(page, 'listingUnit');
+            await grid.removeRow(row);
+            await expect(row, 'the removed unit leaves the tab').toBeHidden({timeout: 30_000});
+            if (await adminApi.read('listingUnit', id)) throw new Error(`STOP — listingUnit „${unit}“ (${id}) is still there after Remove (${new Date().toISOString()}). Not retried.`);
+            id = '';
+        } finally {
+            if (id) {
+                const gone = await adminApi.remove('listingUnit', id);
+                if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — listingUnit „${unit}“ (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+            }
+            reportLeftovers(testInfo, await seed.cleanup());
         }
     });
 });

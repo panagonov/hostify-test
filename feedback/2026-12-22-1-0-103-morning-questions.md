@@ -18,6 +18,8 @@ in the new account (or say which company the test should pick). Until then 320 c
 
 ## 3. Revenue Manager: no Edit on a listing's Rooms
 
+**Answered already (2026-12-18, the declined bug `bugs/declined/1.0.86--228-listing-content--rights-revenuemanager-edits-rooms--563f75a3.md`): by design the Revenue Manager does not edit Rooms — the question is withdrawn; 228's expectation is the test's to change (the QA person decides).**
+
 The Revenue Manager role reads `listing: read + update`, its person has `listingScopeMode: all`, yet Listings › a listing ›
 Rooms shows no Edit to them (228, 1.0.101); the Manager (`listing: all`) has it. **Question:** is Rooms meant to be edited only
 with `listing: all` (the content is not the revenue manager's), or should `update` give Edit?
@@ -47,6 +49,28 @@ cache of ~4 minutes). On 1.0.103 the first trial (09:00 local) stayed at 377 for
 trial (11:40) started from 380 — the first stay's +3 had come later, and stayed after its cancellation. **Question:** how long is
 the Overview cached now, and does a cancellation leave it until the cache ends? (402 waits for the answer; nothing changed in it.)
 
+## 8. Listings › Bulk edit jobs: what makes a job? (231, 1.0.104)
+
+The page says „Background edits of many listings at once, with progress“. 231's „Edit selected“ of TWO listings of ours
+(Pricing › Prices markup %) saves at once and leaves no `bulkEditJob` (read through the API after a trial: 0 jobs in the account,
+demo data included). **Question:** from how many listings (or which fields) does a bulk edit become a background job? The suite
+may tick only its own listings one by one (never „Select all“) — so a check that 231 leaves a job here needs that number.
+
+## 9. Calendar: is a task with „Show on calendar“ shown in the Calendar? (1.0.104)
+
+A task of ours on a listing of ours (API: cleaning, open, in 2 days, `calendarProjection: true` — „Show on calendar“) is NOT seen
+in Calendar (Multi Calendar): the cells of that day hold only „Free · 100.00 €“, the task's title is nowhere on the page, the View
+panel has no switch for tasks (Prices, Minimum stay, Colour by channel, Seasons, Show currency sign, Round prices, Show the legend),
+and the legend names 11 marks with no task among them (Booked, Pending, Inquiry, Owner stay, Blocked, Opened by hand, Not known,
+Being cancelled, Overbooked, Note, Min. stay). The Operations calendar shows the task (333). **Question:** is the Calendar meant to
+show tasks at all — and if so, where and with which mark? Until the answer no test expects it (333 only records „Calendar: НЕ“).
+
+## 10. Listings › „Edit selected“: Check-in start offers „No data“ (238, 1.0.104)
+
+In „Edit 2 records“ (two listings of ours, ticked one by one) the select Check-in start opens a list with „No data“ — no hour can
+be picked; in the listing's own Info › Policies edit the same field offers 08:00 … 01:00 (+1). Instant booking in the same bulk form
+offers its three options and saves on both listings (238). **Question:** should the bulk form offer the hours of Check-in start
+(and Check-in end) like the listing's own form? 238 does not use the field until the answer.
 ---
 
 # Answers (developer, 2026-12-22)
@@ -70,3 +94,35 @@ Read on production 1.0.105 (GET requests only) and on a local account; the fixes
    The more than 7 minutes you saw, and the +3 that stayed after the cancellation, are **not explained**: please keep 402 red, and
    note the reservation's id and the times when it happens again, so the server's log of that stay can be read.
 
+
+---
+
+# Questions of 2026-12-23 (the morning review of the night of 2026-12-22, 1.0.107)
+
+Answer 7 — the reservations and the times of 402 — is in QA-655 (two stays, 22.12 19:26 and 23:09).
+
+## 11. Reviews › `/review/stats`: by which date — again (521, the question of 2026-12-05 has no answer)
+
+`POST /review/stats {"channel":"internal"}` answers `from` = today − 6 months, `to` = now and `period.count` 43. Read on
+2026-12-23 through the API: of the account's 74 internal reviews 43 have `submittedAt` in that period and 43 have `checkOut` in it
+(`date_created`: all 74). An internal review made through the form („New internal review“, 521, 520) gets NO `submittedAt`, and
+521's stays are in the future (the suite never leaves an ended stay behind — it cannot be cancelled, 409 −1219), so its two reviews
+(`checkOut` 2027-02-22 and 2027-03-04) are never counted: the count stays +0 for 7 minutes, whatever the server does. The open
+questions of `feedback/2026-12-05-1-0-52-review-stats-counts-by-which-date.md` stand: **by which date does the period count a
+review (`submittedAt`, `checkOut`)? Is a review made by hand ever counted? How can a test see its two reviews in the stats —
+a `submittedAt` the form or the API accepts, or `from` / `to` in the request?** Until the answer 521's „+2“ is not a check of the
+application (QA-775 declined: the test's cause).
+
+## 12. Documents › Files and folders: in which unit does the „File size“ filter take its number? (600, 1.0.107)
+
+The column shows „13KB“; the records hold bytes (`fileSize` 13 412). 600 filtered the column by its first row's number, 13:
+`GET /api/filesAndFolders/search?…&fileSize=_rangeE&fileSize=13` → `count: 0`. A person who reads „13KB“ and types 13 gets no
+row as well. **Question:** is the filter meant to take bytes while the column shows KB — or should it take the unit it shows?
+600 keeps the check red until the answer (not reported as a bug).
+
+## 13. Sorting by name: capitals before small letters? (600, 1.0.107)
+
+Documents › Contract statuses, „Name“ sorted descending: „myDATA document type“ comes before „myDATA MARK“ (rows 3, 4) — the server
+orders by the exact characters (M = 77 before d = 100), the suite's sort check ignores case (`GridPage.expectOrdered`:
+„mark“ after „document“, so descending „myDATA MARK“ first). **Question:** is the case-sensitive order of the name sort intended?
+600 keeps the check red until the answer (not reported as a bug).

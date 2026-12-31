@@ -1,7 +1,7 @@
 import {expect, test, type Locator, type Page, type TestInfo} from '@playwright/test';
 import {GridPage, type GridColumn} from './page-objects/GridPage';
 import {FormDrawer} from './page-objects/FormDrawer';
-import {GRID_VIEW_TABS, tabsStyleOf, type ItemPage, type TabsStyle} from './page-objects/ItemPage';
+import {gridViewTabsFor, RECORD_SHEET, tabsStyleOf, uiVariantOf, type ItemPage, type TabsStyle} from './page-objects/ItemPage';
 import {probePage, expectPresentable, type Finding} from './probe';
 import {ApiHelper} from './api';
 import {createdIn} from './state';
@@ -251,7 +251,7 @@ export async function checkCreateForm(grid: GridPage, testInfo: TestInfo, title:
 export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: TestInfo, surface = `item-${grid.entity}`, options: {look?: boolean} = {}): Promise<string[]> {
     // the grid's view tabs, measured before leaving: the record's tabs must look like them (1.0.10); a grid without
     // view tabs (Listing tags) is compared with the view tabs measured on the other grids
-    const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : GRID_VIEW_TABS;
+    const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : gridViewTabsFor(await uiVariantOf(grid.page));
     // the way back is the grid's address: every tab opened pushes its own address, so the browser's back would land
     // on the record's previous tab, not on the grid
     const back = grid.page.url();
@@ -275,7 +275,7 @@ export async function checkItemTabs(grid: GridPage, row: Locator, testInfo: Test
 
 /** The look of the record page of `row` (opened through its link), against the grid's view tabs — `checkRecordLook` alone. */
 export async function checkItemLook(grid: GridPage, row: Locator): Promise<void> {
-    const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : GRID_VIEW_TABS;
+    const gridTabs = (await grid.viewTabs.count()) ? await tabsStyleOf(grid.viewTabs) : gridViewTabsFor(await uiVariantOf(grid.page));
     const item = await test.step('open the record of the row (its link) — the item page', async () => grid.openItem(row));
     await expect(item.title, 'the item page has a title').toBeVisible({timeout: 30_000});
     await checkRecordLook(item, gridTabs);
@@ -284,10 +284,14 @@ export async function checkItemLook(grid: GridPage, row: Locator): Promise<void>
 /**
  * The look of a record page (1.0.10 fix: "default tabs, a grey background, grids edge to edge → the white page with
  * its head and tabs is back, and its tabs look like the grid's view tabs"), in the light theme: the title stands above
- * the tabs, the page is white, the tabs have the font and the ink bar of the grid's view tabs and no frame of their own.
+ * the tabs, the page stands on its sheet, the tabs have the font, the ink colour, the frame and the background of the grid's view tabs.
+ * The sheet and the reference follow the look of the page (`data-ui-variant`): Default — a white page, line tabs; Glass — the frosted
+ * sheet, a white rounded tab (QA-786 / QA-790 / QA-792 declined 2026-12-30: the check expected Default on a page in Glass).
  */
 export async function checkRecordLook(item: ItemPage, gridTabs: TabsStyle): Promise<void> {
-    await test.step('the record page looks like a record page: head, white page, the tabs of the grid', async () => {
+    await test.step('the record page looks like a record page: head, its sheet, the tabs of the grid', async () => {
+        const variant = await uiVariantOf(item.page);
+        const sheet = RECORD_SHEET[variant];
         const look = await item.look();
         // a bug the run tolerates (--tolerate QA-575: the task's page) — its exact fact is recorded „толерирано“, not failed
         const tolerated: Finding[] = [];
@@ -298,13 +302,15 @@ export async function checkRecordLook(item: ItemPage, gridTabs: TabsStyle): Prom
         };
         if (!(look.titleBottom > look.tabsTop && tolerates('tabs above the title')))
             expect.soft(look.titleBottom, `the title stands above the tabs (title ends at ${look.titleBottom}px, tabs start at ${look.tabsTop}px)`).toBeLessThanOrEqual(look.tabsTop);
-        if (!(look.pageBackground !== 'rgb(255, 255, 255)' && tolerates(`background ${look.pageBackground}`)))
-            expect.soft(look.pageBackground, 'the record page is white, not grey').toBe('rgb(255, 255, 255)');
+        if (!(look.pageBackground !== sheet && tolerates(`background ${look.pageBackground}`)))
+            expect.soft(look.pageBackground, variant === 'glass' ? 'the record page stands on the glass sheet (Glass)' : 'the record page is white, not grey').toBe(sheet);
         if (tolerated.length) await test.info().attach('probe-record-look.json', {body: JSON.stringify({surface: 'record-look', findings: tolerated}), contentType: 'application/json'});
         expect.soft(look.tabs.font, 'the record\'s tabs have the font of the grid\'s view tabs').toBe(gridTabs.font);
         expect.soft(look.tabs.ink, 'the record\'s active tab is underlined like the grid\'s').toBe(gridTabs.ink);
         expect.soft(look.tabs.border, 'the record\'s tabs have no frame of their own (not the default card tabs)').toBe('0px');
-        expect.soft(look.tabs.background, 'the record\'s tabs have no background of their own').toBe(GRID_VIEW_TABS.background);
+        // the reference of the look, as before for Default (a grid's measured tab may be its card tab): transparent line tabs in
+        // Default, the white rounded tab in Glass
+        expect.soft(look.tabs.background, variant === 'glass' ? 'the record\'s tabs have the white tab of Glass' : 'the record\'s tabs have no background of their own').toBe(gridViewTabsFor(variant).background);
     });
 }
 

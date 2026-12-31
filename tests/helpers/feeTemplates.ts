@@ -184,7 +184,7 @@ export async function templateJourney(o: TemplateCase, page: Page, adminApi: Api
     try {
         if (id) {
             const gone = await adminApi.remove(ENTITY, id);
-            if (!gone.ok) throw new Error(`STOP — feeTemplate "${NAME}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+            if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — feeTemplate "${NAME}" (${id}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
         }
         reportLeftovers(testInfo, await seed.cleanup());
         compareTemplates(before, await templatesNow(adminApi), o.spec);

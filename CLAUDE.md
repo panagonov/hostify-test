@@ -65,6 +65,10 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
   limit**: a longer night is decided by the person before it starts; what was not run is said in the morning.
 - **Morning**: the results of the night (told first: a new version, `git pull`, what passed twice, what failed, the new
   issues), then the commit of what passed twice — only after the person's „да“.
+- **Every morning FIRST `git pull` — the developer's changes — before the review of the issues (the QA person, 2026-12-22).**
+  The developer answers in the bugs (declined, moved, a spec changed): a review without them judges old questions again (on
+  2026-12-22 the review missed the answers of 2026-12-18 about 503 and 228). A conflict in the pull → the QA person is asked
+  first; nothing is resolved alone.
 - **The runner**: `node tools/qa.mjs run --night --tenant <mode> --headless` does exactly this (`tools/lib/night.mjs`):
   1) + 2) with the base they stand on (001, 002 on a wipe, 003, 100) in number order, as TWO separate runs (pass 1 with
   `--tenant`, pass 2 `continue` — a bug is verified by a second RUN on the same version), then 3) without what already
@@ -76,7 +80,10 @@ folder is; `npm run qa:publish` commits the folder (with `feedback/`) and pushes
   (`.qa/spec-times.json`; a trial records it with `--reporter=line,./reporters/timesReporter.ts`); `--brakes` checks the account READ ONLY after every spec (`tools/brakes.mjs`: an e-mail outside `.test`, a channel command, sync
   activity, an automated message carried out, an automation on our record, a refusal of the message guard, a kind of real demo data
   changed) — a brake stops the run and the night (exit 4); a version released between the two passes stops the night (the QA
-  person, 2026-12-21); 111 never runs without 110 before it — in the night's passes, in the regression (where the runner puts the
+  person, 2026-12-21), and so does one released DURING pass 2 (the QA person, 2026-12-31 — the night of 2026-12-30 ran its
+  pass 2 on three versions): the night runs pass 2 with `--pin-version <the version of pass 1>`, the version is asked before
+  every spec, a spec is not started on another version, a spec during which it changed confirms nothing, and the run stops
+  (exit 5; the rest named „непуснати“); an unknown version (the network) stops nothing; 111 never runs without 110 before it — in the night's passes, in the regression (where the runner puts the
   waiting bugs' specs first) and in any run but `--only` (the QA person, 2026-12-04; `night.placeCompanions`).
 
 ## ⚠ The bug workflow and the accounts
@@ -105,6 +112,13 @@ error (Playwright `TimeoutError` / „Timeout … exceeded“, `net::ERR_…`, s
 502 / 503 / 504) — not on a wrong value — is „мрежа, не се брои“: it neither confirms nor refutes the bug and NEVER moves it
 to `needs-new-fix` (`tools/qa.mjs` → `networkFailure`: the bug stays in `for-verification` with that line). In the morning
 the agent names such failures separately from the real issues.
+
+**A fix that is not deployed yet is not a verdict either (the QA person, 2026-12-23).** The developer names a fix's packages in the
+bug („Версии: client 1.5.423 …“, „— поправен (client 1.5.423), за проверка“); which ones a version CARRIES is known only from the
+changelog (the newest version of each package its releases name up to that version). When the version under test carries an
+older one, a failed check is „не се брои — поправката не е в <версията>“ and the bug stays in `for-verification`, never
+`needs-new-fix` (`tools/lib/fixes.mjs`, the runner decides it). A package the changelog never names (build-engine, hydra-user …)
+decides nothing — such a bug is judged as before.
 
 A fix in spec 300 is verified on an account that holds the data of 100–299, so the suite keeps NUMBERED accounts
 (`.qa/tenants.json`, `npm run qa:tenants`), each knowing the spec it reached. Before a run the agent asks the
@@ -261,6 +275,16 @@ The suite now covers every menu, form and function a person of the QA account ca
   is access to the account from outside, a webhook sends the account's data out to an address. No key and no subscription is
   created, edited or tested („Send test“); the pages and their forms are only looked at (a form closed with Cancel). Webhook
   deliveries: look only.
+- **Forbidden, said explicitly (the QA person, 2026-12-29)** — never pressed, created or changed; the pages may be opened and
+  looked at:
+  - Listings › the wizard's „Import from the link“ (it spends AI credit);
+  - deleting a listing (the listing's Delete — the platform super administrator's); a listing of ours is archived, never deleted;
+  - Owners settings › Fiscal series: look only (the numbering of the account's documents);
+  - Settings › Booking sites (the account's public booking site);
+  - never an owner or any record that makes a company outside the account „QA Automation“ (the QA person, 2026-12-31 —
+    „никога собственик или запис, който прави фирма извън акаунта QA Automation“: since 1.0.29 every owner gets a company of
+    its own and an owner contract is an invitation that company accepts; „QA Owner“ waits for the developer's answer,
+    `feedback/2026-12-31-1-0-133-questions.md`, 2).
 - **Platform admin › Accounts › Remove (1.0.87: erases an account with everything it owns): NEVER (the QA person, 2026-12-16)** —
   the guard refuses it EXPLICITLY (`tests/helpers/channel-guard.ts`, `isAccountRemoval`: a DELETE of an account and any request
   whose path names an account's purge / erase / removal); a try is a STOP.
@@ -277,6 +301,13 @@ The suite now covers every menu, form and function a person of the QA account ca
   the run's report; nothing is written back automatically.
   (The trial of 500 on 2026-12-02 emptied the account e-mail — not a required field, saved empty — and its `finally`
   through the form never ran: both restored by hand.)
+- **No account-wide setting that touches every listing while the account holds listings with channels (the QA person,
+  2026-12-29).** A test does not change a setting of the whole account that reaches every listing — fees (a system fee item's
+  setting), taxes (a system VAT rate's setting, a tax rule), policies, payment schedules, currencies … — while the account holds
+  listings connected to channels (the demo data do). On 1.0.108 spec 203 (the setting of the system Cleaning fee) queued 65
+  „Push update“ commands (fees) to Airbnb, Booking.com and Vrbo for the demo listings — refused by the server as demo data, but a
+  brake and a STOP (`feedback/2026-12-29-1-0-108-fee-setting-pushes-demo-channels.md`). Such a spec stays in `--skip` until the
+  developer answers; a setting scoped to OUR listing alone (a fee template „only our listing“) is not this rule's.
 - **Is a record the account's or the platform's? Only by READING (the QA person, 2026-12-08).** Whether an entity is shared by
   the platform (no account) is checked only by reading an EXISTING record through the API: a record of the account carries
   `tid` = the account (e.g. a brand `tid: ["5e7d67c2-…"]`); one without `tid` (fixed ids such as `draft`, `management_agreement`)
@@ -293,6 +324,14 @@ The suite now covers every menu, form and function a person of the QA account ca
   are named in the report (`.qa/known-leftovers.json`, with the server's reason and the bug) and tried again by 002. A record of
   ours that 002 cannot remove becomes a known leftover the same way — 002 does not stop on it (the QA person, 2026-12-21); a
   person still ACTIVE stays a STOP.
+- **„Deleted / archived / cancelled“ only after a read back (the QA person, 2026-12-30).** A record is called deleted
+  (изтрит), archived (архивиран) or cancelled (отменен) ONLY after it has been read again through the API and the read
+  confirmed it — gone (not found), or in the new status. Without that read it is „опитано, непотвърдено“ (tried, not
+  confirmed). This holds for every report to the QA person (a trial, a look, a cleanup done by hand) and for the tests' own
+  cleanup (`Seed.cleanup`, 002, a spec's `finally` / `afterEach`): a cleanup counts a record as removed only from the read
+  back, never from the answer of the delete alone, nor from a leftover list nobody read. (On 2026-12-30 the agent told the QA
+  person that the 410 trial's conversation had been deleted; the delete had been refused for a link and the conversation was
+  still there — 002 found it an hour later.)
 - **Demo data (the QA person, 2026-12-21)** — the demo data are generated ONCE, by hand, by the QA person; the tests neither
   remove them nor generate them: every request under `/api/demoData` but `GET …/status` is refused by the guard
   (`tests/helpers/channel-guard.ts`, `isDemoDataAction`) — a try is a STOP. 002 only reads their count. The suite sends NO `x-demo-data` header (removed 2026-12-21: under it the server stamped the

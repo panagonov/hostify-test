@@ -82,12 +82,12 @@ test.describe('321 finance › expenses', () => {
             if (costId) {
                 const gone = await adminApi.remove('invoice', costId);
                 if (!gone.ok && /Only draft documents can be removed/i.test(gone.message || '')) leftovers.push({entity: 'invoice', id: costId, name: DESC, why: gone.message || ''});
-                else if (!gone.ok) throw new Error(`STOP — cost "${DESC}" (${costId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                else if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — cost "${DESC}" (${costId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
             if (vendorId) {
                 const gone = await adminApi.remove('vendor', vendorId);
                 if (!gone.ok && /relation/i.test(gone.message || '')) leftovers.push({entity: 'vendor', id: vendorId, name: `QA Vendor ${RUN_TAG}`, why: gone.message || ''});
-                else if (!gone.ok) throw new Error(`STOP — vendor "QA Vendor ${RUN_TAG}" (${vendorId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
+                else if (!gone.ok && !gone.unconfirmed) throw new Error(`STOP — vendor "QA Vendor ${RUN_TAG}" (${vendorId}) could not be removed at ${new Date().toISOString()}: ${gone.message}. Not retried.`);
             }
             reportLeftovers(testInfo, leftovers);
         }

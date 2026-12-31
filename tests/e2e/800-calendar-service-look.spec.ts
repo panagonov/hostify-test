@@ -70,7 +70,9 @@ const calendarServiceMenu = async (page: import('@playwright/test').Page): Promi
     const ids = await sidebar.submenu.locator('[data-test]').evaluateAll((els, base) => els
         .filter(e => ((e.getAttribute('href') || e.querySelector('a')?.getAttribute('href') || '').includes(`${base}/`)))
         .map(e => e.getAttribute('data-test') || ''), BASE);
-    return [...new Set(ids.filter(Boolean))];
+    // 1.0.123: „every group opens a page when you click it“ — the nested group's own row („calendarService“) now links to the
+    // group's page under BASE: it is the group, not one of its pages (the trial of 2026-12-30)
+    return [...new Set(ids.filter(id => id && !NODES.includes(id)))];
 };
 
 test.describe('800 calendar service — the fifteen pages, look only', () => {
@@ -143,7 +145,11 @@ test.describe('800 calendar service — the fifteen pages, look only', () => {
                     // FIRST option when „Yes“ is not offered (trial 2026-12-09: „No“ left after „Yes“)
                     const yesNo = await yesNoColumns(grid);
                     const keys = (await grid.columns()).map(c => c.key);
-                    if (kind === 'sort') await checkGridColumns(grid, testInfo, {skipFilter: keys});
+                    // the Currency column: the server sorts by the code (BRL, CHF …), the screen shows the sign (R$, CHF …) — a
+                    // question for the developer (the QA person, 2026-12-30), not a verdict: its sort is recorded, not checked
+                    const currency = keys.filter(k => /currency/i.test(k));
+                    if (kind === 'sort' && currency.length) testInfo.annotations.push({type: 'чака програмиста', description: `${p.id}: ${currency.join(', ')} — сървърът подрежда по кода (BRL), екранът показва знака (R$); въпрос към програмиста (30.12) — сортирането не се проверява до отговора`});
+                    if (kind === 'sort') await checkGridColumns(grid, testInfo, {skipFilter: keys, skipSort: currency});
                     if (kind === 'filter') await checkGridColumns(grid, testInfo, {skipSort: keys, skipFilter: yesNo});
                     if (kind === 'yesNo') for (const key of yesNo) await checkYesNoFilter(grid, testInfo, p.id, key);
                 });

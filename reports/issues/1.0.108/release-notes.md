@@ -1,0 +1,241 @@
+# Версия 1.0.108 — какво е ново
+
+- Предишна версия с пуск на тестовете: 1.0.107
+- Прочетено от GET /version/changelog на 2026-12-23T09:36:32.307Z
+
+## 1.0.108 — Booking.com actions tell you their real result, and uploaded photos are seen again (2026-12-22)
+
+This release makes what you do on a Booking.com stay honest: a message says the action was sent, and when Booking.com refuses it you get a notification with its reason. Photos uploaded in the application are seen again, a listing made inactive is inactive from its first moment, and a quick drag in a listing's calendar edits every night it covered. It also carries the fixes of the last quality round and prepares the move of accounts from the previous Hostify.
+
+New and changed:
+- Notifications: a reservation action the channel refused or never answered is told to you in words, with the action, the stay and the channel's reason. It covers the invalid card report and its cancellation, the no-show, the check-out change, the answers to a request and the alterations.
+- Reservation (Booking.com) › actions: the messages say "sent to Booking.com" instead of "done", because the answer comes a moment later.
+- Reservation (Booking.com) › Cancel for invalid card: offered up to the check-in day, also when the card was reported outside Hostify. Booking.com decides.
+- Reservation (Booking.com) › Report no-show: offered from the day after the check-in until 48 hours after the check-out, which is when Booking.com takes it.
+- Reservations (Booking.com): a cancellation that kept a fee is worth that fee alone, with no commission and no other line — also when Booking.com names the fee only in its detailed message. A line a person set by hand stays.
+- Channels › Booking.com: a listing's own description is sent in its own language; an amenity of your own for Wi-Fi keeps the property's internet entry; a new property gets its pricing type before its room rate; a flat charge marked as included is sent; a free cancellation is told as 0.
+- Customer migrations (staff): more of an account comes over from the previous Hostify — roles, access and invitations, saved replies, own tasks, fee rules, alert choices, standard cancellation policies and payment schedules. Guest contacts travel sealed, one stay with several cards or rooms comes whole, and the check after a move names only what is really different.
+- Behind the scenes: a new release is first looked at by a person, with the measure of what its tests ran, and is then sent to staging or to production; each environment can keep its own build settings.
+
+Fixed (found by the QA suite):
+- QA-576 — Tasks › a task's checklist, and every other photo uploaded in the application: the photo did not open → it is shown. Photos already uploaded to tasks are corrected with this release. Check: 332-tasks-journey „a task of „Standard turnover“: started, its 8 steps done …“.
+- QA-752 — Listing › Rates: saving with an empty price also raised an unnamed page error → only the message under the field appears. The same was corrected in every other form that had it. Check: 221-listing-nightly-price „Rates: an empty price refused; …“.
+- QA-757 — Listing › Rates: the same page error on a refused value, reported a second time → only the message under the field appears. Check: 221-listing-nightly-price „Rates: an empty price refused; …“.
+- QA-753 — Listings › the new listing wizard: with "Activate now" unticked the listing was active for a moment, and the last screen said "undefined is created" → it is inactive from the first moment and the screen says its name. Check: 211-listing-wizard „rights: the manager creates a listing through the wizard“.
+- QA-754 — Settings › Users: a person who had looked up an address could not be removed → they are removed, and the address stays without them. Check: 002-qa-account, its clean-up.
+- QA-762 — Demo data: the American and British demo phones carried no demo mark → every demo phone ends in ".test", the existing ones too, so nothing is ever sent to one. Check: 511-settings-demo-data-phones „every phone of the demo guests, owners and people ends in „.test““.
+- QA-765 — Calendar: with the right panel open the toolbar broke into two rows → it stays on one row. In a window narrower than about 1530 pixels it still takes two. Check: 116-calendar-toolbar „admin: with the right panel open the toolbar stays one row and every icon has a name“.
+- QA-767 — Operations › Calendar › Agenda: an all-day event of the first day was missing → every day of the range is shown whole. Check: 253-operations-calendar-event „an event goes through its form: …“.
+
+Fixed:
+- Listing › Calendar: a quick drag over several days opened the change for the first two only → it opens for all the nights you covered.
+- Listing › Duplicate: a number of copies above 20 was changed to 20 without a word → the field says that it takes from 1 to 20.
+- Reservation › Info: after Check in or Undo check-in the top of the page kept the old state until a reload → it follows at once.
+- Reservation (Booking.com) › Change check-out: the change was always refused, and a failed try blocked the next one for a day → it is sent, you can try again after a failure, and an accepted change stays.
+- Channels: a property just created at a channel's site was put on a second connection, so no price reached it → it stays on the listing's own connection.
+- Channels › Airbnb › Import calendar: every night beyond the booking window came as a block → only the nights a person closed at Airbnb come.
+- Channels › Booking.com: a booked room could be read as two different ones and shown as a difference → it is one; the property's own message is shown as the host's, not the guest's.
+- Listing › Calendar and Reports: a stay that came from a channel could leave the month's revenue and occupancy at zero → its nights are counted.
+- Channels: changes could wait up to several minutes when more than one server was running → they leave at once.
+- After every start of the server one default record was written again without a change → it is written only when it differs.
+
+- **test(automations):** a rule's refusal is compared by the error's name, not by its number
+- **docs(build server plan):** the first deploy, the 100 % rule (B65), F26 and F27
+- **feat(tests):** every line of code is run by a test, 100 % - a basic rule (hostify 1.0.245)
+- **test:** every changed line of the release is run by a test
+- **test(booking):** the lines of the release no test ran have their tests
+- **fix(listing):** Duplicate says how many copies it takes (client 1.5.424)
+- **docs(channel plan 30):** booking 0.12.93 in production (BR-356)
+- **docs(channel plan 30):** a charged cancellation and the delivery time, live (BR-356 found and fixed)
+- **fix(booking):** defect BR-356 — the fee of a cancellation read through OTA is seen (booking 0.12.93, channels 0.35.301)
+- **docs(qa-fix):** the round of 2026-12-22 - 19 bugs, their causes and what each fix is
+- **fix(QA-754):** a person who looked up an address can be removed
+- **fix(QA-767):** the calendar's agenda shows an all-day event of its first day
+- **fix(QA-765):** the MultiCalendar toolbar stays on one row with the right panel open
+- **fix(QA-752,QA-757):** a form that refuses a value says so under the field and throws nothing
+- **fix(QA-753):** a listing created without "Activate now" is inactive from the first moment
+- **fix(QA-762):** a demo phone keeps the mark that nothing is sent to it
+- **fix(QA-576):** an uploaded photo is seen in production
+- **fix(QA-762):** a demo phone keeps the mark that nothing is sent to it
+- **fix(QA-765):** the MultiCalendar toolbar stays on one row with the right panel open
+- **fix(QA-752,QA-757):** a form that refuses a value says so under the field and throws nothing
+- **fix(QA-576):** an uploaded photo is seen in production
+- **docs(build server):** the control 1.11.1 is live
+- **fix(build server):** the first computer can be connected from the page (hydra-build-server 1.11.1, hostify 1.0.240)
+- **docs(build server):** the page's summary fits its index row
+- **docs(build server):** the control 1.11.0 is live
+- **docs(legacy-migration):** London-Beta5 is loaded clean with its administrator and marked QA; ready for the release (8.1)
+- **feat(build server):** the client's settings of each environment are kept by the build server; R5 is written (hostify 1.0.239)
+- **fix(hostifyLegacyMigration 1.74.0):** a moved account keeps its only administrator, also one marked as staff (D208)
+- **fix(hostifyLegacyMigration 1.74.0):** a moved account keeps its only administrator, also one marked as staff (D208)
+- **feat(build server):** a candidate goes to staging or straight to production, a fast fix by itself; the skill's fast mode (hostify 1.0.238, build-config 1.0.643)
+- **docs(legacy-migration):** the seal key is in production's environment of Aero Keys (8.1)
+- **docs(legacy-migration):** nobody of a moved account can sign in - the password is not carried (8.1)
+- **docs(legacy-migration):** what the production run of London-Beta5 needs, for the session that deploys (8.1)
+- **docs(legacy-migration):** London-Beta5 migrated locally, its verify is clean
+- **fix(hostifyLegacyMigration 1.73.4):** a step's field of a record changed after the load is put back too (D207)
+- **fix(hostifyLegacyMigration 1.73.4):** a step's field of a record changed after the load is put back too (D207)
+- **docs(build server):** a candidate goes to staging first; the client's settings belong to the build server (B52-B56)
+- **fix(hostifyLegacyMigration 1.73.3):** what changed after the load is told as changed, not as a wrong value (D206)
+- **fix(hostifyLegacyMigration 1.73.3):** what changed after the load is told as changed, not as a wrong value (D206)
+- **docs(build server):** the control 1.9.0 is live with migrations 0005 and 0006
+- **feat(build server):** the connected computer - the command, its tests at 100 %, the trial on this computer; R4 done in the plan
+- **fix(hostifyLegacyMigration 1.73.2):** a row that became a standard policy is held against the store (D205)
+- **fix(hostifyLegacyMigration 1.73.2):** a row that became a standard policy is held against the store (D205)
+- **test(initData):** an amount written another way is no difference; F22 closed
+- **docs(log):** the candidates of the build server
+- **test(build server):** the candidates, covered 100 %; R3 done in the plan; the default record at every start is noted (F22)
+- **fix(hostifyLegacyMigration 1.73.1):** the account's standard policies and schedules name their account (D204)
+- **fix(hostifyLegacyMigration 1.73.1):** the account's standard policies and schedules name their account (D204)
+- **test(build server):** the coverage part at 100 % (rule 6), a build's own view of the config held against the whole one
+- **feat(hostifyLegacyMigration 1.73.0):** the account's standard policies and schedules, a verify that reads a sealed snapshot (D202, D203)
+- **feat(hostifyLegacyMigration 1.73.0):** the account's standard policies and schedules, a verify that reads a sealed snapshot (D202, D203)
+- **test(booking):** the 500-notification test has its own time limit — on a busy computer it timed out and broke the tests after it
+- **chore(build):** the English snapshot and the lock file after the sync with origin
+- **feat(deploy):** the skill measures the coverage of the change, the release carries it to the build server (1.0.224, build-config 1.0.611)
+- **feat(hostifyLegacyMigration 1.72.1):** an account's own Exclude direct of a fee, a new column of the original (D201)
+- **feat(hostifyLegacyMigration 1.72.1):** an account's own Exclude direct of a fee, a new column of the original (D201)
+- **docs(legacy migration):** the full move of London-Beta5, local first, then production for QA (8.1)
+- **feat(hostifyLegacyMigration 1.72.0):** a rehearsal of a sandbox customer without Cal2 (legacy migration plan 8.1)
+- **feat(hostifyLegacyMigration 1.72.0):** a rehearsal of a sandbox customer without Cal2 (legacy migration plan 8.1)
+- **fix(hostifyLegacyMigration 1.71.1):** a card of several stays comes with each of them (D200)
+- **fix(hostifyLegacyMigration 1.71.1):** a card of several stays comes with each of them (D200)
+- **feat(deploy):** the skill merges the newest Aero and Hostify and puts the release onto `build` (1.0.223, build-config 1.0.610)
+- **fix(hostifyLegacyMigration 1.71.0):** a guest's sealed e-mail is carried intact, every guest contact is sealed in a snapshot (D198, D199)
+- **fix(hostifyLegacyMigration 1.71.0):** a guest's sealed e-mail is carried intact, every guest contact is sealed in a snapshot (D198, D199)
+- **docs(channel plan 30):** booking 0.12.92 in production (BR-317, BR-354, BR-355)
+- **docs(build server):** the control is live at hostify-build in the owner's own account (point 1.9)
+- **fix(server):** VB-28, BR-317 — the copies of rentalEngine 1.28.2 and hostifyReservations 1.71.8
+- **docs(channel plan 30):** the money decisions taken from the original (BR-317, BR-354, BR-355, the included tax); VB-28
+- **fix(reservations):** defect BR-317 — a channel cancellation that kept a fee is worth that fee alone, as the original prices it (hostifyReservations 1.71.8)
+- **fix(calendar announcements):** defect VB-28 — a server without a Channel Hub no longer delays the one that has it (rentalEngine 1.28.2)
+- **fix(booking):** BR-317, BR-354, BR-355 — a charged cancellation is worth the kept fee, a free one says 0, a flat charge marked included is sent (booking 0.12.92, channels 0.35.300)
+- **test(callback-relay):** the personal relay allows the build server's control; the plan's progress (point 1.9)
+- **feat(callback-relay):** 1.3.1, the control of Hostify's build server signs people in through the relay
+- **docs(legacy migration):** the first snapshot of a beta customer (8.1); defect D198
+- **docs(channel plan 30):** booking 0.12.91 in production (BR-352)
+- **docs(channel plan 30):** booking 0.12.90 in production; a Booking.com stay that starts today — check-out change, invalid card, no-show; BR-352, BR-353, VB-27
+- **fix(reservations):** defects BR-353, VB-27 — Booking.com's no-show offered when Booking takes it; the reservation's head follows its own actions (client 1.5.404, hostifyReservations 1.71.7 copy)
+- **fix(reservations):** defect BR-353 — a no-show is reported to Booking.com from the day after the check-in to 48 h after the check-out (hostifyReservations 1.71.7); test of VB-27
+- **fix(booking):** BR-352 — a check-out change Booking.com accepted is not undone by the reservation's first message (booking 0.12.91, channels 0.35.299)
+- **chore(build server):** the Google client hostify-build — its id, and the command that moves its secret (point 1.9)
+- **feat(build server):** everyone who has access invites, root alone removes (B25, hydra-build-server 1.6.0)
+- **docs(channel plan 30):** the guest of Booking.com cancels — read, acknowledged, the nights open on every channel
+- **chore(skills):** the two temporary probes of hydra-demo-video are deleted (F5)
+- **docs(channel plan 30):** Booking.com live with three other channels — the guest's date change and message, nights, prices, a double booking, a stopped hub; the test of VB-25
+- **fix(listing):** defect VB-25 — a quick drag in the listing's calendar edits all the nights it covered (client 1.5.403)
+- **feat(build server):** the control as a Worker outside Hostify, only the runner on the machine (points 1.8-1.11)
+- **test(suite):** the Booking test of BR-343 has its entry in the suite list
+- **test(build server):** the control's own people and the sign-in with Google (point 1.8)
+- **docs(legacy migration plan 8.1):** beta3 and beta5 share the two staging Cal2 clusters, as the sources say
+- **docs(legacy migration plan 8.1):** the betas are reachable, the tunnel works for real, the first customer to rehearse is chosen
+- **docs(build server plan):** the owner's order - the control has its own people as the keychain has, and stands as a Worker in the owner's own Cloudflare account (B25-B29, points 1.8-1.11)
+- **docs(CLAUDE.md):** plans are wiki style - a short index, the rest behind links - a main principle
+- **docs(build server plan):** the plan is a short index now; the state, the background, the decisions, the findings, the phases and the progress are linked pages of their own
+- **docs(channel plan 30):** the plan as a wiki — a short index, pages for the points, progress by day, defects, the live steps; text moved word for word
+- **docs(build server plan):** finding F5 closed - the two leftover probe files in the engine are deleted on the owner's word
+- **docs(machine move plan):** a short index now, its text on linked pages; new log entries go to plan/progress.md
+- **docs(plans):** the engine TypeScript, Mr.GG and Supabase plans are short indexes now, their text on linked pages
+- **test(build server):** the watcher is asked through a folder of its state and answers in a file - point 2.1a; the plan and the progress written down
+- **docs(legacy migration plan 8.1, 8.2):** the bastion's user is known, our key waits to be added; the pavelpetkov databases do not exist
+- **docs(channel plan 30):** the wrong inbound copy of our message deleted from the local Elasticsearch, the thread corrected
+- **docs(legacy migration plan):** the plan is a short index now; phases, points, defects and progress are linked pages of their own
+- **docs(build server):** what a build and its checks cost, measured - point 1.7; decision B24 for phase 2
+- **test(build server):** the two guards its files turned red - the entry files' rule, a scan that skipped .cts - finding F17
+- **docs(channel plan 30):** BR-343; the guest's confirmation e-mail arrived
+- **fix(booking):** BR-343 — under sandbox the reviews, the weekly score and the connection check read only the test hotels (booking 0.12.90, channels 0.35.298)
+- **feat(hostifyLegacyMigration 1.70.0):** a source read through an ssh tunnel; beta3 beside beta5 (legacy migration plan 8.1)
+- **feat(hostifyLegacyMigration 1.70.0):** a source read through an ssh tunnel; beta3 beside beta5 (legacy migration plan 8.1)
+- **docs(channel plan 30):** BR-340 checked live; BR-341, BR-342; the check-out change offered as in the original
+- **fix(reservations):** defect BR-342 — a Booking.com stay is cancelled for an invalid card without an earlier report through Hostify, up to the check-in day (hostifyReservations 1.71.6)
+- **fix(reservations):** defect BR-342 — cancel for an invalid card offered up to the check-in day without an earlier report (hostifyReservations 1.71.6 copy, client 1.5.402)
+- **test(reservations):** defect BR-341 — every Booking.com action's toast says it was sent (client 1.5.401)
+- **fix(reservations):** defect BR-341 — a Booking.com action's toast says it was sent, not that Booking took it (client 1.5.401)
+- **docs(channel plan 30):** the 2026-12-22 legacy review of Booking (api, Core/PMS), the four gaps ported; today's live steps and BR-334…BR-340 in the log
+- **feat(booking):** BC-479, BC-480 — own description in its own language; a held own Wi-Fi keeps Core's internet entry
+- **feat(booking):** BR-350, BR-351 — a new property's pricing type before its room rate; a room rate left on LOS is sent again
+- **build:** channelActionRefused notification type (build-config 1.0.608, BR-340) — generated enums, schemas, lookups, locales
+- **chore(localization):** channelActionRefused in es, fr, pt (BR-340, build-config 1.0.608)
+- **test(build server):** its layer in the docker repository - what a runner may read, the sizes, the image, the two scripts - point 1.6
+- **fix(reservations):** defect BR-340 — a reservation action the channel refused is told to the account (generated copies: hostifyReservations 1.71.5, hostifyNotifications 2.10.1)
+- **fix(reservations):** defect BR-340 — a reservation action the channel refused is told to the account
+- **fix(booking):** defect BR-339 — the property's message from the message search is the host's, not the guest's
+- **fix(booking):** defect BR-338 — under sandbox the pull of every reservation reads only the account's test hotels
+- **fix(booking):** defect BR-337 — under sandbox a pull of a named reservation tells the guard its hotel
+- **test(build server):** a long build output is read in pieces and never held whole - finding F16
+- **fix(reservations):** defect BR-336 — a failed Booking.com check-out change no longer blocks a retry for a day
+- **fix(reservations):** defect BR-336 — a failed Booking.com check-out change no longer blocks a retry (hostifyReservations 1.71.4, generated copy)
+- **fix(booking):** defect BR-335 — under sandbox a reservation action names its stay's hotel
+- **fix(reservations):** defect BR-334 — the Booking.com check-out change from the stay's screen is no longer always refused
+- **fix(reservations):** defect BR-334 — the Booking.com check-out change is no longer always refused (hostifyReservations 1.71.3, generated copy)
+- **feat(build server):** Hostify switches the tool on - the build writes it into the deploy repository (build-config 1.0.607)
+- **test(build server):** the pages and what they read; the served script run against the real control - point 1.5
+- **docs(channels plan 30):** Hostify-Next-Testing endpoints enabled, 17927073 cloned, test page shows 10 EUR a night without prepayment
+- **docs(channels plan 30):** 17927073 moved to Hostify-Next-Testing; BR-333 (a sealed token outlived the switch); the new account has no API endpoints enabled
+- **fix(booking):** defect BR-333 — a sealed Booking.com token is tied to the machine account that took it
+- **test(suite):** the key store's new test (a registered application signs a person in) gets its home entry
+- **test(build server):** a person signs in through the key store, the control keeps a session of its own - point 1.4
+- **docs(channels plan 30):** test property 17927073 created on the shared machine account by a Worker that kept the old keys
+- **docs(booking 0.12.82, channels 0.35.290):** what a test on Booking.com is like, as comments next to the code
+- **docs(channels plan 30):** Hostify-Next-Testing approved and enabled; the approval watch stopped
+- **test(build server):** the cluster's machines and the image versions on them, a store's declared version beside the running one - point 1.3b
+- **test(suite):** the Booking pump-turn test (BR-323) gets its home entry in suite.json
+- **test(build server):** the guards of points 1.1-1.3a - off by default, the control, the runner, both as plain Node programs; the plan's decisions B10-B12 and findings F1-F6
+- **docs(channels plan 30):** the 8-second read caught test reservation 6796148857 from our own OTA queue; reverted to 29 s
+- **docs(channels plan 30):** Hostify-Next-Testing still pending approval (0 of 1); watched every 20 minutes
+- **docs(channels plan 30):** second test reservation 5396322761 brought in; finding (m) fixed (BR-332); no Booking e-mail for test bookings
+- **fix(booking 0.12.81, channels 0.35.289):** a booked room is the same whether Booking.com tells it by OTA or by B.XML (BR-332)
+- **docs(build server plan):** the plan approved by the owner, the module decision, the pointers from the other plans
+- **docs(channels plan 30):** no mailbox for the test guest — the forwarding through Cloudflare declined, nothing saved
+- **docs(channels plan 30):** BR-330/331 (sandbox reconciliation every 30 min after HTTP 429), the test message sent, finding (m)
+- **fix(booking 0.12.80, channels 0.35.288):** under sandbox the test hotels are reconciled every 30 minutes (BR-331)
+- **fix(booking 0.12.79, channels 0.35.287):** under sandbox a test hotel is reconciled every 2 minutes (BR-330)
+- **docs(channels plan 30):** finding (l) fixed — the report nights wait for the channel round's refresh (hostifyCompliance 1.31.2)
+- **fix(hostifyCompliance 1.31.2):** the report nights of a stay a channel brings in are rebuilt once it can be found
+- **fix(hostifyCompliance 1.31.2):** the report nights of a stay a channel brings in are rebuilt once it can be found
+- **docs(channels plan 30):** booking 0.12.78 on production (BR-320 to BR-329), on the user's word
+- **docs(channels plan 30):** test hotel 17924150 synchronised and a test reservation brought in; why the queue never had it
+- **fix(hostifyListings 1.77.1):** a property just created at a channel's site stays on the listing's connection (VB-24)
+- **fix(booking 0.12.78, channels 0.35.286):** ten defects of the first test hotel's synchronisation (BR-320 to BR-329), VB-24
+- **docs(plugin deploy plan):** every plugin and channel registered on production — 63 plugins, the hub and sixteen channels
+- **docs(release gate):** the fix is on production — docker 084683c, since 2026-12-22 05:42 UTC
+- **docs(databases plan):** production serves from its own Elasticsearch cluster — the switch as run on 2026-12-22
+- **test(machine):** production's built state after both switches — the cluster hostify-g1 and Redis's pod serve, the machine's kept as previous
+- **docs(databases plan, machine move):** Redis switched, the database's switch tried and taken back, echo off — as run on production
+- **docs(channels plan 30):** the Booking.com test hotel is prepared up to the create, which waits for a yes
+- **docs(legacy migration plan 8.1):** no beta password in the repo or skills; SSH login refused — the missing pieces recorded
+- **docs(channels plan 30):** airbnb 0.22.2 goes to production with the channel deploy — the user's decision
+- **docs(channels plan 30):** VB-23 fixed in airbnb 0.22.2 — the calendar import closes only what a person closed at Airbnb, seen live
+- **fix(airbnb):** "Import calendar" brings only the nights a person closed at Airbnb (airbnb 0.22.2, channel plugins 0.35.285)
+- **docs(legacy migration plan 8.1):** the beta's servers answer over the VPN — only a database user is missing
+- **feat(hostifyLegacyMigration 1.69.0):** the rest of the new Hostify's data — fee rules, alert choices, rooms' types, imports (plan 10.3, D197)
+- **feat(hostifyLegacyMigration 1.69.0):** the rest of the new Hostify's data — fee rules, alert choices, rooms' types, imports (plan 10.3, D197)
+- **test(release gate):** an update's header is read as its own export says — the cause of production's stop at 1.0.102
+- **feat(hostifyLegacyMigration 1.68.0):** the new Hostify's saved replies, own tasks, removed channel accounts and template texts (D191-D194)
+- **feat(hostifyLegacyMigration 1.68.0):** the new Hostify's saved replies, own tasks, removed channel accounts and template texts (D191-D194)
+- **docs(channels plan 30):** VB-23 — the proposal also covers the night at the edge of Airbnb's booking window
+- **docs(channels plan 30):** a price changed at Airbnb reaches the other channels; the calendar import blocks the nights beyond the booking window (VB-23)
+- **feat(hostifyLegacyMigration 1.67.0):** the first of the new Hostify — its 55 tables in the coverage map, roles, access and invitations, switched-off automations, the queue's words (D188-D190, D195, D196)
+- **feat(hostifyLegacyMigration 1.67.0):** the first of the new Hostify — its 55 tables in the coverage map, roles, access and invitations, switched-off automations, the queue's words (D188-D190, D195, D196)
+- **docs(channels plan 30):** VRBO with a test property of its own — calendar, prices, bookings, amenities, texts and a stop checked beside four channels
+- **docs(plugin deploy):** the plan — channels and plugins are released by their own procedure, one by one as today, not with the server (proposed, not built)
+- **docs(databases plan):** release 1.0.102 made — what phase 5W shows on production once it runs there
+- **docs(pms-ci4):** the path of the model without a table
+- **docs(legacy migration plan, coverage):** the new Hostify's 55 tables and 56 columns have a decision each, and eight places where the data moved are recorded (10.1, 10.2; D188-D195)
+
+## Поправени бъгове според версията
+
+- **QA-576** — 332-tasks-journey: a task of „Standard turnover“: started, its 8 steps done (photos — our generated picture, answers), completed — сега в `bugs/for-verification/1.0.47--332-tasks-journey--a-task-of-standard-turnover-started-its-8-steps-do--9ec62e7f.md`
+- **QA-752** — 221-listing-nightly-price: Rates: an empty price refused; max stay 5; a weekly discount of 10 %; both put back — сега в `bugs/for-verification/1.0.87--221-listing-nightly-price--rates-an-empty-price-refused-max-stay-5-a-weekly-d--ddbce480.md`
+- **QA-757** — 221-listing-nightly-price: Rates: an empty price refused; max stay 5; a weekly discount of 10 %; both put back — сега в `bugs/for-verification/1.0.91--221-listing-nightly-price--rates-an-empty-price-refused-max-stay-5-a-weekly-d--0e950b7e.md`
+- **QA-753** — 211-listing-wizard: rights: the manager creates a listing through the wizard — сега в `bugs/for-verification/1.0.87--211-listing-wizard--rights-the-manager-creates-a-listing-through-the-w--ef8e4bd0.md`
+- **QA-754** — 002-qa-account: the QA account exists — created through the Accounts form when missing — сега в `bugs/for-verification/1.0.88--002-qa-account--the-qa-account-exists-created-through-the-accounts--67f4903a.md`
+- **QA-762** — 511-settings-demo-data-phones: every phone of the demo guests, owners and people ends in „.test“ (counts per country code only) — сега в `bugs/for-verification/1.0.101--demo-data-read--demo-data-the-us-1-and-uk-44-phones-carry-no-test---7d862059.md`
+- **QA-765** — 116-calendar-toolbar: admin: with the right panel open the toolbar stays one row and every icon has a name — сега в `bugs/for-verification/1.0.101--116-calendar-toolbar--admin-with-the-right-panel-open-the-toolbar-stays---88f31687.md`
+- **QA-767** — 253-operations-calendar-event: an event goes through its form: refused empty, created, read back, shown, renamed, removed — сега в `bugs/for-verification/1.0.102--253-operations-calendar-event--an-event-goes-through-its-form-refused-empty-creat--0e61aa91.md`
+
+Спековете на тези бъгове се пускат първи; бъг в `for-verification` се проверява с приоритет, бъг в друго състояние — казва се на човека.
+
+---
+
+Правило: преди пуск на нова версия агентът чете този файл, казва кои страници и спекове засягат промените (по имена на менюта, същности и поправки) и ги пуска първи; познатите казуси от предишната версия се проверяват дали са отстранени.

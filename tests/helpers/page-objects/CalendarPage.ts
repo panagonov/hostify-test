@@ -31,7 +31,9 @@ export class CalendarPage extends BasePage {
 
     /** NEVER pressed — named so a test can see it is there. */
     get syncButton(): Locator {
-        return this.page.getByRole('button', {name: /^\s*Sync\s*$/i}).first();
+        // „Sync 1“: a red dot and the count of the channel errors follow the word when there are any (the demo data of the
+        // account hold one — the trial of 2026-12-21)
+        return this.page.getByRole('button', {name: /^\s*Sync(\s+\d+)?\s*$/i}).first();
     }
 
     /** The toolbar: the nearest ancestor of Today that is wider than half the content area. */
